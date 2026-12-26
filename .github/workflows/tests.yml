@@ -1,0 +1,26 @@
+name: Testes
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verificar sintaxe Python
+        run: python -m py_compile bridge/server.py bridge/win_audio.py bridge/win_system.py bridge/bridge_features.py tests/test_bridge.py
+
+      - name: Executar testes automatizados
+        run: python -m unittest discover -s tests -v

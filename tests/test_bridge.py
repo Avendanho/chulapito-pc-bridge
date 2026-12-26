@@ -1,0 +1,220 @@
+"""Testes automatizados da ponte Chulapito PC Bridge em ambiente isolado (sem token real e sem tocar no PC)."""
+
+import json
+import pathlib
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+TEST_TOKEN = "ci-test-token-not-real-0000000000000000"
+
+
+def _find_free_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+class BridgeSecurityAndApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp_obj = tempfile.TemporaryDirectory(prefix="chulapito_ci_")
+        cls.work_dir = pathlib.Path(cls.tmp_obj.name)
+        shutil.copytree(REPO_ROOT / "bridge", cls.work_dir / "bridge")
+        shutil.copytree(REPO_ROOT / "web", cls.work_dir / "web")
+
+        cls.port = _find_free_port()
+        cls.base_url = f"http://127.0.0.1:{cls.port}"
+
+        cfg = json.loads((REPO_ROOT / "config.example.json").read_text(encoding="utf-8"))
+        cfg["host"] = "127.0.0.1"
+        cfg["port"] = cls.port
+        cfg["downloads_dir"] = str(cls.work_dir / "downloads_test")
+        (cls.work_dir / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        (cls.work_dir / "token.txt").write_text(TEST_TOKEN, encoding="utf-8")
+
+        cls.proc = subprocess.Popen(
+            [sys.executable, str(cls.work_dir / "bridge" / "server.py")],
+            cwd=str(cls.work_dir),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+        ready = False
+        for _ in range(40):
+            try:
+                with urllib.request.urlopen(cls.base_url + "/health", timeout=2) as resp:
+                    if resp.status == 200:
+                        ready = True
+                        break
+            except Exception:
+                if cls.proc.poll() is not None:
+                    break
+                time.sleep(0.2)
+
+        if not ready:
+            stderr = cls.proc.stderr.read() if cls.proc.stderr else ""
+            raise RuntimeError(f"Servidor de teste nao subiu na porta {cls.port}: {stderr}")
+
+    @classmethod
+    def tearDownClass(cls):
+        if getattr(cls, "proc", None) is not None:
+            cls.proc.terminate()
+            try:
+                cls.proc.wait(timeout=5)
+            except Exception:
+                cls.proc.kill()
+            if cls.proc.stdout:
+                cls.proc.stdout.close()
+            if cls.proc.stderr:
+                cls.proc.stderr.close()
+        if getattr(cls, "tmp_obj", None) is not None:
+            cls.tmp_obj.cleanup()
+
+    def _req(self, method, path, body=None, token=TEST_TOKEN, extra_headers=None, raw_body=None):
+        headers = {}
+        if token is not None:
+            headers["X-Chulapito-Token"] = token
+        if extra_headers:
+            headers.update(extra_headers)
+        data = raw_body
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(body).encode("utf-8")
+        req = urllib.request.Request(self.base_url + path, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+                try:
+                    return resp.status, json.loads(raw)
+                except Exception:
+                    return resp.status, raw
+        except urllib.error.HTTPError as exc:
+            try:
+                raw = exc.read().decode("utf-8", errors="replace")
+            finally:
+                exc.close()
+            try:
+                return exc.code, json.loads(raw)
+            except Exception:
+                return exc.code, raw
+
+    def test_health_and_static_shell_never_leak_token(self):
+        st, data = self._req("GET", "/health", token=None)
+        self.assertEqual(st, 200)
+        self.assertTrue(data.get("ok"))
+
+        for route in ("/painel", "/manifest.webmanifest", "/sw.js", "/icons/icon.svg"):
+            st_r, content = self._req("GET", route, token=None)
+            self.assertEqual(st_r, 200, f"Falha em {route}")
+            self.assertNotIn(TEST_TOKEN, str(content), f"Token vazou em {route}")
+
+    def test_command_without_token_or_wrong_token_is_rejected(self):
+        st_no, _ = self._req("POST", "/command", {"command": "status"}, token=None)
+        self.assertEqual(st_no, 401)
+
+        st_wrong, _ = self._req("POST", "/command", {"command": "status"}, token="token-errado")
+        self.assertEqual(st_wrong, 401)
+
+        for protected_route in ("/commands", "/estado", "/apps", "/jogos", "/avisos", "/rotinas", "/historico"):
+            st_p, _ = self._req("GET", protected_route, token=None)
+            self.assertEqual(st_p, 401, f"Rota {protected_route} deveria exigir token")
+
+    def test_command_outside_allowlist_is_rejected(self):
+        for forbidden_cmd in ("executar_shell", "rm_rf", "cmd.exe", "comando_inventado"):
+            st, data = self._req("POST", "/command", {"command": forbidden_cmd})
+            self.assertEqual(st, 404)
+            self.assertFalse(data.get("ok"))
+
+    def test_volume_outside_0_to_100_is_rejected(self):
+        for bad_vol in (-1, -50, 101, 250, "50", True, None):
+            st, data = self._req("POST", "/command", {"command": "volume_definir", "volume": bad_vol})
+            self.assertEqual(st, 400, f"volume={bad_vol!r} deveria retornar 400")
+            self.assertFalse(data.get("ok"))
+
+    def test_link_outside_allowed_domains_is_rejected(self):
+        invalid_urls = [
+            "https://evil.example.com/watch?v=123",
+            "http://www.youtube.com/watch?v=123",
+            "javascript:alert(1)",
+            "https://user:pass@www.youtube.com/watch?v=123",
+            "https://www.youtube.com:8443/watch?v=123",
+            "nao e uma url",
+        ]
+        for bad_url in invalid_urls:
+            st, data = self._req("POST", "/command", {"command": "abrir_video", "url": bad_url})
+            self.assertEqual(st, 400, f"url={bad_url!r} deveria ser rejeitada")
+            self.assertFalse(data.get("ok"))
+
+    def test_live_state_and_status_with_token(self):
+        st_cmd, data_cmd = self._req("POST", "/command", {"command": "status"})
+        self.assertEqual(st_cmd, 200)
+        self.assertTrue(data_cmd.get("ok"))
+
+        st_est, data_est = self._req("GET", "/estado")
+        self.assertEqual(st_est, 200)
+        self.assertTrue(data_est.get("ok"))
+        for key in ("cena_ativa", "volume", "cpu_percent", "ram", "monitores", "presenca", "discord", "online_desde"):
+            self.assertIn(key, data_est)
+
+    def test_extra_input_bounds_and_safe_features(self):
+        # mouse_mover fora do limite (-60..60)
+        st_m, _ = self._req("POST", "/command", {"command": "mouse_mover", "dx": 120, "dy": 0})
+        self.assertEqual(st_m, 400)
+
+        # texto acima do limite de 2000 caracteres
+        st_t, _ = self._req("POST", "/command", {"command": "enviar_texto", "texto": "x" * 2005, "colar": False})
+        self.assertEqual(st_t, 400)
+
+        # abrir_jogo_steam rejeita caminho de executavel
+        st_g, _ = self._req("POST", "/command", {"command": "abrir_jogo_steam", "id": r"C:\Windows\System32\calc.exe"})
+        self.assertEqual(st_g, 400)
+
+        # fechar_janela rejeita identificador invalido
+        st_w, _ = self._req("POST", "/command", {"command": "fechar_janela", "id": "w_invalido_000"})
+        self.assertEqual(st_w, 404)
+
+        # upload bloqueia executavel (.exe)
+        st_up, _ = self._req(
+            "POST",
+            "/enviar-arquivo",
+            extra_headers={"X-File-Name": "malicioso.exe"},
+            raw_body=b"MZ-fake",
+        )
+        self.assertEqual(st_up, 400)
+
+        # avisos cursor: 1a leitura traz ponte_reiniciada, 2a leitura vem vazia
+        st_a1, da1 = self._req("GET", "/avisos")
+        self.assertEqual(st_a1, 200)
+        self.assertGreaterEqual(da1.get("novos_count", 0), 1)
+        st_a2, da2 = self._req("GET", "/avisos")
+        self.assertEqual(st_a2, 200)
+        self.assertEqual(da2.get("novos_count"), 0)
+
+        # rotina rejeita desligar e cria pausada por padrao
+        st_rbad, _ = self._req("POST", "/command", {
+            "command": "rotina_salvar", "nome": "Proibida", "dias": [0], "horario": "23:55", "cena": "desligar"
+        })
+        self.assertEqual(st_rbad, 400)
+
+        st_rok, drok = self._req("POST", "/command", {
+            "command": "rotina_salvar", "nome": "Teste CI", "dias": [0], "horario": "23:55", "cena": "modo_estudo"
+        })
+        self.assertEqual(st_rok, 200)
+        rot = drok.get("rotina", {})
+        self.assertFalse(rot.get("ativa"))
+
+        st_rdel, _ = self._req("POST", "/command", {"command": "rotina_excluir", "id": rot["id"]})
+        self.assertEqual(st_rdel, 200)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -1,6 +1,41 @@
 # Chulapito PC Bridge
 
+🇧🇷 **Português** | [🇺🇸 English](README.en.md)
+
+[![Testes](https://github.com/Avendanho/chulapito-pc-bridge/actions/workflows/tests.yml/badge.svg)](https://github.com/Avendanho/chulapito-pc-bridge/actions/workflows/tests.yml)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?logo=windows&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776AB?logo=python&logoColor=white)
+![Licença MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-22c55e)
+
 Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windows pelo celular em **rede privada (Tailscale)** — sem expor portas na internet pública, sem aceitar comandos arbitrários e usando apenas a **biblioteca padrão do Python + `ctypes`**.
+
+---
+
+## Vitrine do painel
+
+> Todas as capturas abaixo foram geradas com **dados sintéticos de demonstração** (nenhum endereço real de rede, token ou arquivo pessoal).
+
+### Navegação rápida no celular (troca de páginas e Modo só controle)
+
+<p align="center">
+  <img src="docs/imagens/demo-painel.gif" alt="Demonstração animada do painel no celular trocando entre Início, Controle, Modo só controle, Jogos e PC ao vivo" width="320">
+</p>
+
+### Desktop (menu lateral fixo)
+
+| Início (cenas, volume e busca) | Controle remoto de streaming |
+| :---: | :---: |
+| ![Painel Início no desktop](docs/imagens/inicio-desktop.png) | ![Controle remoto no desktop](docs/imagens/controle-desktop.png) |
+
+| Jogos da Steam + Sunshine/Moonlight | PC ao vivo (`GET /estado`) |
+| :---: | :---: |
+| ![Jogos da Steam no desktop](docs/imagens/jogos-desktop.png) | ![PC ao vivo no desktop](docs/imagens/pc-desktop.png) |
+
+### Celular (`390px`, barra inferior fixa e zero rolagem horizontal)
+
+| Início | Controle | Jogos | PC ao vivo |
+| :---: | :---: | :---: | :---: |
+| ![Início no celular](docs/imagens/inicio-celular.png) | ![Controle no celular](docs/imagens/controle-celular.png) | ![Jogos no celular](docs/imagens/jogos-celular.png) | ![PC ao vivo no celular](docs/imagens/pc-celular.png) |
 
 ---
 
@@ -66,8 +101,13 @@ ChulapitoPCBridge/
 │   ├── setup-tools.sh              # Baixa JDK/Android SDK localmente para compilação
 │   ├── build.sh                    # Compila o APK localmente (chave gerada só no seu PC)
 │   └── app/src/main/               # Código-fonte Java, Manifesto e recursos do app Android
+├── tests/
+│   └── test_bridge.py              # Testes automatizados de segurança, validação e API
+├── .github/workflows/
+│   └── tests.yml                   # CI no GitHub Actions (windows-latest)
 └── docs/
-    └── arquitetura-e-seguranca.md  # Referência de rotas, permissões e rede privada
+    ├── arquitetura-e-seguranca.md  # Referência de rotas, permissões e rede privada
+    └── imagens/                    # Capturas limpas e GIF de demonstração do painel
 ```
 
 ---
@@ -211,7 +251,7 @@ A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver 
 
 - [ ] Integração opcional com tomada inteligente / Wake-on-LAN para ativar `ligar_notebook`.
 - [ ] Suporte opcional a atalhos globais configurados pelo usuário para o Discord.
-- [ ] Suíte de testes automatizados (unitários e de contrato HTTP) para CI.
+- [ ] Expandir cobertura de testes automatizados para novos fluxos do painel e app Android.
 - [ ] Sincronização direta de comandos adicionais entre a ponte e o app **Ver no PC** (`android/`).
 
 ---
