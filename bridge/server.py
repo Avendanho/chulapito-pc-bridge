@@ -17,6 +17,7 @@ from pathlib import Path
 import win_audio
 import win_system
 import bridge_features
+import wake_monitor
 import youtube_search
 
 BRIDGE_DIR = Path(__file__).resolve().parent
@@ -1733,11 +1734,11 @@ def build_live_state():
         "presenca": get_presence_public_state(),
         "discord": bridge_features.get_discord_status(snapshot_processes()),
         "avisos_novos": ALERT_MANAGER.get_unread_count(),
+        "ultimo_despertar": WAKE_MONITOR.get_latest_summary(),
         "rotina_iminente": ROUTINE_MANAGER.get_imminent_routine(),
         "canvas_url": COMMANDS.get("modo_estudo", {}).get("canvas_url", ""),
         "sunshine_instalado": is_sunshine_installed(),
         "sunshine_rodando": is_sunshine_running(),
-        "ligar_notebook_hardware": bool(COMMANDS.get("ligar_notebook", {}).get("hardware_ready", False)),
         "online_desde": SERVER_STARTED_AT,
         "uptime_segundos": int(time.monotonic() - SERVER_STARTED_MONO),
     }
@@ -2497,6 +2498,62 @@ def list_open_apps_for_api():
         "fechaveis": sum(1 for x in items if not x["protegido"]),
         "protegidos": sum(1 for x in items if x["protegido"]),
     }
+
+
+def get_open_app_names_only(limit=12):
+    """Retorna somente nomes amigaveis de apps visiveis, sem ler titulos de janela."""
+    skip_procs = frozenset({
+        "lockapp.exe",
+        "logonui.exe",
+        "textinputhost.exe",
+        "shellexperiencehost.exe",
+        "searchhost.exe",
+        "startmenuexperiencehost.exe",
+        "applicationframehost.exe",
+        "python.exe",
+        "pythonw.exe",
+    })
+    pid_to_exe, _ = _snapshot_process_details()
+    names = []
+    seen = set()
+
+    def _cb(hwnd, _lparam):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        if user32.GetWindow(hwnd, GW_OWNER):
+            return True
+        exstyle = user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & 0xFFFFFFFF
+        if (exstyle & WS_EX_TOOLWINDOW) and not (exstyle & WS_EX_APPWINDOW):
+            return True
+        cls = _get_window_class(hwnd)
+        if cls in SHELL_SKIP_CLASSES or _is_window_cloaked(hwnd):
+            return True
+        if not bool(user32.IsIconic(hwnd)):
+            r = RECT()
+            if user32.GetWindowRect(hwnd, ctypes.byref(r)):
+                if (r.right - r.left) < 120 or (r.bottom - r.top) < 80:
+                    return True
+        pid_dw = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid_dw))
+        real_pid = int(pid_dw.value)
+        real_proc = pid_to_exe.get(real_pid, "")
+        if real_proc == "applicationframehost.exe":
+            child_pid = _resolve_uwp_child_pid(hwnd, real_pid)
+            if child_pid:
+                real_proc = pid_to_exe.get(child_pid, "")
+        if not real_proc or real_proc in skip_procs:
+            return True
+        friendly = _friendly_app_name(real_proc, "")
+        low = friendly.lower()
+        if friendly and low not in seen:
+            seen.add(low)
+            names.append(friendly)
+        return True
+
+    cb_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows(cb_type(_cb), 0)
+    names.sort(key=lambda s: s.lower())
+    return names[:limit]
 
 
 def close_window_by_temp_id(temp_id):
@@ -3359,20 +3416,6 @@ def run_command(name, payload_data=None):
             msg += f" | Leitura atual: {probe['reason']}"
         return 200, {"ok": True, "command": name, "presenca": state, "probe": probe, "message": msg}
 
-    if action == "ligar_notebook":
-        if not bool(spec.get("hardware_ready", False)):
-            return 200, {
-                "ok": True,
-                "command": name,
-                "hardware_ready": False,
-                "status": "aguardando_hardware",
-                "message": (
-                    "Aguardando hardware: a ponte nao liga maquina totalmente desligada sozinha. "
-                    "Quando houver tomada inteligente + BIOS configurada (AC Power Recovery) ou dispositivo Wake-on-LAN sempre ligado, este comando sera ativado."
-                ),
-            }
-        return 200, {"ok": True, "command": name, "hardware_ready": True, "message": "comando de energia pronto"}
-
     if action == "modo_jogo_celular":
         if not is_sunshine_installed():
             return 200, {
@@ -4088,6 +4131,14 @@ class Handler(BaseHTTPRequestHandler):
             inc_recent = qs.get("recentes", ["0"])[0] in ("1", "true", "sim")
             self.send_json(200, ALERT_MANAGER.read_new_alerts(include_recent=inc_recent))
             return
+        if path == "/despertares":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            flt = qs.get("filtro", ["todos"])[0]
+            self.send_json(200, WAKE_MONITOR.list_wakes(filtro=flt))
+            return
         if path == "/rotinas":
             if not self.authorized():
                 self.send_json(401, {"ok": False, "error": "token invalido"})
@@ -4164,6 +4215,10 @@ class Handler(BaseHTTPRequestHandler):
 
 ALERT_MANAGER = bridge_features.AlertManager()
 ROUTINE_MANAGER = bridge_features.RoutineManager(run_command, alert_manager=ALERT_MANAGER)
+WAKE_MONITOR = wake_monitor.WakeMonitor(
+    alert_manager=ALERT_MANAGER,
+    get_open_app_names_fn=get_open_app_names_only,
+)
 
 
 if __name__ == "__main__":
@@ -4171,6 +4226,7 @@ if __name__ == "__main__":
     ALERT_MANAGER.emit("ponte_reiniciada", f"Ponte reiniciou e voltou ao ar ({SERVER_STARTED_AT})")
     ALERT_MANAGER.start()
     ROUTINE_MANAGER.start()
+    WAKE_MONITOR.start()
     server = BridgeServer((HOST, PORT), Handler)
     print(f"Chulapito PC Bridge rodando em http://{HOST}:{PORT}", flush=True)
     print("Comandos permitidos:", ", ".join(sorted(COMMANDS.keys())), flush=True)
@@ -4179,6 +4235,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         pass
     finally:
+        WAKE_MONITOR.stop()
         ALERT_MANAGER.stop()
         ROUTINE_MANAGER.stop()
         server.server_close()

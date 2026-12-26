@@ -786,6 +786,22 @@
       line-height: 1.35; overflow-wrap: anywhere;
     }
 
+    /* --- OFFLINE / SLEEPING SCREEN & BOOT LOADING --- */
+    .offline-screen {
+      max-width: 520px; margin: 16px auto; padding: 20px 16px; border-radius: 20px;
+      background: var(--surface-topbar); border: 1.5px solid rgba(250, 204, 21, 0.48); box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .offline-screen .auth-header { margin-bottom: 12px; }
+    .offline-screen h2 { font-size: 1.18rem; line-height: 1.25; color: var(--straw); overflow-wrap: break-word; }
+    .offline-tip-box {
+      padding: 11px 13px; border-radius: 13px; background: var(--subpanel);
+      border: 1px solid var(--border); color: var(--text-soft);
+      font-size: 0.85rem; line-height: 1.48; margin-bottom: 14px; overflow-wrap: anywhere;
+    }
+    .boot-loading { text-align: center; }
+    .boot-loading .auth-header { justify-content: center; text-align: left; margin-bottom: 6px; }
+
     /* --- MODAL --- */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.82); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 80; }
     .modal { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border-strong); border-radius: 18px; padding: 20px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6); }
@@ -902,6 +918,37 @@
             <button id="forget-token-btn" class="btn-ghost-danger" type="button">Esquecer acesso salvo</button>
           </div>
         </form>
+      </section>
+
+      <!-- CARREGAMENTO INICIAL LEVE -->
+      <section id="boot-loading" class="auth-screen boot-loading" aria-live="polite">
+        <div class="auth-header">
+          <img src="/icons/icon.svg" alt="El Chulapito" width="46" height="46">
+          <div>
+            <h2>Conectando ao notebook...</h2>
+            <div class="brand-sub">Verificando se ele está acordado</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TELA OFFLINE / NOTEBOOK DORMINDO -->
+      <section id="offline-screen" class="offline-screen hidden" aria-label="Notebook dormindo ou sem resposta">
+        <div class="auth-header">
+          <img src="/icons/icon.svg" alt="El Chulapito" width="50" height="50">
+          <div>
+            <h2>Notebook dormindo ou sem resposta</h2>
+            <div id="offline-sub" class="brand-sub">Tentando reconectar sozinho...</div>
+          </div>
+        </div>
+        <p class="auth-desc">
+          Não achei seu notebook. Ele pode estar dormindo, desligado ou fora da rede. Acorde ele no botão de energia ou confira o Tailscale no celular.
+        </p>
+        <div id="offline-status-box" class="offline-tip-box">
+          O painel continua verificando a cada poucos segundos e sai desta tela sozinho assim que o notebook acordar, sem você precisar fechar o app.
+        </div>
+        <div class="field-row stack-mobile" style="margin-bottom:0">
+          <button id="offline-retry-btn" class="btn-primary" type="button" style="width:100%">Tentar de novo</button>
+        </div>
       </section>
 
       <!-- CONTEUDO AUTENTICADO (8 PAGINAS) -->
@@ -1578,11 +1625,11 @@
                 <span class="sub">Restaura brilho antes</span>
               </button>
 
-              <button class="cmd-btn" data-cmd="ligar_notebook" type="button">
+              <button class="cmd-btn" data-cmd="cancelar_desligar" type="button">
                 <span class="btn-state-tag"></span>
-                <span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
-                <span class="label">Ligar notebook</span>
-                <span id="power-hw-badge" class="badge-pill">Aguardando tomada</span>
+                <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg></span>
+                <span class="label">Cancelar desligar</span>
+                <span class="sub">Cancela desligar ou reiniciar</span>
               </button>
 
               <button class="cmd-btn warn-btn" id="btn-reiniciar" type="button">
@@ -1598,10 +1645,6 @@
                 <span class="label">Desligar</span>
                 <span class="sub">Pede confirmação</span>
               </button>
-            </div>
-
-            <div class="chip-row" style="margin-top:10px">
-              <button class="chip-btn danger" data-cmd="cancelar_desligar" type="button" style="flex:1">Cancelar desligar ou reiniciar</button>
             </div>
           </section>
 
@@ -1707,6 +1750,20 @@
                 <button class="chip-btn" data-cmd="backup_criar" type="button">Fazer backup</button>
                 <button id="load-history-btn" class="chip-btn" type="button">Atualizar</button>
                 <button id="clear-history-btn" class="chip-btn danger" type="button">Limpar histórico</button>
+              </div>
+            </div>
+
+            <div class="subpanel" id="sec-despertares" style="margin-top:0;margin-bottom:12px">
+              <div class="sub-title">
+                <span>Despertares recentes</span>
+                <div class="chip-row">
+                  <button class="chip-btn active wake-filter-btn" data-wfilter="todos" type="button" style="min-height:34px;padding:5px 10px">Todos</button>
+                  <button class="chip-btn wake-filter-btn" data-wfilter="avisos" type="button" style="min-height:34px;padding:5px 10px">Só avisos</button>
+                </div>
+              </div>
+              <div class="brand-sub" style="margin-bottom:8px">Mostra quando e por que o notebook acordou. Guarda só o nome dos apps abertos (sem títulos ou prints) e nunca bloqueia sozinho.</div>
+              <div id="wakes-list" class="alerts-list">
+                <div class="brand-sub">Carregando despertares recentes...</div>
               </div>
             </div>
 
@@ -1830,6 +1887,11 @@
       const THEME_KEY = "chulapito_theme_v1";
       const HAPTICS_KEY = "chulapito_haptics_v1";
       const HEALTH_INTERVAL_MS = 15000;
+      const OFFLINE_HEALTH_INTERVAL_MS = 4000;
+      const HEALTH_TIMEOUT_MS = 3000;
+      const READ_TIMEOUT_MS = 5000;
+      const CMD_TIMEOUT_MS = 15000;
+      const UPLOAD_TIMEOUT_MS = 30000;
       const PC_POLL_INTERVAL_MS = 5000;
       const VALID_PAGES = ["inicio", "controle", "jogos", "pc", "mouse", "apps", "enviar", "sistema"];
       const SECONDARY_PAGES = { pc: "PC", apps: "Apps", enviar: "Enviar", sistema: "Sistema" };
@@ -1850,6 +1912,12 @@
       const installBtn = document.getElementById("install-btn");
       const tokenManageBtn = document.getElementById("token-manage-btn");
       const themeQuickBtn = document.getElementById("theme-quick-btn");
+
+      const bootLoading = document.getElementById("boot-loading");
+      const offlineScreen = document.getElementById("offline-screen");
+      const offlineSub = document.getElementById("offline-sub");
+      const offlineStatusBox = document.getElementById("offline-status-box");
+      const offlineRetryBtn = document.getElementById("offline-retry-btn");
 
       const authScreen = document.getElementById("auth-screen");
       const authError = document.getElementById("auth-error");
@@ -1887,6 +1955,11 @@
       let resultAutoClearTimer = null;
       let deferredInstallPrompt = null;
       let healthTimer = null;
+      let currentHealthIntervalMs = HEALTH_INTERVAL_MS;
+      let isNotebookOffline = false;
+      let consecutiveHealthFailures = 0;
+      let healthCheckInFlight = false;
+      let hasCompletedInitialBoot = false;
       let pcPollTimer = null;
       let stateFetchInFlight = false;
       let appsFetchInFlight = false;
@@ -1902,6 +1975,8 @@
       let imminentRoutineId = null;
       let cachedHistoryItems = [];
       let currentHistoryFilter = "tudo";
+      let cachedWakeItems = [];
+      let currentWakeFilter = "todos";
 
       const ICONS_SVG = {
         idle: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
@@ -1914,6 +1989,15 @@
 
       function nowBR() { return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
       function nowBRFull() { return new Date().toLocaleTimeString("pt-BR"); }
+      function fetchWithTimeout(url, options, timeoutMs) {
+        if (typeof AbortController !== "function") {
+          return fetch(url, options || {});
+        }
+        const controller = new AbortController();
+        const opts = Object.assign({}, options || {}, { signal: controller.signal });
+        const timer = setTimeout(function () { controller.abort(); }, timeoutMs || READ_TIMEOUT_MS);
+        return fetch(url, opts).finally(function () { clearTimeout(timer); });
+      }
       function getToken() { try { return (localStorage.getItem(STORAGE_KEY) || "").trim(); } catch (e) { return ""; } }
       function saveToken(val) { localStorage.setItem(STORAGE_KEY, val); }
       function clearToken() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} }
@@ -2064,16 +2148,6 @@
             title: "Pronto para jogar no celular!",
             msg: "Steam e Discord preparados e Sunshine rodando. Agora abra o Moonlight no celular e conecte no notebook."
           };
-        }
-        if (command === "ligar_notebook") {
-          if (d.hardware_ready === false || d.status === "aguardando_hardware") {
-            return {
-              kind: "warn",
-              title: "Aguardando tomada inteligente",
-              msg: "Ainda não dá para ligar um notebook totalmente desligado só pelo aplicativo. Quando você tiver uma tomada inteligente configurada na BIOS, esse botão passará a funcionar."
-            };
-          }
-          return { kind: "ok", title: "Comando de energia enviado", msg: "Pedido enviado para ligar o notebook." };
         }
         if (command === "modo_dormir") {
           const mins = (d.sleep_timer && d.sleep_timer.minutes) || req.minutos || 30;
@@ -2530,7 +2604,7 @@
         if (target === "pc") fetchLiveState();
         else if (target === "apps") fetchOpenApps();
         else if (target === "jogos") fetchSteamGames();
-        else if (target === "sistema") { fetchAlerts(true); fetchRoutines(); fetchHistory(); }
+        else if (target === "sistema") { fetchAlerts(true); fetchRoutines(); fetchHistory(); fetchWakes(); }
       }
 
       document.querySelectorAll("[data-page]").forEach(function (btn) {
@@ -2593,7 +2667,7 @@
         { title: "Desligar notebook", sub: "Sistema • Pede confirmação antes de desligar", kw: "desligar shutdown apagar energia", action: "modal_desligar" },
         { title: "Cancelar desligar ou reiniciar", sub: "Sistema • Cancela desligamento agendado", kw: "cancelar desligar abortar", action: "cmd", cmd: "cancelar_desligar" },
         { title: "Reiniciar notebook", sub: "Sistema • Pede confirmação antes de reiniciar", kw: "reiniciar restart reboot", action: "modal_reiniciar" },
-        { title: "Ligar notebook", sub: "Sistema • Aguardando tomada inteligente", kw: "ligar notebook energia tomada", action: "cmd", cmd: "ligar_notebook" },
+        { title: "Despertares recentes", sub: "Sistema • Ver quando e por que o notebook acordou", kw: "despertar acordou botao energia aviso historico", action: "page", page: "sistema", scrollToId: "sec-despertares" },
         { title: "Fazer backup", sub: "Sistema • Salva cópia segura das configurações", kw: "backup copia seguranca", action: "cmd", cmd: "backup_criar" },
         { title: "Bloquear quando eu sair", sub: "Sistema • Configura bloqueio por presença", kw: "presenca sair casa bloquear", action: "page", page: "sistema" },
         { title: "Testar conexão", sub: "Início • Confere se o notebook responde", kw: "status ping teste ponte conexao", action: "cmd", cmd: "status" }
@@ -2684,8 +2758,76 @@
       searchInput.addEventListener("input", renderSearch);
       searchClear.addEventListener("click", closeSearch);
 
-      /* --- TELAS AUTH / DECK --- */
+      /* --- TELAS AUTH / OFFLINE / DECK --- */
+      function hideBootLoading() {
+        if (bootLoading) bootLoading.classList.add("hidden");
+      }
+
+      function scheduleHealthPolling(intervalMs) {
+        const nextMs = intervalMs || HEALTH_INTERVAL_MS;
+        if (healthTimer && currentHealthIntervalMs === nextMs) return;
+        if (healthTimer) clearInterval(healthTimer);
+        currentHealthIntervalMs = nextMs;
+        healthTimer = setInterval(function () {
+          if (document.hidden) return;
+          const desired = isNotebookOffline ? OFFLINE_HEALTH_INTERVAL_MS : HEALTH_INTERVAL_MS;
+          if (desired !== currentHealthIntervalMs) scheduleHealthPolling(desired);
+          checkHealth();
+        }, nextMs);
+      }
+
+      function showOfflineScreen() {
+        hideBootLoading();
+        stopPcPolling();
+        stopRepeat();
+        setMoreSheetOpen(false);
+        document.body.classList.remove("remote-only-mode");
+        mainDeck.classList.add("hidden");
+        sidebar.classList.add("hidden");
+        bottomNav.classList.add("hidden");
+        appShell.classList.remove("with-sidebar");
+        authScreen.classList.add("hidden");
+        offlineScreen.classList.remove("hidden");
+        isNotebookOffline = true;
+        tokenManageBtn.textContent = "Acesso";
+        offlineSub.textContent = "Última tentativa: " + nowBRFull() + " • verificando de novo em instantes";
+        healthPill.classList.remove("online");
+        healthPill.classList.add("offline");
+        healthLabel.textContent = "Notebook sem resposta";
+        healthTime.textContent = "Última tentativa: " + nowBRFull();
+        scheduleHealthPolling(OFFLINE_HEALTH_INTERVAL_MS);
+      }
+
+      function recoverFromOffline(wasOffline) {
+        hideBootLoading();
+        offlineScreen.classList.add("hidden");
+        isNotebookOffline = false;
+        consecutiveHealthFailures = 0;
+        scheduleHealthPolling(HEALTH_INTERVAL_MS);
+
+        if (!hasCompletedInitialBoot) {
+          hasCompletedInitialBoot = true;
+          initAuth();
+          return;
+        }
+        if (wasOffline) {
+          if (!getToken()) {
+            showAuthScreen("");
+          } else {
+            showMainDeck();
+            setResult("ok", "Notebook voltou", "A conexão voltou sozinha e o painel já está pronto para uso.");
+            verifyToken(getToken()).then(function (st) {
+              if (st === 401) {
+                showAuthScreen("A chave salva neste navegador não foi aceita pelo notebook. Confira o arquivo token.txt no PC e cole de novo.");
+              }
+            }).catch(function () {});
+          }
+        }
+      }
+
       function showAuthScreen(errorMessage) {
+        hideBootLoading();
+        offlineScreen.classList.add("hidden");
         stopPcPolling();
         setMoreSheetOpen(false);
         document.body.classList.remove("remote-only-mode");
@@ -2701,6 +2843,8 @@
       }
 
       function showMainDeck() {
+        hideBootLoading();
+        offlineScreen.classList.add("hidden");
         authScreen.classList.add("hidden");
         authError.classList.add("hidden");
         mainDeck.classList.remove("hidden");
@@ -2730,22 +2874,51 @@
       }
 
       /* --- HEALTH --- */
-      async function checkHealth() {
+      async function checkHealth(opts) {
+        const o = opts || {};
+        if (healthCheckInFlight) return false;
+        healthCheckInFlight = true;
         try {
-          const resp = await fetch("/health", { cache: "no-store" });
+          const resp = await fetchWithTimeout("/health", { cache: "no-store" }, HEALTH_TIMEOUT_MS);
           const data = await resp.json();
           if (resp.ok && data && data.ok) {
+            const wasOffline = isNotebookOffline;
             healthPill.classList.remove("offline");
             healthPill.classList.add("online");
             healthLabel.textContent = "Notebook online";
             healthTime.textContent = "Última resposta: " + nowBRFull();
-            return;
+            recoverFromOffline(wasOffline);
+            return true;
           }
         } catch (e) {}
+        finally {
+          healthCheckInFlight = false;
+        }
+        consecutiveHealthFailures += 1;
         healthPill.classList.remove("online");
         healthPill.classList.add("offline");
         healthLabel.textContent = "Notebook sem resposta";
         healthTime.textContent = "Confira se ele está ligado e se o Tailscale está ativo";
+
+        if (o.onStartup || o.manual || o.immediate || isNotebookOffline || consecutiveHealthFailures >= 2) {
+          hasCompletedInitialBoot = true;
+          showOfflineScreen();
+        }
+        return false;
+      }
+
+      if (offlineRetryBtn) {
+        offlineRetryBtn.addEventListener("click", async function () {
+          offlineRetryBtn.disabled = true;
+          offlineRetryBtn.textContent = "Procurando notebook...";
+          offlineStatusBox.textContent = "Verificando agora se o notebook já voltou...";
+          const ok = await checkHealth({ manual: true });
+          offlineRetryBtn.disabled = false;
+          offlineRetryBtn.textContent = "Tentar de novo";
+          if (!ok) {
+            offlineStatusBox.textContent = "Ainda sem resposta às " + nowBRFull() + ". O painel continua verificando a cada poucos segundos e entra sozinho quando o notebook acordar.";
+          }
+        });
       }
 
       /* --- VOLUME SINCRONIZADO --- */
@@ -2952,7 +3125,7 @@
         if (!token || !authScreen.classList.contains("hidden") || stateFetchInFlight) return;
         stateFetchInFlight = true;
         try {
-          const resp = await fetch("/estado", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          const resp = await fetchWithTimeout("/estado", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
           if (resp.status === 401) {
             showAuthScreen("Sua chave de acesso foi recusada. Confira o arquivo token.txt no notebook e digite novamente.");
             return;
@@ -2978,9 +3151,9 @@
         const token = getToken();
         if (!token) return;
         try {
-          const resp = await fetch("/steam-capa/" + encodeURIComponent(gameId), {
+          const resp = await fetchWithTimeout("/steam-capa/" + encodeURIComponent(gameId), {
             headers: { "X-Chulapito-Token": token }
-          });
+          }, READ_TIMEOUT_MS);
           if (!resp.ok) return;
           const blob = await resp.blob();
           const url = URL.createObjectURL(blob);
@@ -3066,7 +3239,7 @@
         if (!token || !authScreen.classList.contains("hidden") || gamesFetchInFlight) return;
         gamesFetchInFlight = true;
         try {
-          const resp = await fetch("/jogos", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          const resp = await fetchWithTimeout("/jogos", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
           if (resp.status === 401) {
             showAuthScreen("Sua chave de acesso foi recusada. Confira o arquivo token.txt no notebook e tente novamente.");
             return;
@@ -3085,6 +3258,7 @@
         steam_download: "Download da Steam",
         temperatura_alta: "Temperatura alta",
         ponte_reiniciada: "Painel reiniciado",
+        despertar_inesperado: "Despertar inesperado",
         modo_dormir_iminente: "Timer de sono",
         presenca_bloqueio_iminente: "Bloqueio ao sair"
       };
@@ -3139,6 +3313,12 @@
           const typeLbl = ALERT_TYPE_FRIENDLY[a.type] || "Aviso do notebook";
           meta.textContent = formatFriendlyDayTime(a.date, a.time) + " • " + typeLbl;
           info.appendChild(txt);
+          if (Array.isArray(a.apps_abertos) && a.apps_abertos.length) {
+            const appsLine = document.createElement("div");
+            appsLine.className = "open-app-meta";
+            appsLine.textContent = "Apps abertos na hora: " + a.apps_abertos.join(", ");
+            info.appendChild(appsLine);
+          }
           info.appendChild(meta);
           row.appendChild(info);
           targetEl.appendChild(row);
@@ -3168,7 +3348,7 @@
         if (!token || !authScreen.classList.contains("hidden")) return;
         try {
           const qs = includeRecent ? "?recentes=1" : "";
-          const resp = await fetch("/avisos" + qs, { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          const resp = await fetchWithTimeout("/avisos" + qs, { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
           if (resp.status === 401) {
             showAuthScreen("Sua chave de acesso foi recusada. Confira token.txt e entre novamente.");
             return;
@@ -3274,7 +3454,7 @@
         const token = getToken();
         if (!token || !authScreen.classList.contains("hidden")) return;
         try {
-          const resp = await fetch("/rotinas", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          const resp = await fetchWithTimeout("/rotinas", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
           if (resp.status === 401) {
             showAuthScreen("Sua chave de acesso foi recusada. Confira token.txt e entre novamente.");
             return;
@@ -3391,7 +3571,7 @@
         appsFetchInFlight = true;
         document.getElementById("open-apps-summary").textContent = "Atualizando janelas abertas...";
         try {
-          const resp = await fetch("/apps", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          const resp = await fetchWithTimeout("/apps", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
           if (resp.status === 401) {
             showAuthScreen("Sua chave de acesso foi recusada. Confira token.txt e entre novamente.");
             return;
@@ -3416,7 +3596,11 @@
         // Classificacao visual: sucesso | aviso | erro | info
         let kind = ok ? "sucesso" : "erro";
         if (cmd.startsWith("aviso:")) {
-          kind = (cmd.includes("bateria_baixa") || cmd.includes("temperatura") || cmd.includes("dormir") || cmd.includes("presenca")) ? "aviso" : "info";
+          kind = (cmd.includes("bateria_baixa") || cmd.includes("temperatura") || cmd.includes("dormir") || cmd.includes("presenca") || cmd.includes("despertar")) ? "aviso" : "info";
+        } else if (cmd === "despertar_inesperado") {
+          kind = "aviso";
+        } else if (cmd === "despertar") {
+          kind = "info";
         } else if (cmd === "ponte_iniciada" || cmd === "status") {
           kind = "info";
         } else if (!ok && (cmd.startsWith("discord_") || rawLow.includes("protegido") || rawLow.includes("aguardando"))) {
@@ -3428,6 +3612,10 @@
         let sentence = "";
         if (cmd === "ponte_iniciada") {
           sentence = "A ponte foi iniciada no notebook e ficou pronta para uso.";
+        } else if (cmd === "despertar" || cmd === "despertar_inesperado") {
+          sentence = raw || (cmd === "despertar_inesperado"
+            ? "O notebook acordou sem comando recente pelo celular."
+            : "O notebook acordou a pedido do celular.");
         } else if (cmd.startsWith("aviso:")) {
           sentence = "O notebook avisou: " + (raw || "evento importante registrado") + ".";
         } else if (cmd === "modo_cinema") {
@@ -3661,7 +3849,7 @@
         if (!token || !authScreen.classList.contains("hidden")) return;
         const box = document.getElementById("history-list");
         try {
-          const resp = await fetch("/historico", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          const resp = await fetchWithTimeout("/historico", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
           if (resp.status === 401) {
             showAuthScreen("Sua chave de acesso foi recusada. Confira token.txt e entre novamente.");
             return;
@@ -3683,7 +3871,107 @@
         });
       });
 
-      document.getElementById("load-history-btn").addEventListener("click", fetchHistory);
+      document.getElementById("load-history-btn").addEventListener("click", function () { fetchHistory(); fetchWakes(); });
+
+      function renderWakeList() {
+        const box = document.getElementById("wakes-list");
+        if (!box) return;
+        box.innerHTML = "";
+        const filtered = currentWakeFilter === "avisos"
+          ? cachedWakeItems.filter(function (w) { return !w.esperado; })
+          : cachedWakeItems;
+
+        if (!filtered.length) {
+          const empty = document.createElement("div");
+          empty.className = "brand-sub";
+          empty.textContent = currentWakeFilter === "avisos"
+            ? "Nenhum despertar inesperado registrado."
+            : "Nenhum despertar registrado desde que a ponte começou a acompanhar.";
+          box.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(function (w) {
+          const card = document.createElement("div");
+          card.className = "hist-card " + (w.esperado ? "kind-info" : "kind-aviso");
+
+          const ico = document.createElement("span");
+          ico.className = "hist-ico";
+          ico.innerHTML = ICONS_SVG[w.esperado ? "info" : "warn"];
+
+          const body = document.createElement("div");
+          body.className = "hist-body";
+
+          const sent = document.createElement("div");
+          sent.className = "hist-sentence";
+          sent.textContent = w.message || ("Notebook acordou " + (w.motivo || "") + ".");
+
+          const meta = document.createElement("div");
+          meta.className = "hist-meta";
+
+          const bType = document.createElement("span");
+          bType.className = "badge-pill " + (w.esperado ? "blue" : "");
+          bType.textContent = w.esperado ? "Normal" : "Aviso";
+          meta.appendChild(bType);
+
+          const bLock = document.createElement("span");
+          bLock.className = "badge-pill " + (w.desbloqueado ? "ok" : "muted");
+          bLock.textContent = w.desbloqueado ? "Desbloqueado" : "Tela bloqueada";
+          meta.appendChild(bLock);
+
+          const whenSpan = document.createElement("span");
+          whenSpan.textContent = formatFriendlyDayTime(w.date, w.time);
+          meta.appendChild(whenSpan);
+
+          body.appendChild(sent);
+          if (Array.isArray(w.apps_abertos) && w.apps_abertos.length) {
+            const appsEl = document.createElement("div");
+            appsEl.className = "open-app-meta";
+            appsEl.textContent = "Apps abertos na hora: " + w.apps_abertos.join(", ");
+            body.appendChild(appsEl);
+          }
+          body.appendChild(meta);
+
+          if (w.detalhe_tecnico) {
+            const tech = document.createElement("div");
+            tech.className = "hist-meta hist-tech";
+            tech.textContent = "origem Windows: " + w.detalhe_tecnico;
+            body.appendChild(tech);
+          }
+
+          card.appendChild(ico);
+          card.appendChild(body);
+          box.appendChild(card);
+        });
+      }
+
+      async function fetchWakes() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        const box = document.getElementById("wakes-list");
+        try {
+          const resp = await fetchWithTimeout("/despertares?filtro=todos", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.status === 401) {
+            showAuthScreen("Sua chave de acesso foi recusada. Confira token.txt e entre novamente.");
+            return;
+          }
+          if (!resp.ok) return;
+          const data = await resp.json();
+          cachedWakeItems = Array.isArray(data.despertares) ? data.despertares : [];
+          renderWakeList();
+        } catch (e) {
+          if (box) box.innerHTML = '<div class="brand-sub">Não consegui carregar os despertares agora.</div>';
+        }
+      }
+
+      document.querySelectorAll(".wake-filter-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".wake-filter-btn").forEach(function (x) { x.classList.remove("active"); });
+          btn.classList.add("active");
+          currentWakeFilter = btn.getAttribute("data-wfilter") || "todos";
+          renderWakeList();
+        });
+      });
       document.getElementById("clear-history-btn").addEventListener("click", function () {
         openModal({
           variant: "danger",
@@ -3702,7 +3990,7 @@
 
       /* --- AUTH --- */
       async function verifyToken(token) {
-        const resp = await fetch("/commands", { method: "GET", cache: "no-store", headers: { "X-Chulapito-Token": token } });
+        const resp = await fetchWithTimeout("/commands", { method: "GET", cache: "no-store", headers: { "X-Chulapito-Token": token } }, 4000);
         return resp.status;
       }
       async function initAuth() {
@@ -3768,11 +4056,11 @@
           setResult("busy", "Enviando pedido", FRIENDLY_ACTION_BUSY[command] || "Conversando com o notebook...");
         }
         try {
-          const resp = await fetch("/command", {
+          const resp = await fetchWithTimeout("/command", {
             method: "POST", cache: "no-store",
             headers: { "Content-Type": "application/json", "X-Chulapito-Token": token },
             body: JSON.stringify(payload)
-          });
+          }, CMD_TIMEOUT_MS);
           let data = {};
           try { data = await resp.json(); } catch (e) { data = { ok: false }; }
           if (resp.status === 401) {
@@ -3805,6 +4093,7 @@
           setResult("err", friendlyNet.title, friendlyNet.msg, {
             onRetry: function () { sendCommand(command, extraBody, triggerBtn, options); }
           });
+          setTimeout(function () { checkHealth({ immediate: true }); }, 150);
           return { ok: false, status: 0 };
         }
       }
@@ -3834,7 +4123,10 @@
       window.addEventListener("blur", stopRepeat);
       document.addEventListener("visibilitychange", function () {
         if (document.hidden) { stopRepeat(); stopPcPolling(); }
-        else { checkHealth(); fetchLiveState(); syncPcPolling(); checkSwUpdate(); }
+        else { checkHealth({ immediate: isNotebookOffline }); if (!isNotebookOffline) { fetchLiveState(); syncPcPolling(); checkSwUpdate(); } }
+      });
+      window.addEventListener("online", function () {
+        checkHealth({ immediate: isNotebookOffline });
       });
 
       document.querySelectorAll("[data-cmd]").forEach(function (btn) {
@@ -4062,11 +4354,11 @@
         btn.disabled = true;
         setResult("busy", "Enviando arquivo", "Mandando \"" + file.name + "\" para o notebook...");
         try {
-          const resp = await fetch("/enviar-arquivo", {
+          const resp = await fetchWithTimeout("/enviar-arquivo", {
             method: "POST", cache: "no-store",
             headers: { "X-Chulapito-Token": token, "X-File-Name": encodeURIComponent(file.name) },
             body: file
-          });
+          }, UPLOAD_TIMEOUT_MS);
           let data = {};
           try { data = await resp.json(); } catch (e) {}
           if (resp.status === 401) {
@@ -4155,7 +4447,7 @@
       if ("serviceWorker" in navigator) {
         const hadController = Boolean(navigator.serviceWorker.controller);
         navigator.serviceWorker.addEventListener("controllerchange", function () {
-          if (!hadController || swReloading) return;
+          if (!hadController || swReloading || isNotebookOffline || !navigator.onLine) return;
           swReloading = true;
           window.location.reload();
         });
@@ -4180,8 +4472,7 @@
 
       resetResultIdle();
       renderWatchLists();
-      checkHealth();
-      healthTimer = setInterval(function () { if (!document.hidden) checkHealth(); }, HEALTH_INTERVAL_MS);
+      scheduleHealthPolling(HEALTH_INTERVAL_MS);
       sleepTickTimer = setInterval(function () {
         if (sleepRemSec > 0) {
           sleepRemSec -= 1;
@@ -4192,7 +4483,7 @@
           }
         }
       }, 1000);
-      initAuth();
+      checkHealth({ onStartup: true });
     })();
   </script>
 </body>

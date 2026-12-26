@@ -40,6 +40,7 @@ DEFAULT_ALERT_CONFIG = {
     "steam_download": True,
     "temperatura_alta": True,
     "ponte_reiniciada": True,
+    "despertar_inesperado": True,
     "modo_dormir_iminente": True,
     "presenca_bloqueio_iminente": True,
 }
@@ -49,6 +50,7 @@ ALERT_LABELS = {
     "steam_download": "Download/instalacao da Steam concluido",
     "temperatura_alta": "GPU (>= 85°C) ou CPU (>= 90°C) quente por tempo sustentado",
     "ponte_reiniciada": "Ponte reiniciou e voltou ao ar",
+    "despertar_inesperado": "Notebook acordou de suspensão sem comando meu",
     "modo_dormir_iminente": "Modo dormir prestes a executar",
     "presenca_bloqueio_iminente": "Presenca prestes a bloquear o notebook",
 }
@@ -389,7 +391,7 @@ class AlertManager:
             cur = dict(self._config)
         return True, "preferencias de avisos atualizadas", cur
 
-    def emit(self, alert_type, message, force=False):
+    def emit(self, alert_type, message, force=False, extra=None):
         if alert_type not in DEFAULT_ALERT_CONFIG:
             return None
         with self._lock:
@@ -401,19 +403,40 @@ class AlertManager:
                 "date": now_dt.strftime("%Y-%m-%d"),
                 "time": now_dt.strftime("%H:%M:%S"),
                 "type": alert_type,
-                "message": str(message)[:160],
+                "message": str(message)[:240],
             }
+            if isinstance(extra, dict):
+                for key in ("wake_id", "motivo", "desbloqueado", "apps_abertos"):
+                    if key in extra:
+                        item[key] = extra[key]
             self._next_id += 1
             self._alerts.append(item)
             self._alerts = self._alerts[-MAX_ALERTS_STORED:]
             self._save_state_locked()
 
         # Tambem registra no historico da ponte (sem dados pessoais)
-        try:
-            win_system.record_history(f"aviso:{alert_type}", True, item["message"])
-        except Exception:
-            pass
+        if alert_type != "despertar_inesperado":
+            try:
+                win_system.record_history(f"aviso:{alert_type}", True, item["message"])
+            except Exception:
+                pass
         return item
+
+    def update_alert(self, alert_id, message, extra=None, mark_unread=True):
+        """Atualiza um aviso existente (ex.: desbloqueio logo apos despertar) sem duplicar entrada."""
+        with self._lock:
+            target = next((a for a in self._alerts if int(a.get("id", -1)) == int(alert_id)), None)
+            if not target:
+                return None
+            target["message"] = str(message)[:240]
+            if isinstance(extra, dict):
+                for key in ("wake_id", "motivo", "desbloqueado", "apps_abertos"):
+                    if key in extra:
+                        target[key] = extra[key]
+            if mark_unread and int(target.get("id", 0)) <= self._last_read_id:
+                self._last_read_id = max(0, int(target.get("id", 0)) - 1)
+            self._save_state_locked()
+            return dict(target)
 
     def get_unread_count(self):
         with self._lock:

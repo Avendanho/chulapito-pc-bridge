@@ -52,7 +52,8 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 - **Mouse e teclado**: touchpad grande com arraste relativo validado, toque curto para clicar, clique direito, rolagem contínua, teclado virtual (`digitar_texto` com Enter opcional), colar texto (`Ctrl+V`) e teclas rápidas (`Esc`, `Enter`, `Espaço`, `Tab`, `F5`).
 - **Apps abertos (`GET /apps` + `fechar_janela`)**: lista janelas abertas (incluindo apps UWP), protege processos do sistema/ponte/Tailscale/Antigravity/Sunshine, pede confirmação antes de fechar apps com possível trabalho não salvo e tenta fechamento educado (`WM_CLOSE`) primeiro.
 - **Enviar do celular para o PC**: abrir links `https://` escolhendo o monitor, enviar texto para a área de transferência/colar (limite de `2000` caracteres) e enviar arquivos saneados para `%USERPROFILE%\Downloads\Chulapito` (limite `15 MB`, sem abrir automaticamente e bloqueando executáveis/scripts).
-- **Avisos inteligentes (`GET /avisos`)**: cursor de somente eventos novos desde a última leitura, trava anti-spam e toggles individuais (bateria baixa, bateria cheia opcional, fim de download da Steam, GPU/CPU quente por tempo sustentado, reinício da ponte, modo dormir e presença iminentes).
+- **Avisos inteligentes (`GET /avisos`)**: cursor de somente eventos novos desde a última leitura, trava anti-spam e toggles individuais (bateria baixa, bateria cheia opcional, fim de download da Steam, GPU/CPU quente por tempo sustentado, reinício da ponte, despertar inesperado sem comando do celular, modo dormir e presença iminentes).
+- **Registro e aviso de despertar (`GET /despertares`)**: detecta retorno de suspensão usando os registros oficiais do Windows (`Power-Troubleshooter` Event ID 1, `powercfg /lastwake` e eventos de energia/sessão Win32), registra data/hora, motivo em português simples e se foi desbloqueado, e — quando não foi pedido pelo celular nem pela rede — gera aviso com **somente o nome dos apps abertos** (sem títulos de janela, URLs, prints ou histórico de navegação). Nunca bloqueia o PC sozinho nem mexe na senha.
 - **Rotinas por horário (`GET /rotinas`)**: desligadas por padrão, com dias da semana, horário, próxima execução, pausar/excluir e aviso prévio; **rotinas nunca desligam o PC diretamente**.
 - **Saúde, backups e histórico legível**: backup datado automático/manual da configuração (excluindo `token.txt`) e histórico agrupado por dia em frases simples, com ícones por tipo (`Sucesso`, `Aviso`, `Erro`, `Informação`), filtros (`Tudo`, `Só erros`, `Só avisos`) e botão **Limpar histórico** com confirmação (`historico_limpar`) sem tocar em configurações ou backups — nunca gravando token, texto enviado ou títulos assistidos.
 
@@ -218,7 +219,7 @@ Confirme que aparece **`(tailnet only)`** — nunca use `tailscale funnel`.
 | **Apps e jogos** | `abrir_discord`, `abrir_steam`, `abrir_spotify`, `abrir_nitrosense`, `abrir_chrome`, `abrir_vscode`, `abrir_antigravity`, `abrir_jogo_steam`, `fechar_janela` |
 | **Discord** | `discord_mudo`, `discord_ensurdecer`, `discord_sair_call` *(marcados como indisponíveis sem atalhos globais/OAuth2)* |
 | **Enviar ao PC** | `enviar_link`, `enviar_texto` (e upload via `POST /enviar-arquivo`) |
-| **Sistema, avisos e rotinas** | `status`, `bloquear`, `desligar`, `cancelar_desligar`, `reiniciar`, `ligar_notebook`, `presenca_configurar`, `backup_criar`, `historico_limpar`, `avisos_configurar`, `rotina_salvar`, `rotina_alternar`, `rotina_excluir` |
+| **Sistema, avisos e rotinas** | `status`, `bloquear`, `desligar`, `cancelar_desligar`, `reiniciar`, `presenca_configurar`, `backup_criar`, `historico_limpar`, `avisos_configurar`, `rotina_salvar`, `rotina_alternar`, `rotina_excluir` |
 
 ---
 
@@ -243,7 +244,7 @@ A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver 
 
 ## Limites honestos
 
-- **Ligar o PC totalmente desligado**: software rodando no próprio PC não consegue ligá-lo da tomada. O comando `ligar_notebook` fica sinalizado como *Aguardando hardware* até existir tomada inteligente com BIOS configurada (*AC Power Recovery*) ou outro dispositivo sempre ligado enviando Wake-on-LAN.
+- **Acordar de suspensão pelo Wi-Fi / ligar o PC desligado**: mesmo com *Wake on LAN* / *Wake on WLAN* ativos no BIOS, acordar de suspensão pelo Wi-Fi não funcionou de forma confiável no teste real. A função foi removida do painel e da ponte: quando o notebook está dormindo, o painel mostra uma tela amigável (*"Acorde ele no botão de energia ou confira o Tailscale no celular"*) e sai dessa tela sozinho assim que o PC voltar. Para ligar um PC desligado ou acordar à distância, é necessário hardware externo dedicado (como tomada inteligente com *AC Power Recovery* no BIOS).
 - **Ventoinha do NitroSense**: o app NitroSense não expõe CLI documentada pública para alternar o perfil de ventoinha sem elevação/WMI proprietário; a ponte abre o NitroSense sem usar cliques frágeis por coordenada.
 - **Controle do Discord**: sem armazenar token OAuth2 do Discord ou configurar atalhos globais dedicados no app, não existe forma documentada e segura de mutar/ensurdecer/sair da call nem ler o estado da chamada. Os botões permanecem sinalizados como indisponíveis.
 - **Qualidade de vídeo nos streamings**: resolução real (1080p/4K) depende da conta, internet, DRM e preferências do próprio player/serviço; a ponte não faz automação frágil clicando em engrenagens por coordenada.
@@ -254,7 +255,6 @@ A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver 
 
 ## Roteiro futuro
 
-- [ ] Integração opcional com tomada inteligente / Wake-on-LAN para ativar `ligar_notebook`.
 - [ ] Suporte opcional a atalhos globais configurados pelo usuário para o Discord.
 - [ ] Expandir cobertura de testes automatizados para novos fluxos do painel e app Android.
 - [ ] Sincronização direta de comandos adicionais entre a ponte e o app **Ver no PC** (`android/`).

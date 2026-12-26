@@ -220,10 +220,6 @@
     "historico_limpar": {
       "action": "historico_limpar"
     },
-    "ligar_notebook": {
-      "action": "ligar_notebook",
-      "hardware_ready": false
-    },
     "midia_anterior": {
       "action": "send_key",
       "vk": 177

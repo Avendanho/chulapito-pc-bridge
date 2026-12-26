@@ -317,6 +317,51 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         self.assertTrue((self.work_dir / "config.json").exists())
         self.assertTrue((self.work_dir / "token.txt").exists())
 
+    def test_offline_shell_and_sw_timeout_security(self):
+        st_sw, sw_text = self._req("GET", "/sw.js", token=None)
+        self.assertEqual(st_sw, 200)
+        self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
+        self.assertIn("noCachePrefixes", sw_text)
+        self.assertIn("/despertares", sw_text)
+        self.assertIn("AbortController", sw_text)
+        self.assertIn("/health", sw_text)
+        self.assertNotIn(TEST_TOKEN, sw_text)
+
+        st_p, html = self._req("GET", "/painel", token=None)
+        self.assertEqual(st_p, 200)
+        self.assertIn('id="offline-screen"', html)
+        self.assertIn("Acorde ele no botão de energia ou confira o Tailscale no celular", html)
+        self.assertIn("fetchWithTimeout", html)
+        self.assertIn("offline-retry-btn", html)
+        for removed in ("offline-wake-btn", "sys-wake-btn", "vernopc://acordar", "Acordar notebook", "data-cmd=\"ligar_notebook\""):
+            self.assertNotIn(removed, html, f"Referencia removida ainda presente: {removed}")
+        self.assertIn("Acorde ele no botão de energia ou confira o Tailscale no celular", sw_text)
+        self.assertNotIn(TEST_TOKEN, html)
+
+    def test_z_despertares_endpoint_and_removed_wake_commands(self):
+        # 1) GET /despertares exige token
+        st_no, _ = self._req("GET", "/despertares", token=None)
+        self.assertEqual(st_no, 401)
+        st_ok, data = self._req("GET", "/despertares?filtro=todos")
+        self.assertEqual(st_ok, 200)
+        self.assertTrue(data.get("ok"))
+        self.assertIn("despertares", data)
+
+        # 2) ligar_notebook e confirmar_despertar_celular foram removidos da lista fechada
+        st_cmds, d_cmds = self._req("GET", "/commands")
+        self.assertEqual(st_cmds, 200)
+        cmds = d_cmds.get("commands", [])
+        self.assertNotIn("ligar_notebook", cmds)
+        self.assertNotIn("confirmar_despertar_celular", cmds)
+        st_rem, _ = self._req("POST", "/command", {"command": "ligar_notebook"})
+        self.assertEqual(st_rem, 404)
+
+        # 3) /avisos inclui despertar_inesperado como preferencia configuravel
+        st_av, d_av = self._req("GET", "/avisos?recentes=1")
+        self.assertEqual(st_av, 200)
+        self.assertIn("despertar_inesperado", d_av.get("config", {}))
+        self.assertIn("despertar_inesperado", d_av.get("labels", {}))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

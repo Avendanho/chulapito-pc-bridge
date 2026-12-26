@@ -648,6 +648,7 @@ def check_phone_home_presence(peer_hint="MeuCelular"):
 BACKUP_FILES = (
     "config.json",
     "bridge/server.py",
+    "bridge/wake_monitor.py",
     "bridge/youtube_search.py",
     "bridge/win_audio.py",
     "bridge/win_system.py",
