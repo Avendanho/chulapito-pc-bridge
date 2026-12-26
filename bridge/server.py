@@ -1,0 +1,3853 @@
+import ctypes
+from ctypes import wintypes
+import ipaddress
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import win_audio
+import win_system
+import bridge_features
+
+BRIDGE_DIR = Path(__file__).resolve().parent
+BASE = BRIDGE_DIR.parent
+WEB_DIR = BASE / "web"
+CONFIG_PATH = BASE / "config.json"
+CONFIG_EXAMPLE_PATH = BASE / "config.example.json"
+TOKEN_PATH = BASE / "token.txt"
+PANEL_PATH = WEB_DIR / "painel.html"
+ICONS_DIR = WEB_DIR / "icons"
+
+# Mapa fechado de arquivos estaticos do PWA (sem acesso arbitrario a disco, sem exigir token).
+STATIC_PWA_FILES = {
+    "/manifest.webmanifest": (
+        WEB_DIR / "manifest.webmanifest",
+        "application/manifest+json; charset=utf-8",
+        "no-cache",
+        None,
+    ),
+    "/sw.js": (
+        WEB_DIR / "sw.js",
+        "application/javascript; charset=utf-8",
+        "no-cache",
+        "/",
+    ),
+    "/favicon.ico": (
+        ICONS_DIR / "icon-192.png",
+        "image/png",
+        "public, max-age=86400",
+        None,
+    ),
+    "/icons/icon.svg": (
+        ICONS_DIR / "icon.svg",
+        "image/svg+xml; charset=utf-8",
+        "public, max-age=86400",
+        None,
+    ),
+    "/icons/icon-180.png": (
+        ICONS_DIR / "icon-180.png",
+        "image/png",
+        "public, max-age=86400",
+        None,
+    ),
+    "/icons/icon-192.png": (
+        ICONS_DIR / "icon-192.png",
+        "image/png",
+        "public, max-age=86400",
+        None,
+    ),
+    "/icons/icon-512.png": (
+        ICONS_DIR / "icon-512.png",
+        "image/png",
+        "public, max-age=86400",
+        None,
+    ),
+    "/icons/icon-maskable-512.png": (
+        ICONS_DIR / "icon-maskable-512.png",
+        "image/png",
+        "public, max-age=86400",
+        None,
+    ),
+}
+MAX_BODY_BYTES = 8192
+MAX_URL_LENGTH = 2048
+MAX_TEXT_CHARS = 2000
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+BLOCKED_FILE_EXTENSIONS = frozenset({
+    ".exe", ".msi", ".msp", ".bat", ".cmd", ".ps1", ".psm1", ".psd1",
+    ".js", ".jse", ".mjs", ".vbs", ".vbe", ".wsf", ".wsh", ".scr",
+    ".com", ".pif", ".hta", ".lnk", ".reg", ".dll", ".sys", ".cpl",
+    ".jar", ".py", ".pyw", ".sh", ".appx", ".msix", ".inf", ".scf", ".url",
+})
+RESERVED_WIN_NAMES = frozenset({
+    "CON", "PRN", "AUX", "NUL",
+    "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+    "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+})
+AUMID_PATTERN = re.compile(r"^[A-Za-z0-9._-]+![A-Za-z0-9._-]+$")
+CHROME_PROFILE_PATTERN = re.compile(r"^[A-Za-z0-9 _.-]{1,64}$")
+EXPLORER_PATH = os.path.expandvars(r"%WINDIR%\explorer.exe")
+TAILSCALE_IPV4_NET = ipaddress.ip_network("100.64.0.0/10")
+TAILSCALE_IPV6_NET = ipaddress.ip_network("fd7a:115c:a1e0::/48")
+
+# Processos que a ponte NUNCA pode fechar, mesmo se aparecerem por engano no config.json.
+PROTECTED_PROCESSES = frozenset({
+    # Sistema Windows
+    "system",
+    "registry",
+    "memory compression",
+    "smss.exe",
+    "csrss.exe",
+    "wininit.exe",
+    "winlogon.exe",
+    "services.exe",
+    "lsass.exe",
+    "lsaiso.exe",
+    "svchost.exe",
+    "dwm.exe",
+    "explorer.exe",
+    "sihost.exe",
+    "taskhostw.exe",
+    "runtimebroker.exe",
+    "fontdrvhost.exe",
+    "conhost.exe",
+    "audiodg.exe",
+    "spoolsv.exe",
+    "searchindexer.exe",
+    "securityhealthservice.exe",
+    "msmpeng.exe",
+    "ctfmon.exe",
+    "shellexperiencehost.exe",
+    "startmenuexperiencehost.exe",
+    # A propria ponte e Python
+    "python.exe",
+    "pythonw.exe",
+    "python3.exe",
+    "python3.14.exe",
+    "py.exe",
+    "uv.exe",
+    # Tailscale
+    "tailscale.exe",
+    "tailscaled.exe",
+    "tailscale-ipn.exe",
+    # Antigravity
+    "agy.exe",
+    "antigravity.exe",
+    # Apps que nao devem ser fechados no modo jogo / servicos Acer
+    "discord.exe",
+    "steam.exe",
+    "steamwebhelper.exe",
+    "spotify.exe",
+    "spotifylauncher.exe",
+    "nitrosense.exe",
+    "acercentralservice.exe",
+    "aceragentservice.exe",
+    "acersystemcentralservice.exe",
+    "acerhardwareservice.exe",
+})
+
+# --- Estruturas Win32 para SendInput e fechamento educado de processos ---
+ULONG_PTR = ctypes.c_uint64 if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.c_uint32
+
+INPUT_MOUSE = 0
+INPUT_KEYBOARD = 1
+KEYEVENTF_EXTENDEDKEY = 0x0001
+KEYEVENTF_KEYUP = 0x0002
+KEYEVENTF_UNICODE = 0x0004
+
+MOUSEEVENTF_MOVE = 0x0001
+MOUSEEVENTF_LEFTDOWN = 0x0002
+MOUSEEVENTF_LEFTUP = 0x0004
+MOUSEEVENTF_RIGHTDOWN = 0x0008
+MOUSEEVENTF_RIGHTUP = 0x0010
+MOUSEEVENTF_WHEEL = 0x0800
+
+EXTENDED_VKS = frozenset({0x25, 0x26, 0x27, 0x28})  # Setas esquerda, cima, direita, baixo
+MAX_MOUSE_DELTA_CAP = 60
+MAX_SCROLL_DELTA_CAP = 600
+
+TH32CS_SNAPPROCESS = 0x00000002
+INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+WM_CLOSE = 0x0010
+PROCESS_TERMINATE = 0x0001
+SYNCHRONIZE = 0x00100000
+
+
+class MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", wintypes.LONG),
+        ("dy", wintypes.LONG),
+        ("mouseData", wintypes.DWORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ULONG_PTR),
+    ]
+
+
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", wintypes.WORD),
+        ("wScan", wintypes.WORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ULONG_PTR),
+    ]
+
+
+class HARDWAREINPUT(ctypes.Structure):
+    _fields_ = [
+        ("uMsg", wintypes.DWORD),
+        ("wParamL", wintypes.WORD),
+        ("wParamH", wintypes.WORD),
+    ]
+
+
+class INPUT_UNION(ctypes.Union):
+    _fields_ = [
+        ("mi", MOUSEINPUT),
+        ("ki", KEYBDINPUT),
+        ("hi", HARDWAREINPUT),
+    ]
+
+
+class INPUT(ctypes.Structure):
+    _fields_ = [
+        ("type", wintypes.DWORD),
+        ("union", INPUT_UNION),
+    ]
+
+
+class PROCESSENTRY32W(ctypes.Structure):
+    _fields_ = [
+        ("dwSize", wintypes.DWORD),
+        ("cntUsage", wintypes.DWORD),
+        ("th32ProcessID", wintypes.DWORD),
+        ("th32DefaultHeapID", ULONG_PTR),
+        ("th32ModuleID", wintypes.DWORD),
+        ("cntThreads", wintypes.DWORD),
+        ("th32ParentProcessID", wintypes.DWORD),
+        ("pcPriClassBase", wintypes.LONG),
+        ("dwFlags", wintypes.DWORD),
+        ("szExeFile", wintypes.WCHAR * 260),
+    ]
+
+
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+shcore = ctypes.WinDLL("shcore", use_last_error=True)
+dwmapi = ctypes.WinDLL("dwmapi", use_last_error=True)
+
+# Ativa Per-Monitor DPI Awareness V2 para coordenadas fisicas exatas entre monitores com escalas diferentes.
+try:
+    user32.SetProcessDpiAwarenessContext.argtypes = (ctypes.c_void_p,)
+    user32.SetProcessDpiAwarenessContext.restype = wintypes.BOOL
+    user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+except Exception:
+    try:
+        shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        pass
+
+
+class RECT(ctypes.Structure):
+    _fields_ = [
+        ("left", wintypes.LONG),
+        ("top", wintypes.LONG),
+        ("right", wintypes.LONG),
+        ("bottom", wintypes.LONG),
+    ]
+
+
+class MONITORINFOEXW(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("rcMonitor", RECT),
+        ("rcWork", RECT),
+        ("dwFlags", wintypes.DWORD),
+        ("szDevice", wintypes.WCHAR * 32),
+    ]
+
+
+WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+MONITORENUMPROC = ctypes.WINFUNCTYPE(
+    wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC, ctypes.POINTER(RECT), wintypes.LPARAM
+)
+
+SW_RESTORE = 9
+SW_MAXIMIZE = 3
+SW_SHOW = 5
+GW_OWNER = 4
+GWL_STYLE = -16
+GWL_EXSTYLE = -20
+WS_CAPTION = 0x00C00000
+WS_THICKFRAME = 0x00040000
+WS_EX_TOOLWINDOW = 0x00000080
+WS_EX_APPWINDOW = 0x00040000
+DWMWA_CLOAKED = 14
+MONITOR_DEFAULTTONEAREST = 2
+MONITORINFOF_PRIMARY = 1
+HWND_TOPMOST = ctypes.c_void_p(-1)
+HWND_NOTOPMOST = ctypes.c_void_p(-2)
+SWP_NOSIZE = 0x0001
+SWP_NOMOVE = 0x0002
+SWP_NOZORDER = 0x0004
+SWP_SHOWWINDOW = 0x0040
+VK_F11 = 0x7A
+VK_F = 0x46
+STREAMING_BROWSERS = frozenset({
+    "chrome.exe",
+    "msedge.exe",
+    "brave.exe",
+    "opera.exe",
+    "firefox.exe",
+    "vivaldi.exe",
+})
+
+STREAMING_STATE_PATH = Path(tempfile.gettempdir()) / "chulapito_streaming_windows.json"
+STREAMING_LOCK = threading.Lock()
+STREAMING_CLOSE_GRACE_SECONDS = 4.0
+
+SCENE_LOCK = threading.Lock()
+ACTIVE_SCENE = "normal"
+LAST_STREAMING_SERVICE = "youtube"
+LAST_SCENE_UNDO = None
+SLEEP_TIMER_STATE = {
+    "active": False,
+    "ends_at": None,
+    "minutes": 0,
+    "action": "suspender",
+    "stop_event": None,
+    "thread": None,
+}
+
+STREAMING_SERVICES = {
+    "youtube": {
+        "label": "YouTube",
+        "chrome_keywords": ("youtube",),
+        "store_keywords": (),
+        "domains": ("youtube.com", "www.youtube.com"),
+    },
+    "prime_video": {
+        "label": "Prime Video",
+        "chrome_keywords": ("prime video", "primevideo"),
+        "store_keywords": ("prime video",),
+        "domains": ("primevideo.com", "www.primevideo.com"),
+    },
+    "crunchyroll": {
+        "label": "Crunchyroll",
+        "chrome_keywords": ("crunchyroll",),
+        "store_keywords": ("crunchyroll",),
+        "domains": ("crunchyroll.com", "www.crunchyroll.com"),
+    },
+}
+
+WORK_TITLE_GUARD = (
+    "canvas",
+    "portal de estudos",
+    "painel el chulapito",
+    "chulapito pc bridge",
+    "github",
+    "gmail",
+    "google docs",
+    "google drive",
+    "google sheets",
+    "outlook",
+    "microsoft teams",
+    "visual studio",
+    "notion",
+    "whatsapp",
+)
+
+user32.IsWindow.argtypes = (wintypes.HWND,)
+user32.IsWindow.restype = wintypes.BOOL
+
+user32.SendInput.argtypes = (wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int)
+user32.SendInput.restype = wintypes.UINT
+user32.MapVirtualKeyW.argtypes = (wintypes.UINT, wintypes.UINT)
+user32.MapVirtualKeyW.restype = wintypes.UINT
+user32.EnumWindows.argtypes = (WNDENUMPROC, wintypes.LPARAM)
+user32.EnumWindows.restype = wintypes.BOOL
+user32.EnumChildWindows.argtypes = (wintypes.HWND, WNDENUMPROC, wintypes.LPARAM)
+user32.EnumChildWindows.restype = wintypes.BOOL
+user32.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+user32.GetClassNameW.restype = ctypes.c_int
+dwmapi.DwmGetWindowAttribute.argtypes = (wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD)
+dwmapi.DwmGetWindowAttribute.restype = ctypes.c_long
+user32.GetWindowThreadProcessId.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
+user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+user32.PostMessageW.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+user32.PostMessageW.restype = wintypes.BOOL
+user32.EnumDisplayMonitors.argtypes = (wintypes.HDC, ctypes.POINTER(RECT), MONITORENUMPROC, wintypes.LPARAM)
+user32.EnumDisplayMonitors.restype = wintypes.BOOL
+user32.GetMonitorInfoW.argtypes = (wintypes.HMONITOR, ctypes.POINTER(MONITORINFOEXW))
+user32.GetMonitorInfoW.restype = wintypes.BOOL
+user32.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
+user32.MonitorFromWindow.restype = wintypes.HMONITOR
+user32.IsWindowVisible.argtypes = (wintypes.HWND,)
+user32.IsWindowVisible.restype = wintypes.BOOL
+user32.IsIconic.argtypes = (wintypes.HWND,)
+user32.IsIconic.restype = wintypes.BOOL
+user32.IsZoomed.argtypes = (wintypes.HWND,)
+user32.IsZoomed.restype = wintypes.BOOL
+user32.GetWindow.argtypes = (wintypes.HWND, wintypes.UINT)
+user32.GetWindow.restype = wintypes.HWND
+user32.GetWindowTextLengthW.argtypes = (wintypes.HWND,)
+user32.GetWindowTextLengthW.restype = ctypes.c_int
+user32.GetWindowTextW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+user32.GetWindowTextW.restype = ctypes.c_int
+user32.GetWindowRect.argtypes = (wintypes.HWND, ctypes.POINTER(RECT))
+user32.GetWindowRect.restype = wintypes.BOOL
+user32.GetWindowLongW.argtypes = (wintypes.HWND, ctypes.c_int)
+user32.GetWindowLongW.restype = wintypes.LONG
+user32.ShowWindow.argtypes = (wintypes.HWND, ctypes.c_int)
+user32.ShowWindow.restype = wintypes.BOOL
+user32.SetWindowPos.argtypes = (
+    wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT
+)
+user32.SetWindowPos.restype = wintypes.BOOL
+user32.GetForegroundWindow.argtypes = ()
+user32.GetForegroundWindow.restype = wintypes.HWND
+user32.SetForegroundWindow.argtypes = (wintypes.HWND,)
+user32.SetForegroundWindow.restype = wintypes.BOOL
+user32.BringWindowToTop.argtypes = (wintypes.HWND,)
+user32.BringWindowToTop.restype = wintypes.BOOL
+user32.AttachThreadInput.argtypes = (wintypes.DWORD, wintypes.DWORD, wintypes.BOOL)
+user32.AttachThreadInput.restype = wintypes.BOOL
+
+shcore.GetDpiForMonitor.argtypes = (
+    wintypes.HMONITOR, ctypes.c_int, ctypes.POINTER(wintypes.UINT), ctypes.POINTER(wintypes.UINT)
+)
+shcore.GetDpiForMonitor.restype = ctypes.c_long
+
+kernel32.GetCurrentThreadId.argtypes = ()
+kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+
+kernel32.CreateToolhelp32Snapshot.argtypes = (wintypes.DWORD, wintypes.DWORD)
+kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+kernel32.Process32FirstW.argtypes = (wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W))
+kernel32.Process32FirstW.restype = wintypes.BOOL
+kernel32.Process32NextW.argtypes = (wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W))
+kernel32.Process32NextW.restype = wintypes.BOOL
+kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+kernel32.OpenProcess.restype = wintypes.HANDLE
+kernel32.TerminateProcess.argtypes = (wintypes.HANDLE, wintypes.UINT)
+kernel32.TerminateProcess.restype = wintypes.BOOL
+kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+kernel32.WaitForSingleObject.restype = wintypes.DWORD
+kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+kernel32.CloseHandle.restype = wintypes.BOOL
+
+
+def load_config():
+    if not CONFIG_PATH.exists():
+        raise SystemExit(
+            f"Arquivo {CONFIG_PATH.name} nao encontrado na raiz do projeto. "
+            f"Copie {CONFIG_EXAMPLE_PATH.name} para {CONFIG_PATH.name}, ajuste os caminhos do seu PC e tente novamente."
+        )
+    with CONFIG_PATH.open("r", encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
+def load_or_create_token():
+    if TOKEN_PATH.exists():
+        token = TOKEN_PATH.read_text(encoding="utf-8-sig").strip()
+        if token:
+            return token
+    token = secrets.token_urlsafe(32)
+    TOKEN_PATH.write_text(token, encoding="utf-8")
+    print("Token criado em token.txt. Guarde esse arquivo, nao compartilhe.")
+    return token
+
+
+def validate_host(host):
+    host_str = str(host).strip()
+    if host_str.lower() == "localhost":
+        return host_str
+    try:
+        addr = ipaddress.ip_address(host_str)
+    except ValueError as exc:
+        raise ValueError(f"host invalido em config.json: {host_str!r}") from exc
+    if addr.is_loopback or addr in TAILSCALE_IPV4_NET or addr in TAILSCALE_IPV6_NET:
+        return host_str
+    raise ValueError(
+        f"host nao permitido ({host_str}): use 127.0.0.1 (local) ou um IP privado Tailscale (100.64.0.0/10)."
+    )
+
+
+CONFIG = load_config()
+TOKEN = load_or_create_token()
+HOST = validate_host(CONFIG.get("host", "127.0.0.1"))
+PORT = int(CONFIG.get("port", 8765))
+COMMANDS = CONFIG.get("commands", {})
+CLOSABLE_APPS = CONFIG.get("closable_apps", [])
+CLOSE_GRACE_SECONDS = float(CONFIG.get("close_grace_seconds", 5))
+BROWSER_PATH = os.path.expandvars(
+    str(CONFIG.get("browser_path", r"%PROGRAMFILES%\Google\Chrome\Application\chrome.exe")).strip()
+)
+DOWNLOADS_DIR = Path(
+    os.path.expandvars(str(CONFIG.get("downloads_dir", r"%USERPROFILE%\Downloads\Chulapito")).strip())
+)
+CONFIG_MAX_TEXT_CHARS = min(max(1, int(CONFIG.get("max_text_chars", MAX_TEXT_CHARS))), MAX_TEXT_CHARS)
+CONFIG_MAX_UPLOAD_BYTES = min(
+    max(1024, int(CONFIG.get("max_upload_mb", 15)) * 1024 * 1024), MAX_UPLOAD_BYTES
+)
+
+
+def _validate_vk(vk_code):
+    if not isinstance(vk_code, int) or isinstance(vk_code, bool) or not (1 <= vk_code <= 254):
+        raise ValueError("codigo de tecla virtual invalido no config.json")
+    return vk_code
+
+
+def _key_flags(vk_code, key_up=False):
+    flags = KEYEVENTF_EXTENDEDKEY if vk_code in EXTENDED_VKS else 0
+    if key_up:
+        flags |= KEYEVENTF_KEYUP
+    return flags
+
+
+def send_virtual_key(vk_code):
+    vk_code = _validate_vk(vk_code)
+    scan_code = user32.MapVirtualKeyW(vk_code, 0)
+    inputs = (INPUT * 2)()
+    inputs[0].type = INPUT_KEYBOARD
+    inputs[0].union.ki = KEYBDINPUT(
+        wVk=vk_code, wScan=scan_code, dwFlags=_key_flags(vk_code, False), time=0, dwExtraInfo=0
+    )
+    inputs[1].type = INPUT_KEYBOARD
+    inputs[1].union.ki = KEYBDINPUT(
+        wVk=vk_code, wScan=scan_code, dwFlags=_key_flags(vk_code, True), time=0, dwExtraInfo=0
+    )
+    sent = user32.SendInput(2, inputs, ctypes.sizeof(INPUT))
+    if sent != 2:
+        err = ctypes.get_last_error()
+        raise OSError(f"SendInput enviou {sent}/2 eventos (WinError {err})")
+
+
+def send_virtual_key_combo(vk_codes):
+    if not isinstance(vk_codes, list) or not (1 <= len(vk_codes) <= 4):
+        raise ValueError("combinacao de teclas invalida no config.json")
+    validated = [_validate_vk(vk) for vk in vk_codes]
+    total = len(validated) * 2
+    inputs = (INPUT * total)()
+    idx = 0
+    for vk in validated:
+        scan = user32.MapVirtualKeyW(vk, 0)
+        inputs[idx].type = INPUT_KEYBOARD
+        inputs[idx].union.ki = KEYBDINPUT(
+            wVk=vk, wScan=scan, dwFlags=_key_flags(vk, False), time=0, dwExtraInfo=0
+        )
+        idx += 1
+    for vk in reversed(validated):
+        scan = user32.MapVirtualKeyW(vk, 0)
+        inputs[idx].type = INPUT_KEYBOARD
+        inputs[idx].union.ki = KEYBDINPUT(
+            wVk=vk, wScan=scan, dwFlags=_key_flags(vk, True), time=0, dwExtraInfo=0
+        )
+        idx += 1
+    sent = user32.SendInput(total, inputs, ctypes.sizeof(INPUT))
+    if sent != total:
+        err = ctypes.get_last_error()
+        raise OSError(f"SendInput enviou {sent}/{total} eventos (WinError {err})")
+
+
+def send_unicode_text(text, press_enter=False):
+    """Digita texto Unicode no app em foco via SendInput (nunca executa comando)."""
+    events = []
+    for ch in text:
+        if ch == "\r":
+            continue
+        if ch == "\n":
+            scan = user32.MapVirtualKeyW(0x0D, 0)
+            events.append((0x0D, scan, 0))
+            events.append((0x0D, scan, KEYEVENTF_KEYUP))
+            continue
+        # Codifica em UTF-16LE para lidar inclusive com emojis / pares substitutos
+        u16 = ch.encode("utf-16-le")
+        for i in range(0, len(u16), 2):
+            unit = int.from_bytes(u16[i : i + 2], "little")
+            events.append((0, unit, KEYEVENTF_UNICODE))
+            events.append((0, unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP))
+    if press_enter:
+        scan = user32.MapVirtualKeyW(0x0D, 0)
+        events.append((0x0D, scan, 0))
+        events.append((0x0D, scan, KEYEVENTF_KEYUP))
+    # Envia em blocos seguros de ate 128 eventos
+    chunk_size = 128
+    for start in range(0, len(events), chunk_size):
+        chunk = events[start : start + chunk_size]
+        arr = (INPUT * len(chunk))()
+        for idx, (vk, scan, flags) in enumerate(chunk):
+            arr[idx].type = INPUT_KEYBOARD
+            arr[idx].union.ki = KEYBDINPUT(wVk=vk, wScan=scan, dwFlags=flags, time=0, dwExtraInfo=0)
+        sent = user32.SendInput(len(chunk), arr, ctypes.sizeof(INPUT))
+        if sent != len(chunk):
+            err = ctypes.get_last_error()
+            raise OSError(f"SendInput unicode enviou {sent}/{len(chunk)} (WinError {err})")
+
+
+def sanitize_and_save_upload(raw_filename, content_bytes):
+    """Valida extensao, saneia nome e salva exclusivamente em Downloads\\Chulapito sem abrir/executar."""
+    if not content_bytes:
+        return 400, {"ok": False, "error": "arquivo vazio"}
+    if len(content_bytes) > CONFIG_MAX_UPLOAD_BYTES:
+        mb = CONFIG_MAX_UPLOAD_BYTES // (1024 * 1024)
+        return 413, {"ok": False, "error": f"arquivo excede o limite de {mb} MB"}
+
+    decoded_name = urllib.parse.unquote(str(raw_filename or "")).strip()
+    base_name = Path(decoded_name.replace("\\", "/")).name.strip(" .")
+    if not base_name:
+        return 400, {"ok": False, "error": "nome de arquivo invalido"}
+
+    # Remove caracteres perigosos/invalidos no Windows
+    safe_name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", base_name)
+    safe_name = re.sub(r"\s+", " ", safe_name).strip(" .")
+    if not safe_name or len(safe_name) > 160:
+        return 400, {"ok": False, "error": "nome de arquivo invalido apos saneamento"}
+
+    # Verifica extensao bloqueada (ultima extensao e qualquer extensao dupla perigosa)
+    suffixes = [s.lower() for s in Path(safe_name).suffixes]
+    for sfx in suffixes:
+        if sfx in BLOCKED_FILE_EXTENSIONS:
+            return 400, {
+                "ok": False,
+                "error": f"tipo de arquivo bloqueado por seguranca ({sfx})",
+            }
+
+    stem = Path(safe_name).stem.upper()
+    if stem in RESERVED_WIN_NAMES:
+        safe_name = f"arquivo_{safe_name}"
+
+    DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    base_resolved = DOWNLOADS_DIR.resolve()
+    dest = (base_resolved / safe_name).resolve()
+    if dest.parent != base_resolved:
+        return 400, {"ok": False, "error": "caminho de destino fora da pasta permitida"}
+
+    # Evita sobrescrever arquivo existente
+    counter = 1
+    orig_stem = dest.stem
+    orig_suffix = dest.suffix
+    while dest.exists():
+        dest = (base_resolved / f"{orig_stem}_{counter}{orig_suffix}").resolve()
+        counter += 1
+        if counter > 999:
+            return 500, {"ok": False, "error": "muitos arquivos com o mesmo nome"}
+
+    dest.write_bytes(content_bytes)
+    win_system.record_history("enviar_arquivo", True, f"salvo {dest.name} ({len(content_bytes)} bytes)")
+    return 200, {
+        "ok": True,
+        "command": "enviar_arquivo",
+        "filename": dest.name,
+        "size_bytes": len(content_bytes),
+        "folder": str(base_resolved),
+        "message": f"Arquivo salvo em Downloads\\Chulapito\\{dest.name} ({len(content_bytes)} bytes, nao aberto automaticamente)",
+    }
+
+
+def move_window_to_monitor_maximized(hwnd, target_monitor):
+    """Move janela para o monitor escolhido e maximiza (sem forcar tela cheia, para links comuns)."""
+    if user32.IsZoomed(hwnd) or user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, SW_RESTORE)
+        time.sleep(0.1)
+    wa = target_monitor["work_area"]
+    w1 = min(1400, max(640, wa["width"] - 80))
+    h1 = min(840, max(480, wa["height"] - 80))
+    user32.SetWindowPos(hwnd, 0, wa["left"] + 40, wa["top"] + 40, w1, h1, SWP_NOZORDER | SWP_SHOWWINDOW)
+    time.sleep(0.15)
+    user32.SetWindowPos(hwnd, 0, wa["left"], wa["top"], wa["width"], wa["height"], SWP_NOZORDER | SWP_SHOWWINDOW)
+    user32.ShowWindow(hwnd, SW_MAXIMIZE)
+    focus_window_safely(hwnd)
+    final_mon = get_window_monitor(hwnd)
+    return {
+        "monitor": final_mon["device"] if final_mon else "desconhecido",
+        "monitor_resolution": final_mon["resolution"] if final_mon else "",
+    }
+
+
+def send_mouse_move(dx, dy):
+    if not (isinstance(dx, int) and not isinstance(dx, bool) and isinstance(dy, int) and not isinstance(dy, bool)):
+        raise ValueError("dx e dy devem ser inteiros")
+    if dx == 0 and dy == 0:
+        return
+    inp = (INPUT * 1)()
+    inp[0].type = INPUT_MOUSE
+    inp[0].union.mi = MOUSEINPUT(
+        dx=dx, dy=dy, mouseData=0, dwFlags=MOUSEEVENTF_MOVE, time=0, dwExtraInfo=0
+    )
+    sent = user32.SendInput(1, inp, ctypes.sizeof(INPUT))
+    if sent != 1:
+        err = ctypes.get_last_error()
+        raise OSError(f"SendInput mouse move enviou {sent}/1 (WinError {err})")
+
+
+def send_mouse_click(button):
+    if button == "left":
+        down_flag, up_flag = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
+    elif button == "right":
+        down_flag, up_flag = MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP
+    else:
+        raise ValueError("botao de mouse invalido no config.json")
+    inputs = (INPUT * 2)()
+    inputs[0].type = INPUT_MOUSE
+    inputs[0].union.mi = MOUSEINPUT(dx=0, dy=0, mouseData=0, dwFlags=down_flag, time=0, dwExtraInfo=0)
+    inputs[1].type = INPUT_MOUSE
+    inputs[1].union.mi = MOUSEINPUT(dx=0, dy=0, mouseData=0, dwFlags=up_flag, time=0, dwExtraInfo=0)
+    sent = user32.SendInput(2, inputs, ctypes.sizeof(INPUT))
+    if sent != 2:
+        err = ctypes.get_last_error()
+        raise OSError(f"SendInput mouse click enviou {sent}/2 (WinError {err})")
+
+
+def send_mouse_scroll(delta):
+    if not isinstance(delta, int) or isinstance(delta, bool) or not (-MAX_SCROLL_DELTA_CAP <= delta <= MAX_SCROLL_DELTA_CAP):
+        raise ValueError("delta de rolagem invalido no config.json")
+    inp = (INPUT * 1)()
+    inp[0].type = INPUT_MOUSE
+    inp[0].union.mi = MOUSEINPUT(
+        dx=0,
+        dy=0,
+        mouseData=delta & 0xFFFFFFFF,
+        dwFlags=MOUSEEVENTF_WHEEL,
+        time=0,
+        dwExtraInfo=0,
+    )
+    sent = user32.SendInput(1, inp, ctypes.sizeof(INPUT))
+    if sent != 1:
+        err = ctypes.get_last_error()
+        raise OSError(f"SendInput rolagem enviou {sent}/1 (WinError {err})")
+
+
+def validate_https_url(raw_url, allowed_domains=None):
+    if not isinstance(raw_url, str):
+        return None, "campo url obrigatorio e deve ser texto"
+    url = raw_url.strip()
+    if not url:
+        return None, "campo url vazio"
+    if len(url) > MAX_URL_LENGTH:
+        return None, "url muito longa"
+    if any(ord(ch) < 32 or ch.isspace() or ch == "\\" for ch in url):
+        return None, "url invalida: contem espacos ou caracteres nao permitidos"
+
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return None, "url malformada"
+
+    if parsed.scheme.lower() != "https":
+        return None, "url rejeitada: apenas esquema https e permitido"
+    if parsed.username is not None or parsed.password is not None:
+        return None, "url rejeitada: credenciais na URL nao sao permitidas"
+
+    try:
+        port = parsed.port
+    except ValueError:
+        return None, "url rejeitada: porta invalida"
+    if port is not None and port != 443:
+        return None, "url rejeitada: apenas porta padrao https (443) e permitida"
+
+    hostname = (parsed.hostname or "").lower()
+    if not hostname:
+        return None, "url rejeitada: dominio ausente"
+
+    netloc_lower = parsed.netloc.lower()
+    if netloc_lower not in (hostname, f"{hostname}:443"):
+        return None, "url rejeitada: host invalido"
+
+    if allowed_domains is not None:
+        allowed_set = {str(d).strip().lower() for d in allowed_domains if str(d).strip()}
+        if hostname not in allowed_set:
+            lista = ", ".join(sorted(allowed_set))
+            return None, f"dominio nao permitido ({hostname}): aceitos apenas {lista}"
+
+    return url, None
+
+
+def open_url_in_chrome(url, new_window=False, profile_directory=None):
+    if not BROWSER_PATH or not os.path.isabs(BROWSER_PATH) or not os.path.lexists(BROWSER_PATH):
+        return False, f"navegador nao encontrado em {BROWSER_PATH}"
+    argv = [BROWSER_PATH]
+    if profile_directory:
+        prof = str(profile_directory).strip()
+        if not CHROME_PROFILE_PATTERN.match(prof):
+            return False, "perfil do Chrome invalido no config.json"
+        argv.append(f"--profile-directory={prof}")
+    if new_window:
+        argv.append("--new-window")
+    argv.append(url)
+    try:
+        subprocess.Popen(argv, shell=False, stdin=subprocess.DEVNULL)
+    except Exception as exc:
+        return False, str(exc)
+    return True, f"abri {url} no Chrome"
+
+
+def _monitor_dict_from_handle(hmon):
+    mi = MONITORINFOEXW()
+    mi.cbSize = ctypes.sizeof(MONITORINFOEXW)
+    if not user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+        return None
+    dpix = wintypes.UINT(96)
+    dpiy = wintypes.UINT(96)
+    try:
+        shcore.GetDpiForMonitor(hmon, 0, ctypes.byref(dpix), ctypes.byref(dpiy))
+    except Exception:
+        pass
+    r = mi.rcMonitor
+    w = mi.rcWork
+    return {
+        "device": mi.szDevice,
+        "primary": bool(mi.dwFlags & MONITORINFOF_PRIMARY),
+        "rect": {
+            "left": int(r.left),
+            "top": int(r.top),
+            "right": int(r.right),
+            "bottom": int(r.bottom),
+            "width": int(r.right - r.left),
+            "height": int(r.bottom - r.top),
+        },
+        "work_area": {
+            "left": int(w.left),
+            "top": int(w.top),
+            "right": int(w.right),
+            "bottom": int(w.bottom),
+            "width": int(w.right - w.left),
+            "height": int(w.bottom - w.top),
+        },
+        "resolution": f"{int(r.right - r.left)}x{int(r.bottom - r.top)}",
+        "scale_pct": round(int(dpix.value) * 100 / 96),
+    }
+
+
+def get_monitors():
+    monitors = []
+
+    def _cb(hmon, _hdc, _lprect, _lparam):
+        info = _monitor_dict_from_handle(hmon)
+        if info:
+            monitors.append(info)
+        return True
+
+    user32.EnumDisplayMonitors(0, None, MONITORENUMPROC(_cb), 0)
+    return monitors
+
+
+def get_secondary_monitor():
+    monitors = get_monitors()
+    for mon in monitors:
+        if not mon["primary"]:
+            return mon, monitors
+    return None, monitors
+
+
+def get_window_title(hwnd):
+    length = user32.GetWindowTextLengthW(hwnd)
+    if length <= 0:
+        return ""
+    buf = ctypes.create_unicode_buffer(length + 1)
+    user32.GetWindowTextW(hwnd, buf, length + 1)
+    return buf.value
+
+
+def get_window_monitor(hwnd):
+    hmon = user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+    if not hmon:
+        return None
+    return _monitor_dict_from_handle(hmon)
+
+
+def is_window_fullscreen(hwnd):
+    if not hwnd or not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+        return False
+    mon = get_window_monitor(hwnd)
+    if not mon:
+        return False
+    r = RECT()
+    if not user32.GetWindowRect(hwnd, ctypes.byref(r)):
+        return False
+    mr = mon["rect"]
+    covers_monitor = (
+        r.left <= mr["left"] + 2
+        and r.top <= mr["top"] + 2
+        and r.right >= mr["right"] - 2
+        and r.bottom >= mr["bottom"] - 2
+    )
+    if not covers_monitor:
+        return False
+    style = user32.GetWindowLongW(hwnd, GWL_STYLE) & 0xFFFFFFFF
+    has_caption = bool(style & WS_CAPTION)
+    has_thickframe = bool(style & WS_THICKFRAME)
+    # Em Chrome/Edge/UWP maximizados no Windows 11, WS_CAPTION e WS_THICKFRAME ficam ativos;
+    # em tela cheia real (F11 ou player HTML5), ambos sao removidos.
+    return not has_caption or not has_thickframe
+
+
+def list_visible_windows_for_processes(proc_names):
+    wanted = {p.lower() for p in proc_names}
+    snap = snapshot_processes()
+    pid_to_proc = {}
+    for pname in wanted:
+        for pid in snap.get(pname, set()):
+            pid_to_proc[pid] = pname
+    if not pid_to_proc:
+        return {}
+
+    found = {}
+
+    def _cb(hwnd, _lparam):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        if user32.GetWindow(hwnd, GW_OWNER):
+            return True
+        pid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        pname = pid_to_proc.get(int(pid.value))
+        if not pname:
+            return True
+        title = get_window_title(hwnd)
+        if not title:
+            return True
+        r = RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(r))
+        if (r.right - r.left) < 200 or (r.bottom - r.top) < 150:
+            return True
+        found[int(hwnd)] = {
+            "hwnd": int(hwnd),
+            "pid": int(pid.value),
+            "process": pname,
+            "title": title,
+        }
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(_cb), 0)
+    return found
+
+
+def focus_window_safely(hwnd):
+    if not hwnd:
+        return False
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, SW_RESTORE)
+        time.sleep(0.1)
+
+    fg = user32.GetForegroundWindow()
+    cur_tid = kernel32.GetCurrentThreadId()
+    fg_tid = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+    target_tid = user32.GetWindowThreadProcessId(hwnd, None)
+
+    attached_fg = False
+    attached_target = False
+    try:
+        if fg_tid and fg_tid != cur_tid:
+            attached_fg = bool(user32.AttachThreadInput(cur_tid, fg_tid, True))
+        if target_tid and target_tid != cur_tid and target_tid != fg_tid:
+            attached_target = bool(user32.AttachThreadInput(cur_tid, target_tid, True))
+        user32.ShowWindow(hwnd, SW_SHOW)
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+    finally:
+        if attached_target:
+            user32.AttachThreadInput(cur_tid, target_tid, False)
+        if attached_fg:
+            user32.AttachThreadInput(cur_tid, fg_tid, False)
+
+    time.sleep(0.08)
+    if user32.GetForegroundWindow() == hwnd:
+        return True
+
+    # Fallback seguro sem pressionar teclas de menu (alterna topmost rapidamente).
+    user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+    user32.SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+    user32.SetForegroundWindow(hwnd)
+    time.sleep(0.08)
+    return user32.GetForegroundWindow() == hwnd
+
+
+def move_window_to_secondary_and_fullscreen(hwnd, target_monitor):
+    warnings = []
+    cur_mon = get_window_monitor(hwnd)
+
+    # Se ja estiver em tela cheia no monitor secundario, apenas traz para frente.
+    if is_window_fullscreen(hwnd) and cur_mon and cur_mon["device"] == target_monitor["device"]:
+        focus_window_safely(hwnd)
+        return {
+            "monitor": cur_mon["device"],
+            "monitor_resolution": cur_mon["resolution"],
+            "on_secondary_monitor": not cur_mon["primary"],
+            "fullscreen": True,
+            "warnings": warnings,
+        }
+
+    # Se estiver em tela cheia em outro monitor, sai primeiro para mover com seguranca.
+    if is_window_fullscreen(hwnd):
+        focus_window_safely(hwnd)
+        send_virtual_key(VK_F11)
+        time.sleep(0.35)
+
+    if user32.IsZoomed(hwnd) or user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, SW_RESTORE)
+        time.sleep(0.12)
+
+    wa = target_monitor["work_area"]
+    w1 = min(1600, max(640, wa["width"] - 80))
+    h1 = min(900, max(480, wa["height"] - 80))
+
+    # Dois passos de SetWindowPos para lidar corretamente com mudanca de DPI entre monitores.
+    user32.SetWindowPos(
+        hwnd, 0, wa["left"] + 40, wa["top"] + 40, w1, h1, SWP_NOZORDER | SWP_SHOWWINDOW
+    )
+    time.sleep(0.18)
+    user32.SetWindowPos(
+        hwnd, 0, wa["left"], wa["top"], wa["width"], wa["height"], SWP_NOZORDER | SWP_SHOWWINDOW
+    )
+    user32.ShowWindow(hwnd, SW_MAXIMIZE)
+    time.sleep(0.2)
+
+    focused = focus_window_safely(hwnd)
+    if not focused:
+        warnings.append("janela movida mas o Windows nao liberou o foco imediato para enviar F11")
+    else:
+        time.sleep(0.15)
+        if not is_window_fullscreen(hwnd):
+            send_virtual_key(VK_F11)
+            deadline = time.monotonic() + 1.6
+            while time.monotonic() < deadline:
+                if is_window_fullscreen(hwnd):
+                    break
+                time.sleep(0.15)
+
+    final_mon = get_window_monitor(hwnd)
+    final_fs = is_window_fullscreen(hwnd)
+    if not final_mon or final_mon["device"] != target_monitor["device"]:
+        warnings.append("nao foi possivel confirmar a janela no monitor secundario")
+    if not final_fs:
+        warnings.append("janela aberta e maximizada, mas nao confirmou tela cheia automatica (use o botao Tela cheia)")
+
+    return {
+        "monitor": final_mon["device"] if final_mon else "desconhecido",
+        "monitor_resolution": final_mon["resolution"] if final_mon else "",
+        "on_secondary_monitor": bool(final_mon and not final_mon["primary"]),
+        "fullscreen": final_fs,
+        "warnings": warnings,
+    }
+
+
+def wait_for_streaming_window(proc_names, before_hwnds, title_hints=None, timeout_seconds=9.0, allow_existing_match=False):
+    hints = [h.lower() for h in (title_hints or []) if h]
+    start = time.monotonic()
+    deadline = start + timeout_seconds
+    while time.monotonic() < deadline:
+        current = list_visible_windows_for_processes(proc_names)
+        new_wins = [w for h, w in current.items() if h not in before_hwnds]
+        if new_wins:
+            if hints:
+                for w in new_wins:
+                    if any(hint in w["title"].lower() for hint in hints):
+                        return w
+            # Se nao exige dica especifica ou ja passou 0.8s, retorna a janela nova encontrada.
+            if not hints or (time.monotonic() - start) >= 0.8:
+                return new_wins[0]
+        elif allow_existing_match and hints and (time.monotonic() - start) >= 1.4:
+            for w in current.values():
+                if any(hint in w["title"].lower() for hint in hints):
+                    return w
+        time.sleep(0.25)
+
+    # Tentativa final por titulo existente se o app reutilizou janela ja aberta.
+    if allow_existing_match and hints:
+        current = list_visible_windows_for_processes(proc_names)
+        for w in current.values():
+            if any(hint in w["title"].lower() for hint in hints):
+                return w
+    return None
+
+
+def place_streaming_window(proc_names, before_hwnds, title_hints=None, allow_existing_match=False):
+    sec_mon, all_mons = get_secondary_monitor()
+    win = wait_for_streaming_window(
+        proc_names,
+        before_hwnds,
+        title_hints=title_hints,
+        timeout_seconds=9.0,
+        allow_existing_match=allow_existing_match,
+    )
+    if not win:
+        return {
+            "window_found": False,
+            "on_secondary_monitor": False,
+            "fullscreen": False,
+            "warnings": ["app iniciado, mas a janela nao apareceu dentro do tempo limite para mover ao 2o monitor"],
+        }
+
+    # Pequena espera para o Chrome/Edge finalizar o frame inicial antes de mover/maximizar.
+    time.sleep(0.35)
+    if not sec_mon:
+        cur_mon = get_window_monitor(win["hwnd"])
+        return {
+            "window_found": True,
+            "window_title": win["title"],
+            "monitor": cur_mon["device"] if cur_mon else "desconhecido",
+            "monitor_resolution": cur_mon["resolution"] if cur_mon else "",
+            "on_secondary_monitor": False,
+            "fullscreen": is_window_fullscreen(win["hwnd"]),
+            "warnings": [
+                f"apenas {len(all_mons)} monitor ativo detectado no Windows; janela mantida no monitor principal"
+            ],
+        }
+
+    placed = move_window_to_secondary_and_fullscreen(win["hwnd"], sec_mon)
+    placed["window_found"] = True
+    placed["window_hwnd"] = win["hwnd"]
+    placed["window_title"] = get_window_title(win["hwnd"]) or win["title"]
+    return placed
+
+
+def detect_streaming_service_from_url(url):
+    try:
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return None
+    for svc_key, info in STREAMING_SERVICES.items():
+        if host in info["domains"]:
+            return svc_key
+    return None
+
+
+def _load_tracked_streaming_windows():
+    if not STREAMING_STATE_PATH.exists():
+        return {}
+    try:
+        data = json.loads(STREAMING_STATE_PATH.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return {}
+    except Exception:
+        return {}
+    cleaned = {}
+    for svc, entries in data.items():
+        if svc not in STREAMING_SERVICES or not isinstance(entries, list):
+            continue
+        alive = []
+        seen = set()
+        for item in entries:
+            if not isinstance(item, dict):
+                continue
+            hwnd = item.get("hwnd")
+            surface = item.get("surface", "")
+            if isinstance(hwnd, int) and hwnd not in seen and user32.IsWindow(hwnd):
+                seen.add(hwnd)
+                alive.append({"hwnd": hwnd, "surface": surface})
+        if alive:
+            cleaned[svc] = alive
+    return cleaned
+
+
+def _save_tracked_streaming_windows(state):
+    try:
+        STREAMING_STATE_PATH.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def register_streaming_window(service_key, hwnd, surface):
+    if not service_key or service_key not in STREAMING_SERVICES or not hwnd:
+        return
+    with STREAMING_LOCK:
+        state = _load_tracked_streaming_windows()
+        entries = state.get(service_key, [])
+        entries = [e for e in entries if e.get("hwnd") != int(hwnd)]
+        entries.append({"hwnd": int(hwnd), "surface": surface})
+        state[service_key] = entries
+        _save_tracked_streaming_windows(state)
+
+
+def _unregister_streaming_hwnds(hwnds_to_remove):
+    if not hwnds_to_remove:
+        return
+    with STREAMING_LOCK:
+        state = _load_tracked_streaming_windows()
+        changed = False
+        for svc in list(state.keys()):
+            new_entries = [e for e in state[svc] if e.get("hwnd") not in hwnds_to_remove]
+            if len(new_entries) != len(state[svc]):
+                changed = True
+                if new_entries:
+                    state[svc] = new_entries
+                else:
+                    del state[svc]
+        if changed:
+            _save_tracked_streaming_windows(state)
+
+
+def _title_has_work_guard(title_lower):
+    return any(word in title_lower for word in WORK_TITLE_GUARD)
+
+
+def _is_safe_store_pwa_window(win, keywords):
+    title_lower = win["title"].lower()
+    if not keywords:
+        return False
+    # Nao fecha janela normal do navegador Microsoft Edge (que termina com "microsoft edge").
+    if title_lower.endswith("microsoft edge"):
+        return False
+    if _title_has_work_guard(title_lower):
+        return False
+    return any(kw in title_lower for kw in keywords)
+
+
+def _is_safe_tracked_chrome_streaming_window(win, keywords):
+    title_lower = win["title"].lower()
+    if _title_has_work_guard(title_lower):
+        return False
+    if any(kw in title_lower for kw in keywords):
+        return True
+    # Tolera titulo transitorio de carregamento inicial apenas em janela criada pela ponte.
+    return title_lower in ("sem título - google chrome", "sem titulo - google chrome", "untitled - google chrome")
+
+
+def _count_other_visible_windows_for_pid(pid, excluded_hwnds):
+    count = 0
+
+    def _cb(hwnd, _lparam):
+        nonlocal count
+        if int(hwnd) in excluded_hwnds:
+            return True
+        if not user32.IsWindowVisible(hwnd) or user32.GetWindow(hwnd, GW_OWNER):
+            return True
+        wpid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(wpid))
+        if int(wpid.value) == pid and get_window_title(hwnd):
+            count += 1
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(_cb), 0)
+    return count
+
+
+def close_other_streamings(target_service, target_surface):
+    """Fecha outros streamings abertos com seguranca (educado primeiro; nunca fecha Chrome inteiro ou abas do usuario)."""
+    if target_service not in STREAMING_SERVICES:
+        return {"fechados": [], "avisos": []}
+
+    other_services = [svc for svc in STREAMING_SERVICES if svc != target_service]
+    with STREAMING_LOCK:
+        tracked = _load_tracked_streaming_windows()
+
+    chrome_wins = list_visible_windows_for_processes({"chrome.exe"})
+    edge_wins = list_visible_windows_for_processes({"msedge.exe"})
+
+    # Mapa de hwnds rastreados criados pela ponte por servico/superficie
+    tracked_chrome_by_hwnd = {}
+    tracked_store_by_hwnd = {}
+    for svc, entries in tracked.items():
+        for item in entries:
+            h = item["hwnd"]
+            if item.get("surface") == "chrome":
+                tracked_chrome_by_hwnd[h] = svc
+            elif item.get("surface") == "store":
+                tracked_store_by_hwnd[h] = svc
+
+    candidates = []  # lista de dicts: {hwnd, pid, process, service, surface, label, title}
+    candidate_hwnds = set()
+    avisos = []
+
+    # 1) Apps Store (Prime Video / Crunchyroll em msedge.exe PWA):
+    # fecha outros servicos E a superficie oposta do mesmo servico (ex: abrir Prime no Chrome enquanto Prime Store esta aberto).
+    services_to_close_store = list(other_services)
+    if target_surface == "chrome" and STREAMING_SERVICES[target_service]["store_keywords"]:
+        services_to_close_store.append(target_service)
+
+    for hwnd, win in edge_wins.items():
+        for svc in services_to_close_store:
+            info = STREAMING_SERVICES[svc]
+            if _is_safe_store_pwa_window(win, info["store_keywords"]) or tracked_store_by_hwnd.get(hwnd) == svc:
+                if not _title_has_work_guard(win["title"].lower()) and not win["title"].lower().endswith("microsoft edge"):
+                    if hwnd not in candidate_hwnds:
+                        candidate_hwnds.add(hwnd)
+                        candidates.append({
+                            "hwnd": hwnd,
+                            "pid": win["pid"],
+                            "process": win["process"],
+                            "service": svc,
+                            "surface": "store",
+                            "label": f"{info['label']} (Store app)",
+                            "title": win["title"],
+                        })
+                break
+
+    # 2) Janelas de streaming do Chrome:
+    # fecha SOMENTE janelas criadas pela ponte (rastreadas) com titulo validado de streaming;
+    # janelas do Chrome nao rastreadas nunca sao fechadas no chute (retornam aviso claro).
+    services_to_close_chrome = list(other_services)
+    if target_surface == "store":
+        services_to_close_chrome.append(target_service)
+
+    for hwnd, win in chrome_wins.items():
+        tracked_svc = tracked_chrome_by_hwnd.get(hwnd)
+        if tracked_svc in services_to_close_chrome:
+            info = STREAMING_SERVICES[tracked_svc]
+            if _is_safe_tracked_chrome_streaming_window(win, info["chrome_keywords"]):
+                if hwnd not in candidate_hwnds:
+                    candidate_hwnds.add(hwnd)
+                    candidates.append({
+                        "hwnd": hwnd,
+                        "pid": win["pid"],
+                        "process": win["process"],
+                        "service": tracked_svc,
+                        "surface": "chrome",
+                        "label": f"{info['label']} (Chrome)",
+                        "title": win["title"],
+                    })
+            else:
+                avisos.append(
+                    f"janela do Chrome '{win['title'][:60]}' mudou para outro site e foi mantida aberta por seguranca"
+                )
+            continue
+
+        # Detecta janela do Chrome NAO criada pela ponte cujo titulo menciona outro streaming -> avisa sem fechar!
+        title_lower = win["title"].lower()
+        for svc in other_services:
+            info = STREAMING_SERVICES[svc]
+            if any(kw in title_lower for kw in info["chrome_keywords"]) and not _title_has_work_guard(title_lower):
+                avisos.append(
+                    f"{info['label']} no Chrome ('{win['title'][:60]}') nao foi fechado porque essa janela nao foi aberta pela ponte e pode conter outras abas suas"
+                )
+                break
+
+    if not candidates:
+        return {"fechados": [], "avisos": avisos}
+
+    # Passo 1: Fechamento educado via WM_CLOSE apenas nos HWNDs exatos selecionados
+    for cand in candidates:
+        user32.PostMessageW(cand["hwnd"], WM_CLOSE, 0, 0)
+
+    deadline = time.monotonic() + STREAMING_CLOSE_GRACE_SECONDS
+    while time.monotonic() < deadline:
+        if all((not user32.IsWindow(c["hwnd"]) or not user32.IsWindowVisible(c["hwnd"])) for c in candidates):
+            break
+        time.sleep(0.2)
+
+    fechados = []
+    closed_hwnds = set()
+    survivors = []
+
+    for cand in candidates:
+        if not user32.IsWindow(cand["hwnd"]) or not user32.IsWindowVisible(cand["hwnd"]):
+            fechados.append(cand["label"])
+            closed_hwnds.add(cand["hwnd"])
+        else:
+            survivors.append(cand)
+
+    # Passo 2: Somente se um app conhecido da Store (Prime Video / Crunchyroll) nao fechou educadamente,
+    # forca o encerramento apenas se o PID nao tiver nenhuma outra janela visivel (protege Edge/outras janelas).
+    if survivors:
+        survivor_hwnds = {c["hwnd"] for c in survivors}
+        own_pids = {os.getpid(), os.getppid()}
+        for cand in survivors:
+            if cand["surface"] != "store" or cand["process"].lower() == "chrome.exe":
+                avisos.append(
+                    f"{cand['label']} continuou aberto apos pedido educado e nao foi forcado para proteger o Chrome"
+                )
+                continue
+            pid = cand["pid"]
+            if pid in own_pids or cand["process"].lower() in PROTECTED_PROCESSES:
+                avisos.append(f"{cand['label']} nao pode ser encerrado forcado por protecao de processo")
+                continue
+            other_visible = _count_other_visible_windows_for_pid(pid, survivor_hwnds)
+            if other_visible > 0:
+                avisos.append(
+                    f"{cand['label']} nao fechou educadamente e compartilha processo com outra janela aberta; mantido sem forcar"
+                )
+                continue
+            ok, err = force_terminate_pid(pid)
+            if ok:
+                time.sleep(0.35)
+                if not user32.IsWindow(cand["hwnd"]) or not user32.IsWindowVisible(cand["hwnd"]):
+                    fechados.append(f"{cand['label']} (forcado)")
+                    closed_hwnds.add(cand["hwnd"])
+                else:
+                    avisos.append(f"{cand['label']} permaneceu aberto mesmo apos tentativa de encerramento")
+            else:
+                avisos.append(f"nao foi possivel encerrar {cand['label']} (WinError {err})")
+
+    _unregister_streaming_hwnds(closed_hwnds)
+    return {"fechados": fechados, "avisos": avisos}
+
+
+def _format_streaming_message(service_label, base_msg, placed, fechados, warnings):
+    if placed and placed.get("window_found") and placed.get("on_secondary_monitor") and placed.get("fullscreen"):
+        parte_abrir = (
+            f"Abri {service_label} no monitor {placed['monitor']} ({placed['monitor_resolution']}) em tela cheia"
+        )
+    elif placed and placed.get("window_found") and placed.get("monitor"):
+        parte_abrir = f"Abri {service_label} no monitor {placed['monitor']}"
+    else:
+        parte_abrir = f"{base_msg}"
+
+    parte_fechados = (
+        f"Fechados: {', '.join(fechados)}" if fechados else "Nenhum outro streaming estava aberto"
+    )
+    msg = f"{parte_abrir} | {parte_fechados}"
+    if warnings:
+        msg += f" | Aviso: {'; '.join(warnings)}"
+    return msg
+
+
+def close_all_streamings():
+    """Fecha com seguranca todos os streamings abertos (YouTube da ponte, Prime Video e Crunchyroll)."""
+    fechados = []
+    avisos = []
+    # Reutiliza close_other_streamings fechando todos os 3 servicos de streaming
+    # fechando primeiro Store apps (Prime/Crunchy) e janelas rastreadas do Chrome (YouTube/Prime/Crunchy).
+    with STREAMING_LOCK:
+        tracked = _load_tracked_streaming_windows()
+    chrome_wins = list_visible_windows_for_processes({"chrome.exe"})
+    edge_wins = list_visible_windows_for_processes({"msedge.exe"})
+
+    tracked_chrome_by_hwnd = {}
+    tracked_store_by_hwnd = {}
+    for svc, entries in tracked.items():
+        for item in entries:
+            h = item["hwnd"]
+            if item.get("surface") == "chrome":
+                tracked_chrome_by_hwnd[h] = svc
+            elif item.get("surface") == "store":
+                tracked_store_by_hwnd[h] = svc
+
+    candidates = []
+    candidate_hwnds = set()
+
+    for hwnd, win in edge_wins.items():
+        for svc, info in STREAMING_SERVICES.items():
+            if _is_safe_store_pwa_window(win, info["store_keywords"]) or tracked_store_by_hwnd.get(hwnd) == svc:
+                if not _title_has_work_guard(win["title"].lower()) and not win["title"].lower().endswith("microsoft edge"):
+                    if hwnd not in candidate_hwnds:
+                        candidate_hwnds.add(hwnd)
+                        candidates.append({
+                            "hwnd": hwnd, "pid": win["pid"], "process": win["process"],
+                            "service": svc, "surface": "store", "label": f"{info['label']} (Store app)",
+                        })
+                break
+
+    for hwnd, win in chrome_wins.items():
+        tracked_svc = tracked_chrome_by_hwnd.get(hwnd)
+        if tracked_svc in STREAMING_SERVICES:
+            info = STREAMING_SERVICES[tracked_svc]
+            if _is_safe_tracked_chrome_streaming_window(win, info["chrome_keywords"]):
+                if hwnd not in candidate_hwnds:
+                    candidate_hwnds.add(hwnd)
+                    candidates.append({
+                        "hwnd": hwnd, "pid": win["pid"], "process": win["process"],
+                        "service": tracked_svc, "surface": "chrome", "label": f"{info['label']} (Chrome)",
+                    })
+
+    if not candidates:
+        return {"fechados": [], "avisos": []}
+
+    for cand in candidates:
+        user32.PostMessageW(cand["hwnd"], WM_CLOSE, 0, 0)
+
+    deadline = time.monotonic() + STREAMING_CLOSE_GRACE_SECONDS
+    while time.monotonic() < deadline:
+        if all((not user32.IsWindow(c["hwnd"]) or not user32.IsWindowVisible(c["hwnd"])) for c in candidates):
+            break
+        time.sleep(0.2)
+
+    closed_hwnds = set()
+    survivors = []
+    for cand in candidates:
+        if not user32.IsWindow(cand["hwnd"]) or not user32.IsWindowVisible(cand["hwnd"]):
+            fechados.append(cand["label"])
+            closed_hwnds.add(cand["hwnd"])
+        else:
+            survivors.append(cand)
+
+    if survivors:
+        survivor_hwnds = {c["hwnd"] for c in survivors}
+        own_pids = {os.getpid(), os.getppid()}
+        for cand in survivors:
+            if cand["surface"] != "store" or cand["process"].lower() == "chrome.exe":
+                avisos.append(f"{cand['label']} continuou aberto e nao foi forcado para proteger o Chrome")
+                continue
+            pid = cand["pid"]
+            if pid in own_pids or cand["process"].lower() in PROTECTED_PROCESSES:
+                continue
+            if _count_other_visible_windows_for_pid(pid, survivor_hwnds) == 0:
+                ok, _ = force_terminate_pid(pid)
+                if ok:
+                    time.sleep(0.35)
+                    if not user32.IsWindow(cand["hwnd"]) or not user32.IsWindowVisible(cand["hwnd"]):
+                        fechados.append(f"{cand['label']} (forcado)")
+                        closed_hwnds.add(cand["hwnd"])
+
+    _unregister_streaming_hwnds(closed_hwnds)
+    return {"fechados": fechados, "avisos": avisos}
+
+
+def capture_undo_snapshot():
+    """Salva cena, brilho, volume e streaming ativos antes de trocar de cena."""
+    global LAST_SCENE_UNDO
+    vol = None
+    try:
+        vol = win_audio.get_audio_state()["percent"]
+    except Exception:
+        pass
+    br = win_system.get_internal_brightness().get("value")
+    active_stream = get_active_streaming_info()
+    with SCENE_LOCK:
+        LAST_SCENE_UNDO = {
+            "scene": ACTIVE_SCENE,
+            "volume": vol,
+            "brightness": br,
+            "streaming": active_stream.get("service") if active_stream else None,
+            "keep_awake": win_system.is_keep_awake_active(),
+        }
+
+
+def get_active_streaming_info():
+    """Informa qual streaming conhecido esta aberto no momento e em qual monitor."""
+    with STREAMING_LOCK:
+        tracked = _load_tracked_streaming_windows()
+    edge_wins = list_visible_windows_for_processes({"msedge.exe"})
+    for hwnd, win in edge_wins.items():
+        for svc, info in STREAMING_SERVICES.items():
+            if _is_safe_store_pwa_window(win, info["store_keywords"]):
+                mon = get_window_monitor(hwnd)
+                return {
+                    "service": svc,
+                    "label": info["label"],
+                    "surface": "Store app",
+                    "monitor": mon["device"] if mon else "desconhecido",
+                    "fullscreen": is_window_fullscreen(hwnd),
+                }
+    chrome_wins = list_visible_windows_for_processes({"chrome.exe"})
+    for svc, entries in tracked.items():
+        for item in entries:
+            if item.get("surface") == "chrome" and item["hwnd"] in chrome_wins:
+                hwnd = item["hwnd"]
+                mon = get_window_monitor(hwnd)
+                return {
+                    "service": svc,
+                    "label": STREAMING_SERVICES[svc]["label"],
+                    "surface": "Chrome",
+                    "monitor": mon["device"] if mon else "desconhecido",
+                    "fullscreen": is_window_fullscreen(hwnd),
+                }
+    return None
+
+
+def get_sleep_timer_public_state():
+    with SCENE_LOCK:
+        if not SLEEP_TIMER_STATE["active"] or SLEEP_TIMER_STATE["ends_at"] is None:
+            return {"active": False, "remaining_seconds": 0, "minutes": 0, "action": "suspender"}
+        rem = max(0, int(SLEEP_TIMER_STATE["ends_at"] - time.time()))
+        return {
+            "active": True,
+            "remaining_seconds": rem,
+            "minutes": SLEEP_TIMER_STATE["minutes"],
+            "action": SLEEP_TIMER_STATE["action"],
+        }
+
+
+def cancel_sleep_timer():
+    with SCENE_LOCK:
+        was_active = SLEEP_TIMER_STATE["active"]
+        ev = SLEEP_TIMER_STATE["stop_event"]
+        if ev:
+            ev.set()
+        SLEEP_TIMER_STATE["active"] = False
+        SLEEP_TIMER_STATE["ends_at"] = None
+        SLEEP_TIMER_STATE["stop_event"] = None
+        SLEEP_TIMER_STATE["thread"] = None
+        global ACTIVE_SCENE
+        if ACTIVE_SCENE == "modo_dormir":
+            ACTIVE_SCENE = "normal"
+    # Cancela eventual shutdown pendente caso o timer ja estivesse nos segundos finais
+    try:
+        subprocess.Popen(["shutdown.exe", "/a"], shell=False, stdin=subprocess.DEVNULL)
+    except Exception:
+        pass
+    return was_active
+
+
+def _sleep_timer_worker(duration_seconds, final_action, stop_event):
+    if duration_seconds > 60:
+        if stop_event.wait(duration_seconds - 60):
+            return
+        ALERT_MANAGER.emit(
+            "modo_dormir_iminente",
+            f"Modo dormir vai executar ({final_action}) em 1 minuto",
+        )
+        if stop_event.wait(60):
+            return
+    else:
+        ALERT_MANAGER.emit(
+            "modo_dormir_iminente",
+            f"Modo dormir vai executar ({final_action}) em {int(duration_seconds)}s",
+        )
+        if stop_event.wait(duration_seconds):
+            return
+    # Fim do timer: abaixa volume aos poucos, pausa midia, restaura brilho, limpa keep-awake e suspende/desliga
+    win_audio.fade_volume_down(target_percent=0, steps=8, step_delay=0.4, cancel_event=stop_event)
+    if stop_event.is_set():
+        return
+    win_system.pause_all_playing_media()
+    win_system.restore_internal_brightness()
+    win_system.set_keep_awake(False)
+    with SCENE_LOCK:
+        SLEEP_TIMER_STATE["active"] = False
+        SLEEP_TIMER_STATE["ends_at"] = None
+        global ACTIVE_SCENE
+        ACTIVE_SCENE = "normal"
+    if stop_event.is_set():
+        return
+    win_system.record_history("modo_dormir_fim", True, f"timer concluido: executando {final_action}")
+    if final_action == "desligar":
+        subprocess.Popen(["shutdown.exe", "/s", "/t", "15"], shell=False, stdin=subprocess.DEVNULL)
+    else:
+        win_system.suspend_windows()
+
+
+def start_sleep_timer(minutes, final_action):
+    cancel_sleep_timer()
+    stop_event = threading.Event()
+    duration_seconds = int(minutes) * 60
+    ends_at = time.time() + duration_seconds
+    t = threading.Thread(
+        target=_sleep_timer_worker,
+        args=(duration_seconds, final_action, stop_event),
+        name="sleep-timer",
+        daemon=True,
+    )
+    with SCENE_LOCK:
+        SLEEP_TIMER_STATE["active"] = True
+        SLEEP_TIMER_STATE["ends_at"] = ends_at
+        SLEEP_TIMER_STATE["minutes"] = int(minutes)
+        SLEEP_TIMER_STATE["action"] = final_action
+        SLEEP_TIMER_STATE["stop_event"] = stop_event
+        SLEEP_TIMER_STATE["thread"] = t
+        global ACTIVE_SCENE
+        ACTIVE_SCENE = "modo_dormir"
+    t.start()
+    return get_sleep_timer_public_state()
+
+
+def get_foreground_app_summary():
+    """Retorna somente processo em foco e monitor — sem titulo/conteudo sensivel de janela."""
+    hwnd = user32.GetForegroundWindow()
+    if not hwnd:
+        return {"process": "", "monitor": ""}
+    pid = wintypes.DWORD(0)
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    snap = snapshot_processes()
+    proc = ""
+    for pname, pids in snap.items():
+        if int(pid.value) in pids:
+            proc = pname
+            break
+    mon = get_window_monitor(hwnd)
+    return {"process": proc, "monitor": mon["device"] if mon else ""}
+
+
+def build_live_state():
+    """Monta o payload protegido de GET /estado sem screenshots, sem arquivos e sem conteudo de janela."""
+    try:
+        audio = win_audio.get_audio_state()
+    except Exception:
+        audio = {"percent": None, "muted": None}
+    br = win_system.get_internal_brightness()
+    monitors_compact = [
+        {
+            "device": m["device"],
+            "primary": m["primary"],
+            "resolution": m["resolution"],
+            "scale_pct": m["scale_pct"],
+        }
+        for m in get_monitors()
+    ]
+    with SCENE_LOCK:
+        active_scene = ACTIVE_SCENE
+        undo_info = dict(LAST_SCENE_UNDO) if LAST_SCENE_UNDO else None
+    return {
+        "ok": True,
+        "cena_ativa": active_scene,
+        "keep_awake": win_system.is_keep_awake_active(),
+        "sleep_timer": get_sleep_timer_public_state(),
+        "app_em_foco": get_foreground_app_summary(),
+        "streaming_aberto": get_active_streaming_info(),
+        "ultimo_streaming": LAST_STREAMING_SERVICE,
+        "volume": audio,
+        "midia": win_system.get_media_session(),
+        "cpu_percent": win_system.get_cpu_percent(),
+        "cpu_temp_c": win_system.get_cpu_temp_c(),
+        "ram": win_system.get_ram_info(),
+        "gpu": win_system.get_gpu_info(),
+        "bateria": win_system.get_battery_info(),
+        "brilho_interno": {
+            "supported": bool(br.get("supported", False)),
+            "percent": br.get("value"),
+            "saved_percent": win_system.get_saved_brightness(),
+        },
+        "monitores": monitors_compact,
+        "pode_desfazer": bool(undo_info),
+        "cena_anterior": undo_info.get("scene") if undo_info else None,
+        "presenca": get_presence_public_state(),
+        "discord": bridge_features.get_discord_status(snapshot_processes()),
+        "avisos_novos": ALERT_MANAGER.get_unread_count(),
+        "rotina_iminente": ROUTINE_MANAGER.get_imminent_routine(),
+        "canvas_url": COMMANDS.get("modo_estudo", {}).get("canvas_url", ""),
+        "sunshine_instalado": is_sunshine_installed(),
+        "sunshine_rodando": is_sunshine_running(),
+        "ligar_notebook_hardware": bool(COMMANDS.get("ligar_notebook", {}).get("hardware_ready", False)),
+        "online_desde": SERVER_STARTED_AT,
+        "uptime_segundos": int(time.monotonic() - SERVER_STARTED_MONO),
+    }
+
+
+SERVER_STARTED_AT = time.strftime("%Y-%m-%d %H:%M:%S")
+SERVER_STARTED_MONO = time.monotonic()
+
+PRESENCE_LOCK = threading.Lock()
+PRESENCE_STATE = {
+    "enabled": False,
+    "tolerance_minutes": 5,
+    "peer_hint": "MeuCelular",
+    "status": "desativado",
+    "away_since": None,
+    "locked_for_away": False,
+    "last_check": None,
+    "last_detail": "Monitoramento desligado por padrao",
+    "stop_event": None,
+    "thread": None,
+}
+SENSITIVE_HISTORY_COMMANDS = frozenset({"enviar_texto", "digitar_texto"})
+
+
+def is_sunshine_installed():
+    return Path(os.path.expandvars(r"%PROGRAMFILES%\Sunshine\sunshine.exe")).exists() or bool(
+        win_system.shutil.which("sunshine")
+    )
+
+
+def is_sunshine_running():
+    snap = snapshot_processes()
+    return bool(snap.get("sunshine.exe"))
+
+
+def get_presence_public_state():
+    with PRESENCE_LOCK:
+        away_sec = 0
+        if PRESENCE_STATE["away_since"] is not None:
+            away_sec = max(0, int(time.monotonic() - PRESENCE_STATE["away_since"]))
+        return {
+            "enabled": PRESENCE_STATE["enabled"],
+            "tolerance_minutes": PRESENCE_STATE["tolerance_minutes"],
+            "status": PRESENCE_STATE["status"],
+            "away_seconds": away_sec,
+            "last_detail": PRESENCE_STATE["last_detail"],
+        }
+
+
+def _presence_watcher_loop(stop_event):
+    while not stop_event.is_set():
+        with PRESENCE_LOCK:
+            if not PRESENCE_STATE["enabled"]:
+                return
+            peer_hint = PRESENCE_STATE["peer_hint"]
+            tol_sec = PRESENCE_STATE["tolerance_minutes"] * 60
+
+        info = win_system.check_phone_home_presence(peer_hint=peer_hint)
+        should_lock = False
+        should_warn_lock = False
+        rem_sec_warn = 0
+        with PRESENCE_LOCK:
+            PRESENCE_STATE["last_check"] = time.strftime("%H:%M:%S")
+            PRESENCE_STATE["last_detail"] = info.get("reason", "")
+            if info.get("at_home") is True:
+                PRESENCE_STATE["status"] = "em_casa"
+                PRESENCE_STATE["away_since"] = None
+                PRESENCE_STATE["locked_for_away"] = False
+                PRESENCE_STATE["warned_for_away"] = False
+            elif info.get("at_home") is False:
+                PRESENCE_STATE["status"] = "fora_de_casa"
+                if PRESENCE_STATE["away_since"] is None:
+                    PRESENCE_STATE["away_since"] = time.monotonic()
+                    PRESENCE_STATE["warned_for_away"] = False
+                elapsed = time.monotonic() - PRESENCE_STATE["away_since"]
+                rem_sec = max(0, int(tol_sec - elapsed))
+                if rem_sec <= 60 and rem_sec > 0 and not PRESENCE_STATE.get("warned_for_away") and not PRESENCE_STATE["locked_for_away"]:
+                    PRESENCE_STATE["warned_for_away"] = True
+                    should_warn_lock = True
+                    rem_sec_warn = rem_sec
+                if elapsed >= tol_sec and not PRESENCE_STATE["locked_for_away"]:
+                    PRESENCE_STATE["locked_for_away"] = True
+                    should_lock = True
+            else:
+                PRESENCE_STATE["status"] = "indeterminado"
+
+        if should_warn_lock:
+            ALERT_MANAGER.emit(
+                "presenca_bloqueio_iminente",
+                f"Presenca: celular fora da rede; notebook sera bloqueado em ~{rem_sec_warn}s",
+            )
+
+        if should_lock:
+            _restore_brightness_if_dimmed()
+            win_system.set_keep_awake(False)
+            try:
+                subprocess.Popen(
+                    ["rundll32.exe", "user32.dll,LockWorkStation"],
+                    shell=False,
+                    stdin=subprocess.DEVNULL,
+                )
+                win_system.record_history(
+                    "presenca_bloqueio", True, "celular fora da rede pelo tempo limite; notebook bloqueado"
+                )
+            except Exception as exc:
+                win_system.record_history("presenca_bloqueio", False, str(exc))
+
+        if stop_event.wait(30.0):
+            break
+
+
+def configure_presence(enabled, tolerance_minutes, peer_hint="MeuCelular"):
+    with PRESENCE_LOCK:
+        old_ev = PRESENCE_STATE["stop_event"]
+        if old_ev:
+            old_ev.set()
+        PRESENCE_STATE["enabled"] = bool(enabled)
+        PRESENCE_STATE["tolerance_minutes"] = int(tolerance_minutes)
+        PRESENCE_STATE["peer_hint"] = str(peer_hint or "MeuCelular")
+        PRESENCE_STATE["away_since"] = None
+        PRESENCE_STATE["locked_for_away"] = False
+        if enabled:
+            ev = threading.Event()
+            PRESENCE_STATE["stop_event"] = ev
+            PRESENCE_STATE["status"] = "verificando"
+            PRESENCE_STATE["last_detail"] = "Monitoramento ativo"
+            t = threading.Thread(target=_presence_watcher_loop, args=(ev,), name="presence-watch", daemon=True)
+            PRESENCE_STATE["thread"] = t
+            t.start()
+        else:
+            PRESENCE_STATE["stop_event"] = None
+            PRESENCE_STATE["thread"] = None
+            PRESENCE_STATE["status"] = "desativado"
+            PRESENCE_STATE["last_detail"] = "Monitoramento desligado"
+    return get_presence_public_state()
+
+
+def safe_history_summary(cmd_name, payload_res):
+    if cmd_name in SENSITIVE_HISTORY_COMMANDS:
+        chars = payload_res.get("chars")
+        return f"texto processado ({chars} chars)" if chars is not None else "texto processado"
+    if cmd_name in ("enviar_link", "abrir_video"):
+        return f"link processado ({payload_res.get('streaming_aberto') or payload_res.get('monitor_solicitado') or 'ok'})"
+    return payload_res.get("message") or payload_res.get("error") or ("ok" if payload_res.get("ok") else "erro")
+
+
+def _restore_brightness_if_dimmed():
+    saved = win_system.get_saved_brightness()
+    cur = win_system.get_internal_brightness().get("value")
+    if saved is not None and (cur is None or cur < saved):
+        return win_system.restore_internal_brightness()
+    return None
+
+
+def toggle_fullscreen_foreground():
+    hwnd = user32.GetForegroundWindow()
+    if not hwnd or not user32.IsWindowVisible(hwnd):
+        return 400, {"ok": False, "error": "nenhuma janela visivel em foco para alternar tela cheia"}
+
+    pid = wintypes.DWORD(0)
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    snap = snapshot_processes()
+    proc_name = "desconhecido"
+    for pname, pids in snap.items():
+        if int(pid.value) in pids:
+            proc_name = pname
+            break
+
+    title = get_window_title(hwnd)
+    was_fs = is_window_fullscreen(hwnd)
+    mon = get_window_monitor(hwnd)
+
+    # Em Chrome, Edge e apps PWA da Microsoft Store (Prime Video / Crunchyroll), F11 alterna tela cheia da janela
+    # e tambem sai da tela cheia do player HTML5. Se F11 nao alterar o estado, tenta F como fallback seguro.
+    method_used = "F11"
+    send_virtual_key(VK_F11)
+    now_fs = was_fs
+    deadline = time.monotonic() + 0.8
+    while time.monotonic() < deadline:
+        now_fs = is_window_fullscreen(hwnd)
+        if now_fs != was_fs:
+            break
+        time.sleep(0.1)
+
+    if now_fs == was_fs and proc_name in STREAMING_BROWSERS:
+        method_used = "F"
+        send_virtual_key(VK_F)
+        deadline = time.monotonic() + 0.7
+        while time.monotonic() < deadline:
+            now_fs = is_window_fullscreen(hwnd)
+            if now_fs != was_fs:
+                break
+            time.sleep(0.1)
+
+    changed = now_fs != was_fs
+    estado = "em tela cheia" if now_fs else "fora da tela cheia"
+    msg = (
+        f"tela cheia alternada ({method_used}) em {proc_name}: agora {estado}"
+        if changed
+        else f"enviei {method_used} para {proc_name}, mas o estado visual continuou {estado}"
+    )
+    return 200, {
+        "ok": True,
+        "command": "tela_cheia_alternar",
+        "process": proc_name,
+        "window_title": title,
+        "monitor": mon["device"] if mon else "desconhecido",
+        "method": method_used,
+        "was_fullscreen": was_fs,
+        "is_fullscreen": now_fs,
+        "changed": changed,
+        "message": msg,
+    }
+
+
+def open_configured_path(name, raw_target):
+    if not isinstance(raw_target, str) or not raw_target.strip():
+        return False, "target vazio no config.json", ""
+    target = os.path.expandvars(raw_target.strip())
+    if not os.path.isabs(target) or not os.path.lexists(target):
+        return False, "executavel nao encontrado", target
+    try:
+        os.startfile(target)  # Windows only
+    except Exception as exc:
+        return False, str(exc), target
+    return True, f"abri {target}", target
+
+
+def snapshot_processes():
+    """Retorna {nome_minusculo: set(pids)} de processos ativos no Windows."""
+    snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    if snap == INVALID_HANDLE_VALUE or not snap:
+        raise OSError(f"CreateToolhelp32Snapshot falhou (WinError {ctypes.get_last_error()})")
+    proc_map = {}
+    try:
+        entry = PROCESSENTRY32W()
+        entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+        if kernel32.Process32FirstW(snap, ctypes.byref(entry)):
+            while True:
+                exe = entry.szExeFile.lower()
+                proc_map.setdefault(exe, set()).add(int(entry.th32ProcessID))
+                if not kernel32.Process32NextW(snap, ctypes.byref(entry)):
+                    break
+    finally:
+        kernel32.CloseHandle(snap)
+    return proc_map
+
+
+def send_wm_close_to_pids(target_pids):
+    """Envia WM_CLOSE para todas as janelas pertencentes aos PIDs alvo."""
+    if not target_pids:
+        return 0
+    sent_count = 0
+
+    def _callback(hwnd, _lparam):
+        nonlocal sent_count
+        pid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value in target_pids:
+            user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+            sent_count += 1
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(_callback), 0)
+    return sent_count
+
+
+def force_terminate_pid(pid):
+    handle = kernel32.OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, False, pid)
+    if not handle:
+        return False, ctypes.get_last_error()
+    try:
+        ok = bool(kernel32.TerminateProcess(handle, 1))
+        if not ok:
+            return False, ctypes.get_last_error()
+        kernel32.WaitForSingleObject(handle, 1500)
+        return True, 0
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def close_allowed_apps():
+    """Fecha apenas apps da lista fechada closable_apps: educadamente primeiro, forcando apos espera."""
+    own_pids = {os.getpid(), os.getppid()}
+    valid_entries = []
+    erros = []
+
+    for item in CLOSABLE_APPS:
+        if not isinstance(item, dict):
+            continue
+        proc_name = str(item.get("process", "")).strip()
+        label = str(item.get("label", proc_name)).strip() or proc_name
+        proc_lower = proc_name.lower()
+        if not proc_lower:
+            continue
+        if proc_lower in PROTECTED_PROCESSES:
+            erros.append(f"{label} ({proc_name}) ignorado por protecao de seguranca")
+            continue
+        valid_entries.append((label, proc_name, proc_lower))
+
+    initial_snap = snapshot_processes()
+    nao_abertos = []
+    ativos = []  # lista de (label, proc_name, proc_lower, pids)
+
+    for label, proc_name, proc_lower in valid_entries:
+        pids = initial_snap.get(proc_lower, set()) - own_pids
+        if not pids:
+            nao_abertos.append(f"{label} ({proc_name})")
+        else:
+            ativos.append((label, proc_name, proc_lower, pids))
+
+    fechados_educadamente = []
+    fechados_forcadamente = []
+
+    if ativos:
+        all_target_pids = set()
+        for _, _, _, pids in ativos:
+            all_target_pids.update(pids)
+
+        # 1) Pedido educado de fechamento das janelas (WM_CLOSE)
+        send_wm_close_to_pids(all_target_pids)
+
+        # Aguarda encerramento educado ate o limite configurado
+        deadline = time.monotonic() + max(1.0, CLOSE_GRACE_SECONDS)
+        remaining_by_proc = {}
+        while True:
+            cur_snap = snapshot_processes()
+            remaining_by_proc = {}
+            any_alive = False
+            for _, _, proc_lower, _ in ativos:
+                alive_pids = cur_snap.get(proc_lower, set()) - own_pids
+                if alive_pids:
+                    remaining_by_proc[proc_lower] = alive_pids
+                    any_alive = True
+            if not any_alive or time.monotonic() >= deadline:
+                break
+            time.sleep(0.25)
+
+        # 2) Classifica quem fechou educadamente e forca apenas quem continuou aberto
+        forced_candidates = []
+        for label, proc_name, proc_lower, _ in ativos:
+            alive_pids = remaining_by_proc.get(proc_lower, set())
+            if not alive_pids:
+                fechados_educadamente.append(f"{label} ({proc_name})")
+            else:
+                forced_candidates.append((label, proc_name, proc_lower, alive_pids))
+
+        if forced_candidates:
+            for label, proc_name, proc_lower, alive_pids in forced_candidates:
+                # Reconfirma que cada PID ainda pertence ao mesmo processo permitido
+                fresh_snap = snapshot_processes()
+                confirmed_pids = (fresh_snap.get(proc_lower, set()) & alive_pids) - own_pids
+                for pid in confirmed_pids:
+                    ok, err = force_terminate_pid(pid)
+                    if not ok and err not in (0, 87):  # 87 = ja encerrou
+                        erros.append(f"falha ao encerrar {label} (PID {pid}, WinError {err})")
+
+            time.sleep(0.4)
+            after_snap = snapshot_processes()
+            for label, proc_name, proc_lower, _ in forced_candidates:
+                still_alive = after_snap.get(proc_lower, set()) - own_pids
+                if not still_alive:
+                    fechados_forcadamente.append(f"{label} ({proc_name})")
+                else:
+                    erros.append(f"{label} ({proc_name}) continuou aberto ({len(still_alive)} processo(s))")
+
+    return {
+        "fechados": fechados_educadamente + fechados_forcadamente,
+        "fechados_educadamente": fechados_educadamente,
+        "fechados_forcadamente": fechados_forcadamente,
+        "nao_abertos": nao_abertos,
+        "erros": erros,
+    }
+
+
+# --- APPS ABERTOS (GET /apps) E FECHAMENTO SEGURO POR ID TEMPORARIO ---
+
+APPS_LOCK = threading.Lock()
+OPEN_WINDOW_TOKENS = {}  # temp_id -> {hwnd, hwnd_pid, real_pid, process, nome, titulo, created_at}
+OPEN_WINDOW_TOKEN_TTL = 300.0
+
+# Processos que NUNCA podem ser fechados pela pagina Apps (sistema, ponte, Tailscale, Antigravity, Sunshine, Acer).
+PROTECTED_APP_WINDOW_PROCESSES = frozenset({
+    "system",
+    "registry",
+    "memory compression",
+    "smss.exe",
+    "csrss.exe",
+    "wininit.exe",
+    "winlogon.exe",
+    "services.exe",
+    "lsass.exe",
+    "lsaiso.exe",
+    "svchost.exe",
+    "dwm.exe",
+    "explorer.exe",
+    "sihost.exe",
+    "taskhostw.exe",
+    "runtimebroker.exe",
+    "fontdrvhost.exe",
+    "conhost.exe",
+    "audiodg.exe",
+    "spoolsv.exe",
+    "searchindexer.exe",
+    "searchhost.exe",
+    "textinputhost.exe",
+    "securityhealthservice.exe",
+    "securityhealthsystray.exe",
+    "msmpeng.exe",
+    "ctfmon.exe",
+    "shellexperiencehost.exe",
+    "startmenuexperiencehost.exe",
+    "systemsettings.exe",
+    "lockapp.exe",
+    "taskmgr.exe",
+    "applicationframehost.exe",
+    # A propria ponte e Python
+    "python.exe",
+    "pythonw.exe",
+    "python3.exe",
+    "python3.14.exe",
+    "py.exe",
+    "uv.exe",
+    # Tailscale
+    "tailscale.exe",
+    "tailscaled.exe",
+    "tailscale-ipn.exe",
+    # Antigravity
+    "agy.exe",
+    "antigravity.exe",
+    # Sunshine e servicos Acer
+    "sunshine.exe",
+    "acercentralservice.exe",
+    "aceragentservice.exe",
+    "acersystemcentralservice.exe",
+    "acerhardwareservice.exe",
+})
+
+# Apps que podem conter trabalho nao salvo — o painel pede confirmacao antes de fechar.
+POSSIBLE_WORK_PROCESSES = frozenset({
+    "code.exe",
+    "winword.exe",
+    "excel.exe",
+    "powerpnt.exe",
+    "olk.exe",
+    "outlook.exe",
+    "notepad.exe",
+    "chrome.exe",
+    "msedge.exe",
+    "firefox.exe",
+    "brave.exe",
+    "opera.exe",
+    "windowsterminal.exe",
+    "powershell.exe",
+    "pwsh.exe",
+    "cmd.exe",
+    "ms-teams.exe",
+    "figma.exe",
+    "obsidian.exe",
+    "notion.exe",
+    "devenv.exe",
+    "idea64.exe",
+    "pycharm64.exe",
+    "photoshop.exe",
+    "acrobat.exe",
+    "soffice.bin",
+    "onenote.exe",
+})
+
+# Apps onde nao forcamos TerminateProcess se WM_CLOSE ficar pendente (evita perder trabalho ou fechar outras abas).
+NO_FORCE_KILL_APP_PROCESSES = frozenset({
+    "chrome.exe",
+    "msedge.exe",
+    "firefox.exe",
+    "brave.exe",
+    "opera.exe",
+    "code.exe",
+    "winword.exe",
+    "excel.exe",
+    "powerpnt.exe",
+    "olk.exe",
+    "outlook.exe",
+    "notepad.exe",
+    "devenv.exe",
+    "windowsterminal.exe",
+})
+
+SHELL_SKIP_CLASSES = frozenset({
+    "Progman",
+    "WorkerW",
+    "Shell_TrayWnd",
+    "Shell_SecondaryTrayWnd",
+    "ForegroundStaging",
+    "Windows.UI.Core.CoreWindow",
+    "EdgeUiInputTopWndClass",
+    "ApplicationManager_DesktopShellWindow",
+})
+
+APP_FRIENDLY_NAMES = {
+    "chrome.exe": "Google Chrome",
+    "msedge.exe": "Microsoft Edge",
+    "code.exe": "Visual Studio Code",
+    "discord.exe": "Discord",
+    "steam.exe": "Steam",
+    "steamwebhelper.exe": "Steam",
+    "spotify.exe": "Spotify",
+    "nitrosense.exe": "NitroSense",
+    "notepad.exe": "Bloco de Notas",
+    "calculatorapp.exe": "Calculadora",
+    "mspaint.exe": "Paint",
+    "winword.exe": "Microsoft Word",
+    "excel.exe": "Microsoft Excel",
+    "powerpnt.exe": "Microsoft PowerPoint",
+    "olk.exe": "Microsoft Outlook",
+    "outlook.exe": "Microsoft Outlook",
+    "ms-teams.exe": "Microsoft Teams",
+    "windowsterminal.exe": "Terminal do Windows",
+    "powershell.exe": "PowerShell",
+    "explorer.exe": "Explorador de Arquivos",
+    "antigravity.exe": "Antigravity",
+    "agy.exe": "Antigravity",
+    "tailscale-ipn.exe": "Tailscale",
+    "sunshine.exe": "Sunshine",
+    "systemsettings.exe": "Configuracoes",
+    "taskmgr.exe": "Gerenciador de Tarefas",
+}
+
+
+def _snapshot_process_details():
+    """Retorna ({pid: exe_lower}, {pid: parent_pid})."""
+    snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    if snap == INVALID_HANDLE_VALUE or not snap:
+        raise OSError(f"CreateToolhelp32Snapshot falhou (WinError {ctypes.get_last_error()})")
+    pid_to_exe = {}
+    pid_to_ppid = {}
+    try:
+        entry = PROCESSENTRY32W()
+        entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+        if kernel32.Process32FirstW(snap, ctypes.byref(entry)):
+            while True:
+                pid = int(entry.th32ProcessID)
+                pid_to_exe[pid] = entry.szExeFile.lower()
+                pid_to_ppid[pid] = int(entry.th32ParentProcessID)
+                if not kernel32.Process32NextW(snap, ctypes.byref(entry)):
+                    break
+    finally:
+        kernel32.CloseHandle(snap)
+    return pid_to_exe, pid_to_ppid
+
+
+def _get_bridge_ancestor_pids(pid_to_ppid):
+    """Retorna o PID da propria ponte e todos os seus ancestrais para protecao absoluta."""
+    protected = {os.getpid()}
+    cur = os.getpid()
+    for _ in range(16):
+        ppid = pid_to_ppid.get(cur)
+        if not ppid or ppid in protected:
+            break
+        protected.add(ppid)
+        cur = ppid
+    return protected
+
+
+def _get_window_class(hwnd):
+    buf = ctypes.create_unicode_buffer(128)
+    n = user32.GetClassNameW(hwnd, buf, 128)
+    return buf.value if n > 0 else ""
+
+
+def _is_window_cloaked(hwnd):
+    cloaked = wintypes.DWORD(0)
+    hr = dwmapi.DwmGetWindowAttribute(
+        hwnd, DWMWA_CLOAKED, ctypes.byref(cloaked), ctypes.sizeof(cloaked)
+    )
+    return hr == 0 and bool(cloaked.value)
+
+
+def _resolve_uwp_child_pid(hwnd, host_pid):
+    """Para janelas ApplicationFrameHost.exe, descobre o PID real do app UWP filho."""
+    found_pid = None
+
+    def _child_cb(chwnd, _lparam):
+        nonlocal found_pid
+        cpid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(chwnd, ctypes.byref(cpid))
+        if int(cpid.value) and int(cpid.value) != host_pid:
+            found_pid = int(cpid.value)
+            return False
+        return True
+
+    user32.EnumChildWindows(hwnd, WNDENUMPROC(_child_cb), 0)
+    return found_pid
+
+
+def _summarize_title(raw_title, max_len=85):
+    clean = " ".join(str(raw_title or "").split())
+    if len(clean) <= max_len:
+        return clean
+    return clean[: max_len - 3].rstrip() + "..."
+
+
+def _friendly_app_name(proc_lower, title):
+    tl = (title or "").lower()
+    if proc_lower == "msedge.exe":
+        if "prime video" in tl:
+            return "Prime Video"
+        if "crunchyroll" in tl:
+            return "Crunchyroll"
+    if proc_lower in APP_FRIENDLY_NAMES:
+        return APP_FRIENDLY_NAMES[proc_lower]
+    stem = proc_lower[:-4] if proc_lower.endswith(".exe") else proc_lower
+    return stem.replace("_", " ").replace("-", " ").title() or proc_lower
+
+
+def _is_window_protected(real_pid, proc_lower, title, bridge_pids):
+    if real_pid in bridge_pids:
+        return True, "Processo da ponte"
+    if proc_lower in PROTECTED_APP_WINDOW_PROCESSES:
+        if proc_lower in ("agy.exe", "antigravity.exe"):
+            return True, "Antigravity"
+        if "tailscale" in proc_lower:
+            return True, "Tailscale"
+        if "sunshine" in proc_lower:
+            return True, "Sunshine"
+        if "python" in proc_lower or proc_lower in ("py.exe", "uv.exe"):
+            return True, "Python / Ponte"
+        return True, "Sistema Windows"
+    tl = (title or "").lower()
+    if "antigravity" in tl or "chulapitopcbridge" in tl:
+        return True, "Antigravity / Ponte"
+    return False, ""
+
+
+def _is_possible_work_app(proc_lower, title, hwnd):
+    tl = (title or "").lower()
+    if proc_lower == "msedge.exe" and ("prime video" in tl or "crunchyroll" in tl):
+        return False
+    tracked = _load_tracked_streaming_windows()
+    tracked_hwnds = {int(v.get("hwnd", 0)) for v in tracked.values() if isinstance(v, dict)}
+    if int(hwnd) in tracked_hwnds:
+        return False
+    return proc_lower in POSSIBLE_WORK_PROCESSES
+
+
+def list_open_apps_for_api():
+    """Enumera janelas abertas visiveis e gera IDs temporarios opacos somente para apps fechaveis."""
+    pid_to_exe, pid_to_ppid = _snapshot_process_details()
+    bridge_pids = _get_bridge_ancestor_pids(pid_to_ppid)
+    now = time.monotonic()
+    items = []
+    new_tokens = {}
+
+    def _cb(hwnd, _lparam):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        if user32.GetWindow(hwnd, GW_OWNER):
+            return True
+        exstyle = user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & 0xFFFFFFFF
+        if (exstyle & WS_EX_TOOLWINDOW) and not (exstyle & WS_EX_APPWINDOW):
+            return True
+        cls = _get_window_class(hwnd)
+        if cls in SHELL_SKIP_CLASSES:
+            return True
+        if _is_window_cloaked(hwnd):
+            return True
+        title = get_window_title(hwnd).strip()
+        if not title:
+            return True
+        minimized = bool(user32.IsIconic(hwnd))
+        if not minimized:
+            r = RECT()
+            if user32.GetWindowRect(hwnd, ctypes.byref(r)):
+                if (r.right - r.left) < 120 or (r.bottom - r.top) < 80:
+                    return True
+
+        pid_dw = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid_dw))
+        hwnd_pid = int(pid_dw.value)
+        hwnd_proc = pid_to_exe.get(hwnd_pid, "")
+        if not hwnd_proc:
+            return True
+
+        real_pid = hwnd_pid
+        real_proc = hwnd_proc
+        if hwnd_proc == "applicationframehost.exe":
+            child_pid = _resolve_uwp_child_pid(hwnd, hwnd_pid)
+            if not child_pid:
+                return True
+            real_pid = child_pid
+            real_proc = pid_to_exe.get(child_pid, "applicationframehost.exe")
+
+        mon = get_window_monitor(hwnd)
+        mon_label = (
+            ("Principal" if mon["primary"] else "2o monitor")
+            if mon
+            else "Desconhecido"
+        )
+        mon_dev = mon["device"] if mon else ""
+
+        protected, reason = _is_window_protected(real_pid, real_proc, title, bridge_pids)
+        nome = _friendly_app_name(real_proc, title)
+        short_title = _summarize_title(title, 85)
+        work_flag = False if protected else _is_possible_work_app(real_proc, title, hwnd)
+
+        temp_id = None
+        if not protected:
+            temp_id = "w_" + secrets.token_urlsafe(9)
+            new_tokens[temp_id] = {
+                "hwnd": int(hwnd),
+                "hwnd_pid": hwnd_pid,
+                "real_pid": real_pid,
+                "process": real_proc,
+                "nome": nome,
+                "titulo": short_title,
+                "created_at": now,
+            }
+
+        items.append({
+            "id": temp_id,
+            "nome": nome,
+            "processo": real_proc,
+            "titulo": short_title,
+            "monitor": mon_label,
+            "monitor_device": mon_dev,
+            "minimizado": minimized,
+            "protegido": protected,
+            "motivo_protecao": reason,
+            "trabalho_possivel": work_flag,
+        })
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(_cb), 0)
+
+    items.sort(key=lambda x: (1 if x["protegido"] else 0, x["nome"].lower(), x["titulo"].lower()))
+
+    with APPS_LOCK:
+        # Limpa tokens expirados e incorpora os novos (mantem tokens recentes validos durante a sessao)
+        expired = [k for k, v in OPEN_WINDOW_TOKENS.items() if (now - v["created_at"]) > OPEN_WINDOW_TOKEN_TTL]
+        for k in expired:
+            OPEN_WINDOW_TOKENS.pop(k, None)
+        OPEN_WINDOW_TOKENS.update(new_tokens)
+        if len(OPEN_WINDOW_TOKENS) > 200:
+            oldest = sorted(OPEN_WINDOW_TOKENS.items(), key=lambda kv: kv[1]["created_at"])[:-200]
+            for k, _ in oldest:
+                OPEN_WINDOW_TOKENS.pop(k, None)
+
+    return {
+        "ok": True,
+        "apps": items,
+        "total": len(items),
+        "fechaveis": sum(1 for x in items if not x["protegido"]),
+        "protegidos": sum(1 for x in items if x["protegido"]),
+    }
+
+
+def close_window_by_temp_id(temp_id):
+    """Fecha janela pelo ID temporario gerado por GET /apps: educadamente primeiro, sem tocar em protegidos."""
+    if not isinstance(temp_id, str) or not temp_id.strip():
+        return 400, {"ok": False, "error": "id temporario obrigatorio", "command": "fechar_janela"}
+    key = temp_id.strip()
+    now = time.monotonic()
+
+    with APPS_LOCK:
+        entry = OPEN_WINDOW_TOKENS.get(key)
+        if not entry or (now - entry["created_at"]) > OPEN_WINDOW_TOKEN_TTL:
+            OPEN_WINDOW_TOKENS.pop(key, None)
+            return 404, {
+                "ok": False,
+                "error": "identificador temporario expirado ou invalido; atualize a lista de apps abertos",
+                "command": "fechar_janela",
+            }
+
+    hwnd = entry["hwnd"]
+    if not user32.IsWindow(hwnd):
+        with APPS_LOCK:
+            OPEN_WINDOW_TOKENS.pop(key, None)
+        return 200, {
+            "ok": True,
+            "command": "fechar_janela",
+            "fechado": True,
+            "metodo": "ja_fechado",
+            "nome": entry["nome"],
+            "message": f"{entry['nome']} ja estava fechado",
+        }
+
+    # Reconfirma PID/processo ao vivo para impedir reuso de HWND ou fechamento de protegido.
+    pid_dw = wintypes.DWORD(0)
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid_dw))
+    live_hwnd_pid = int(pid_dw.value)
+    if live_hwnd_pid != entry["hwnd_pid"]:
+        with APPS_LOCK:
+            OPEN_WINDOW_TOKENS.pop(key, None)
+        return 409, {
+            "ok": False,
+            "error": "a janela mudou desde a ultima leitura; atualize a lista de apps",
+            "command": "fechar_janela",
+        }
+
+    pid_to_exe, pid_to_ppid = _snapshot_process_details()
+    bridge_pids = _get_bridge_ancestor_pids(pid_to_ppid)
+    live_real_pid = entry["real_pid"]
+    live_proc = pid_to_exe.get(live_real_pid, entry["process"])
+    live_title = get_window_title(hwnd) or entry["titulo"]
+    protected, reason = _is_window_protected(live_real_pid, live_proc, live_title, bridge_pids)
+    if protected:
+        with APPS_LOCK:
+            OPEN_WINDOW_TOKENS.pop(key, None)
+        return 403, {
+            "ok": False,
+            "error": f"app protegido nao pode ser fechado ({reason})",
+            "command": "fechar_janela",
+        }
+
+    # 1) Fechamento educado (WM_CLOSE)
+    user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+    deadline = time.monotonic() + min(5.0, max(2.5, CLOSE_GRACE_SECONDS))
+    while time.monotonic() < deadline:
+        if not user32.IsWindow(hwnd):
+            break
+        time.sleep(0.2)
+
+    if not user32.IsWindow(hwnd):
+        with APPS_LOCK:
+            OPEN_WINDOW_TOKENS.pop(key, None)
+        _unregister_streaming_hwnds({hwnd})
+        return 200, {
+            "ok": True,
+            "command": "fechar_janela",
+            "fechado": True,
+            "metodo": "educado",
+            "nome": entry["nome"],
+            "titulo": entry["titulo"],
+            "message": f"Fechei {entry['nome']} ({entry['titulo']}) educadamente",
+        }
+
+    # 2) Se continuou aberto: so forca se for janela unica de app nao-trabalho/nao-navegador
+    other_wins = _count_other_visible_windows_for_pid(live_real_pid, {hwnd})
+    tl = live_title.lower()
+    is_store_stream = live_proc == "msedge.exe" and ("prime video" in tl or "crunchyroll" in tl)
+    can_force = (
+        other_wins == 0
+        and (is_store_stream or live_proc not in NO_FORCE_KILL_APP_PROCESSES)
+        and live_real_pid not in bridge_pids
+        and live_proc not in PROTECTED_APP_WINDOW_PROCESSES
+    )
+    if can_force:
+        ok_kill, err_code = force_terminate_pid(live_real_pid)
+        time.sleep(0.35)
+        if not user32.IsWindow(hwnd):
+            with APPS_LOCK:
+                OPEN_WINDOW_TOKENS.pop(key, None)
+            _unregister_streaming_hwnds({hwnd})
+            return 200, {
+                "ok": True,
+                "command": "fechar_janela",
+                "fechado": True,
+                "metodo": "forcado",
+                "nome": entry["nome"],
+                "titulo": entry["titulo"],
+                "message": f"Fechei {entry['nome']} apos espera educada",
+            }
+        return 500, {
+            "ok": False,
+            "command": "fechar_janela",
+            "fechado": False,
+            "error": f"nao foi possivel encerrar {entry['nome']} (WinError {err_code})",
+        }
+
+    return 200, {
+        "ok": True,
+        "command": "fechar_janela",
+        "fechado": False,
+        "metodo": "educado_pendente",
+        "nome": entry["nome"],
+        "titulo": entry["titulo"],
+        "message": (
+            f"Pedido educado de fechamento enviado para {entry['nome']}, mas a janela continuou aberta "
+            "(pode haver dialogo de salvar alteracoes ou outras janelas do mesmo app)."
+        ),
+    }
+
+
+def open_store_app(aumid):
+    if not isinstance(aumid, str) or not AUMID_PATTERN.match(aumid.strip()):
+        return False, "aumid invalido no config.json"
+    clean_aumid = aumid.strip()
+    if not EXPLORER_PATH or not os.path.isabs(EXPLORER_PATH) or not os.path.lexists(EXPLORER_PATH):
+        return False, f"explorer.exe nao encontrado em {EXPLORER_PATH}"
+    try:
+        subprocess.Popen(
+            [EXPLORER_PATH, f"shell:AppsFolder\\{clean_aumid}"],
+            shell=False,
+            stdin=subprocess.DEVNULL,
+        )
+    except Exception as exc:
+        return False, str(exc)
+    return True, f"abri app da Microsoft Store ({clean_aumid})"
+
+
+def open_named_command(cmd_name):
+    spec = COMMANDS.get(cmd_name)
+    if not isinstance(spec, dict):
+        return False, f"comando {cmd_name} nao encontrado em config.json"
+    if spec.get("action") == "open_path":
+        ok, msg, _ = open_configured_path(cmd_name, spec.get("target", ""))
+        return ok, msg
+    if spec.get("action") == "open_store_app":
+        return open_store_app(spec.get("aumid", ""))
+    if spec.get("action") == "open_url":
+        valid_url, err = validate_https_url(spec.get("url", ""))
+        if err:
+            return False, err
+        return open_url_in_chrome(valid_url)
+    return False, f"acao de {cmd_name} nao suportada em lote"
+
+
+def run_command(name, payload_data=None):
+    global ACTIVE_SCENE, LAST_STREAMING_SERVICE
+    payload_data = payload_data or {}
+    spec = COMMANDS.get(name)
+    if not isinstance(spec, dict):
+        return 404, {"ok": False, "error": "comando nao permitido", "command": name}
+
+    action = spec.get("action")
+
+    if action == "status":
+        return 200, {"ok": True, "command": name, "message": "notebook ligado e ponte respondendo"}
+
+    if action == "open_path":
+        ok, msg, target = open_configured_path(name, spec.get("target", ""))
+        if not ok:
+            res = {"ok": False, "error": msg, "command": name}
+            if target:
+                res["target"] = target
+            return 500, res
+        return 200, {"ok": True, "command": name, "message": msg}
+
+    if action == "open_store_app":
+        aumid = spec.get("aumid", "")
+        secondary_fs = bool(spec.get("secondary_fullscreen", False))
+        streaming_svc = spec.get("streaming_service")
+        proc_names = spec.get("window_processes", ["msedge.exe"])
+        title_hints = spec.get("window_title_hints", [])
+
+        close_info = {"fechados": [], "avisos": []}
+        if streaming_svc:
+            close_info = close_other_streamings(streaming_svc, target_surface="store")
+
+        before_hwnds = (
+            set(list_visible_windows_for_processes(proc_names).keys()) if secondary_fs else set()
+        )
+        ok, msg = open_store_app(aumid)
+        if not ok:
+            return 500, {"ok": False, "error": msg, "command": name}
+        res = {"ok": True, "command": name, "aumid": str(aumid).strip(), "message": msg}
+        all_warnings = list(close_info["avisos"])
+        placed = None
+        if secondary_fs:
+            placed = place_streaming_window(
+                proc_names, before_hwnds, title_hints=title_hints, allow_existing_match=True
+            )
+            all_warnings.extend(placed.get("warnings", []))
+            res.update(placed)
+            if streaming_svc and placed.get("window_hwnd"):
+                register_streaming_window(streaming_svc, placed["window_hwnd"], surface="store")
+        if streaming_svc:
+            LAST_STREAMING_SERVICE = streaming_svc
+            svc_label = STREAMING_SERVICES[streaming_svc]["label"]
+            res["streaming_aberto"] = svc_label
+            res["streamings_fechados"] = close_info["fechados"]
+            res["warnings"] = all_warnings
+            res["message"] = _format_streaming_message(
+                svc_label, msg, placed, close_info["fechados"], all_warnings
+            )
+        elif placed and all_warnings:
+            res["warnings"] = all_warnings
+            res["message"] = f"{msg} | aviso: {'; '.join(all_warnings)}"
+        return 200, res
+
+    if action == "open_url":
+        valid_url, err = validate_https_url(spec.get("url", ""))
+        if err:
+            return 500, {"ok": False, "error": f"url invalida no config.json: {err}", "command": name}
+        secondary_fs = bool(spec.get("secondary_fullscreen", False))
+        streaming_svc = spec.get("streaming_service") or detect_streaming_service_from_url(valid_url)
+
+        close_info = {"fechados": [], "avisos": []}
+        if streaming_svc:
+            close_info = close_other_streamings(streaming_svc, target_surface="chrome")
+
+        before_hwnds = (
+            set(list_visible_windows_for_processes({"chrome.exe"}).keys()) if secondary_fs else set()
+        )
+        ok, msg = open_url_in_chrome(valid_url, new_window=secondary_fs)
+        if not ok:
+            return 500, {"ok": False, "error": msg, "command": name, "url": valid_url}
+        res = {"ok": True, "command": name, "url": valid_url, "message": msg}
+        all_warnings = list(close_info["avisos"])
+        placed = None
+        if secondary_fs:
+            placed = place_streaming_window(
+                {"chrome.exe"}, before_hwnds, title_hints=spec.get("window_title_hints", []), allow_existing_match=False
+            )
+            all_warnings.extend(placed.get("warnings", []))
+            res.update(placed)
+            if streaming_svc and placed.get("window_hwnd"):
+                register_streaming_window(streaming_svc, placed["window_hwnd"], surface="chrome")
+        if streaming_svc:
+            LAST_STREAMING_SERVICE = streaming_svc
+            svc_label = STREAMING_SERVICES[streaming_svc]["label"]
+            res["streaming_aberto"] = svc_label
+            res["streamings_fechados"] = close_info["fechados"]
+            res["warnings"] = all_warnings
+            res["message"] = _format_streaming_message(
+                svc_label, msg, placed, close_info["fechados"], all_warnings
+            )
+        elif placed and all_warnings:
+            res["warnings"] = all_warnings
+            res["message"] = f"{msg} | aviso: {'; '.join(all_warnings)}"
+        return 200, res
+
+    if action == "open_allowed_url":
+        allowed_domains = spec.get("allowed_domains", [])
+        valid_url, err = validate_https_url(payload_data.get("url"), allowed_domains=allowed_domains)
+        if err:
+            return 400, {"ok": False, "error": err, "command": name}
+        secondary_fs = bool(spec.get("secondary_fullscreen", True))
+        streaming_svc = detect_streaming_service_from_url(valid_url)
+
+        close_info = {"fechados": [], "avisos": []}
+        if streaming_svc:
+            close_info = close_other_streamings(streaming_svc, target_surface="chrome")
+
+        before_hwnds = (
+            set(list_visible_windows_for_processes({"chrome.exe"}).keys()) if secondary_fs else set()
+        )
+        ok, msg = open_url_in_chrome(valid_url, new_window=secondary_fs)
+        if not ok:
+            return 500, {"ok": False, "error": msg, "command": name, "url": valid_url}
+        res = {"ok": True, "command": name, "url": valid_url, "message": msg}
+        all_warnings = list(close_info["avisos"])
+        placed = None
+        if secondary_fs:
+            placed = place_streaming_window({"chrome.exe"}, before_hwnds, allow_existing_match=False)
+            all_warnings.extend(placed.get("warnings", []))
+            res.update(placed)
+            if streaming_svc and placed.get("window_hwnd"):
+                register_streaming_window(streaming_svc, placed["window_hwnd"], surface="chrome")
+        if streaming_svc:
+            LAST_STREAMING_SERVICE = streaming_svc
+            svc_label = STREAMING_SERVICES[streaming_svc]["label"]
+            res["streaming_aberto"] = svc_label
+            res["streamings_fechados"] = close_info["fechados"]
+            res["warnings"] = all_warnings
+            res["message"] = _format_streaming_message(
+                svc_label, msg, placed, close_info["fechados"], all_warnings
+            )
+        elif placed and all_warnings:
+            res["warnings"] = all_warnings
+            res["message"] = f"{msg} | aviso: {'; '.join(all_warnings)}"
+        return 200, res
+
+    if action == "toggle_fullscreen":
+        return toggle_fullscreen_foreground()
+
+    if action == "send_key":
+        vk_code = spec.get("vk")
+        try:
+            send_virtual_key(vk_code)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {"ok": True, "command": name, "message": f"tecla enviada ({name})"}
+
+    if action == "send_key_combo":
+        vk_codes = spec.get("vks")
+        try:
+            send_virtual_key_combo(vk_codes)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {"ok": True, "command": name, "message": f"atalho enviado ({name})"}
+
+    if action == "mouse_move_fixed":
+        dx = spec.get("dx", 0)
+        dy = spec.get("dy", 0)
+        if (
+            not isinstance(dx, int)
+            or isinstance(dx, bool)
+            or not isinstance(dy, int)
+            or isinstance(dy, bool)
+            or not (-MAX_MOUSE_DELTA_CAP <= dx <= MAX_MOUSE_DELTA_CAP)
+            or not (-MAX_MOUSE_DELTA_CAP <= dy <= MAX_MOUSE_DELTA_CAP)
+        ):
+            return 500, {"ok": False, "error": "passo de mouse invalido no config.json", "command": name}
+        try:
+            send_mouse_move(dx, dy)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {"ok": True, "command": name, "dx": dx, "dy": dy, "message": f"mouse movido ({dx}, {dy})"}
+
+    if action == "mouse_move_relative":
+        extra_keys = set(payload_data.keys()) - {"command", "dx", "dy"}
+        if extra_keys:
+            return 400, {
+                "ok": False,
+                "error": f"campos nao permitidos em {name}: {', '.join(sorted(extra_keys))}",
+                "command": name,
+            }
+        if "dx" not in payload_data or "dy" not in payload_data:
+            return 400, {"ok": False, "error": "campos dx e dy sao obrigatorios", "command": name}
+        dx = payload_data.get("dx")
+        dy = payload_data.get("dy")
+        if (
+            not isinstance(dx, int)
+            or isinstance(dx, bool)
+            or not isinstance(dy, int)
+            or isinstance(dy, bool)
+        ):
+            return 400, {"ok": False, "error": "dx e dy devem ser numeros inteiros", "command": name}
+        raw_limit = spec.get("max_delta", MAX_MOUSE_DELTA_CAP)
+        limit = min(max(1, int(raw_limit)), MAX_MOUSE_DELTA_CAP)
+        if not (-limit <= dx <= limit) or not (-limit <= dy <= limit):
+            return 400, {
+                "ok": False,
+                "error": f"dx e dy fora do limite permitido (-{limit} a {limit})",
+                "command": name,
+            }
+        try:
+            send_mouse_move(dx, dy)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {"ok": True, "command": name, "dx": dx, "dy": dy, "message": f"mouse movido ({dx}, {dy})"}
+
+    if action == "mouse_click":
+        button = spec.get("button", "")
+        try:
+            send_mouse_click(button)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {"ok": True, "command": name, "message": f"clique {button} enviado"}
+
+    if action == "mouse_scroll":
+        delta = spec.get("delta", 0)
+        try:
+            send_mouse_scroll(delta)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {"ok": True, "command": name, "delta": delta, "message": f"rolagem enviada ({name})"}
+
+    if action == "pular_abertura":
+        extra = set(payload_data.keys()) - {"command", "segundos"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        min_s = int(spec.get("min_seconds", 10))
+        max_s = int(spec.get("max_seconds", 180))
+        seg = payload_data.get("segundos", spec.get("default_seconds", 85))
+        if not isinstance(seg, int) or isinstance(seg, bool) or not (min_s <= seg <= max_s):
+            return 400, {"ok": False, "error": f"segundos deve ser inteiro entre {min_s} e {max_s}", "command": name}
+        active_st = get_active_streaming_info()
+        # No YouTube cada seta direita avanca 5s; no Prime Video e Crunchyroll cada seta direita avanca 10s.
+        step_sec = 5 if (active_st and active_st.get("service") == "youtube") else 10
+        presses = max(1, min(20, round(seg / step_sec)))
+        try:
+            for i in range(presses):
+                send_virtual_key(0x27)  # VK_RIGHT
+                if i < presses - 1:
+                    time.sleep(0.06)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {
+            "ok": True,
+            "command": name,
+            "segundos": seg,
+            "presses": presses,
+            "step_seconds": step_sec,
+            "message": f"pulei abertura (~{seg}s usando {presses}x seta direita)",
+        }
+
+    if action == "seek_seconds":
+        direction = spec.get("direction", "forward")
+        sec = int(spec.get("seconds", 10))
+        vk = 0x27 if direction == "forward" else 0x25
+        active_st = get_active_streaming_info()
+        step_sec = 5 if (active_st and active_st.get("service") == "youtube") else 10
+        presses = max(1, min(6, round(sec / step_sec)))
+        try:
+            for i in range(presses):
+                send_virtual_key(vk)
+                if i < presses - 1:
+                    time.sleep(0.06)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        verbo = "avancei" if direction == "forward" else "voltei"
+        return 200, {
+            "ok": True,
+            "command": name,
+            "seconds": sec,
+            "presses": presses,
+            "message": f"{verbo} ~{sec}s ({presses}x seta)",
+        }
+
+    if action == "enviar_link":
+        extra = set(payload_data.keys()) - {"command", "url", "monitor"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        valid_url, err = validate_https_url(payload_data.get("url"))
+        if err:
+            return 400, {"ok": False, "error": err, "command": name}
+        mon_choice = str(payload_data.get("monitor", "principal")).strip().lower()
+        if mon_choice not in ("principal", "secundario"):
+            return 400, {"ok": False, "error": "monitor deve ser 'principal' ou 'secundario'", "command": name}
+
+        # Se for link de streaming permitido, segue a regra fixa de streaming (2o monitor, tela cheia, fecha outros).
+        streaming_svc = detect_streaming_service_from_url(valid_url)
+        if streaming_svc:
+            return run_command("abrir_video", {"command": "abrir_video", "url": valid_url})
+
+        before_hwnds = set(list_visible_windows_for_processes({"chrome.exe"}).keys())
+        ok, msg = open_url_in_chrome(valid_url, new_window=True)
+        if not ok:
+            return 500, {"ok": False, "error": msg, "command": name}
+
+        monitors = get_monitors()
+        target_mon = None
+        if mon_choice == "secundario":
+            target_mon = next((m for m in monitors if not m["primary"]), None)
+        else:
+            target_mon = next((m for m in monitors if m["primary"]), None)
+
+        warnings = []
+        win = wait_for_streaming_window({"chrome.exe"}, before_hwnds, timeout_seconds=7.0, allow_existing_match=False)
+        placed_info = {}
+        if win and target_mon:
+            time.sleep(0.25)
+            placed_info = move_window_to_monitor_maximized(win["hwnd"], target_mon)
+        elif mon_choice == "secundario" and not target_mon:
+            warnings.append("apenas 1 monitor ativo; link aberto no monitor principal")
+        elif not win:
+            warnings.append("janela do Chrome nao apareceu a tempo de reposicionar")
+
+        res = {
+            "ok": True,
+            "command": name,
+            "url": valid_url,
+            "monitor_solicitado": mon_choice,
+            "warnings": warnings,
+            "message": (
+                f"Link aberto no Chrome ({placed_info.get('monitor', mon_choice)})"
+                + (f" | Aviso: {'; '.join(warnings)}" if warnings else "")
+            ),
+        }
+        res.update(placed_info)
+        return 200, res
+
+    if action == "enviar_texto":
+        extra = set(payload_data.keys()) - {"command", "texto", "colar"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        texto = payload_data.get("texto")
+        if not isinstance(texto, str) or not texto:
+            return 400, {"ok": False, "error": "campo texto obrigatorio", "command": name}
+        if len(texto) > CONFIG_MAX_TEXT_CHARS:
+            return 400, {
+                "ok": False,
+                "error": f"texto excede o limite de {CONFIG_MAX_TEXT_CHARS} caracteres",
+                "command": name,
+            }
+        colar = payload_data.get("colar", False)
+        if not isinstance(colar, bool):
+            return 400, {"ok": False, "error": "campo colar deve ser booleano", "command": name}
+        try:
+            win_system.set_clipboard_text(texto)
+            if colar:
+                time.sleep(0.05)
+                send_virtual_key_combo([0x11, 0x56])  # Ctrl + V
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        acao_txt = "copiado e colado no app em foco" if colar else "copiado para a area de transferencia"
+        return 200, {
+            "ok": True,
+            "command": name,
+            "chars": len(texto),
+            "colado": colar,
+            "message": f"Texto ({len(texto)} caracteres) {acao_txt}",
+        }
+
+    if action == "digitar_texto":
+        extra = set(payload_data.keys()) - {"command", "texto", "enviar_enter"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        texto = payload_data.get("texto")
+        if not isinstance(texto, str) or not texto:
+            return 400, {"ok": False, "error": "campo texto obrigatorio", "command": name}
+        if len(texto) > CONFIG_MAX_TEXT_CHARS:
+            return 400, {
+                "ok": False,
+                "error": f"texto excede o limite de {CONFIG_MAX_TEXT_CHARS} caracteres",
+                "command": name,
+            }
+        enviar_enter = payload_data.get("enviar_enter", False)
+        if not isinstance(enviar_enter, bool):
+            return 400, {"ok": False, "error": "campo enviar_enter deve ser booleano", "command": name}
+        try:
+            send_unicode_text(texto, press_enter=enviar_enter)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {
+            "ok": True,
+            "command": name,
+            "chars": len(texto),
+            "enviar_enter": enviar_enter,
+            "message": f"Texto ({len(texto)} caracteres) digitado no app em foco",
+        }
+
+    if action == "presenca_configurar":
+        extra = set(payload_data.keys()) - {"command", "ativo", "tolerancia_minutos"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        ativo = payload_data.get("ativo")
+        if not isinstance(ativo, bool):
+            return 400, {"ok": False, "error": "campo ativo obrigatorio (booleano)", "command": name}
+        tol = payload_data.get("tolerancia_minutos", spec.get("default_tolerance_minutes", 5))
+        if not isinstance(tol, int) or isinstance(tol, bool) or not (1 <= tol <= 60):
+            return 400, {"ok": False, "error": "tolerancia_minutos deve ser inteiro entre 1 e 60", "command": name}
+        state = configure_presence(ativo, tol, peer_hint=spec.get("peer_hint", "MeuCelular"))
+        probe = win_system.check_phone_home_presence(peer_hint=spec.get("peer_hint", "MeuCelular")) if ativo else None
+        msg = (
+            f"Presenca ativada (bloqueia apos {tol} min fora da rede local; nunca desbloqueia)"
+            if ativo
+            else "Bloqueio por presenca desativado"
+        )
+        if probe and probe.get("reason"):
+            msg += f" | Leitura atual: {probe['reason']}"
+        return 200, {"ok": True, "command": name, "presenca": state, "probe": probe, "message": msg}
+
+    if action == "ligar_notebook":
+        if not bool(spec.get("hardware_ready", False)):
+            return 200, {
+                "ok": True,
+                "command": name,
+                "hardware_ready": False,
+                "status": "aguardando_hardware",
+                "message": (
+                    "Aguardando hardware: a ponte nao liga maquina totalmente desligada sozinha. "
+                    "Quando houver tomada inteligente + BIOS configurada (AC Power Recovery) ou dispositivo Wake-on-LAN sempre ligado, este comando sera ativado."
+                ),
+            }
+        return 200, {"ok": True, "command": name, "hardware_ready": True, "message": "comando de energia pronto"}
+
+    if action == "modo_jogo_celular":
+        if not is_sunshine_installed():
+            return 200, {
+                "ok": True,
+                "command": name,
+                "sunshine_installed": False,
+                "sunshine_running": False,
+                "status": "aguardando_instalacao",
+                "message": (
+                    "Aguardando instalacao: o Sunshine ainda nao foi instalado neste notebook. "
+                    "Autorize a instalacao para habilitar streaming de jogos da Steam para o Moonlight no celular."
+                ),
+            }
+        capture_undo_snapshot()
+        br_res = _restore_brightness_if_dimmed()
+        win_system.set_keep_awake(True)
+        close_stream = close_all_streamings()
+        abertos = []
+        avisos = list(close_stream.get("avisos", []))
+        for cmd_name in ("abrir_steam", "abrir_discord"):
+            ok, msg = open_named_command(cmd_name)
+            if ok:
+                abertos.append(cmd_name)
+            else:
+                avisos.append(f"{cmd_name}: {msg}")
+
+        running = is_sunshine_running()
+        if not running:
+            avisos.append("SunshineService nao estava em execucao; inicie o servico SunshineService no Windows")
+
+        with SCENE_LOCK:
+            ACTIVE_SCENE = "modo_jogo_celular"
+
+        partes = [
+            "Modo jogo celular pronto para conectar pelo Moonlight"
+            if running
+            else "Modo jogo celular preparado (Sunshine parado)",
+            f"Abertos: {', '.join(abertos) or 'nenhum'}",
+        ]
+        if close_stream["fechados"]:
+            partes.append(f"Streamings fechados: {', '.join(close_stream['fechados'])}")
+        if br_res and br_res.get("ok"):
+            partes.append(br_res["message"])
+        partes.append("Pareamento local: https://localhost:47990")
+        if avisos:
+            partes.append(f"Avisos: {'; '.join(avisos)}")
+        return 200, {
+            "ok": True,
+            "command": name,
+            "scene": "modo_jogo_celular",
+            "sunshine_installed": True,
+            "sunshine_running": running,
+            "status": "pronto" if running else "servico_parado",
+            "pairing_url": "https://localhost:47990",
+            "streamings_fechados": close_stream["fechados"],
+            "abertos": abertos,
+            "keep_awake": True,
+            "warnings": avisos,
+            "message": " | ".join(partes),
+        }
+
+    if action == "backup_criar":
+        info = win_system.create_safe_backup("manual")
+        return 200, {
+            "ok": True,
+            "command": name,
+            "backup": info,
+            "message": f"Backup criado em backups\\{info['name']} (token.txt nao incluido)",
+        }
+
+    if action == "desfazer_ultimo_modo":
+        with SCENE_LOCK:
+            snap = dict(LAST_SCENE_UNDO) if LAST_SCENE_UNDO else None
+        if not snap:
+            return 200, {
+                "ok": True,
+                "command": name,
+                "restored": False,
+                "message": "Nenhum modo anterior registrado para desfazer nesta sessao",
+            }
+        cancel_sleep_timer()
+        win_system.set_keep_awake(bool(snap.get("keep_awake", False)))
+        detalhes = []
+        prev_br = snap.get("brightness")
+        if isinstance(prev_br, int):
+            ok_br, actual_br, _ = win_system.set_internal_brightness(prev_br)
+            if ok_br:
+                detalhes.append(f"brilho {actual_br}%")
+        prev_vol = snap.get("volume")
+        if isinstance(prev_vol, int):
+            try:
+                win_audio.set_volume_percent(prev_vol)
+                detalhes.append(f"volume {prev_vol}%")
+            except Exception:
+                pass
+        prev_stream = snap.get("streaming")
+        cur_stream = get_active_streaming_info()
+        if prev_stream and (not cur_stream or cur_stream.get("service") != prev_stream):
+            cmd_map = {
+                "youtube": "abrir_youtube",
+                "prime_video": "abrir_prime_video_app",
+                "crunchyroll": "abrir_crunchyroll",
+            }
+            if prev_stream in cmd_map:
+                run_command(cmd_map[prev_stream], {"command": cmd_map[prev_stream]})
+                detalhes.append(f"reaberto {STREAMING_SERVICES[prev_stream]['label']}")
+        with SCENE_LOCK:
+            ACTIVE_SCENE = snap.get("scene") or "normal"
+        return 200, {
+            "ok": True,
+            "command": name,
+            "restored": True,
+            "scene": ACTIVE_SCENE,
+            "restored_snapshot": snap,
+            "message": f"Desfeito: voltei para '{ACTIVE_SCENE}'" + (f" ({', '.join(detalhes)})" if detalhes else ""),
+        }
+
+    if action == "volume_definir":
+        extra = set(payload_data.keys()) - {"command", "volume"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        vol = payload_data.get("volume")
+        if not isinstance(vol, int) or isinstance(vol, bool) or not (0 <= vol <= 100):
+            return 400, {"ok": False, "error": "volume deve ser um numero inteiro entre 0 e 100", "command": name}
+        try:
+            state = win_audio.set_volume_percent(vol)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {
+            "ok": True,
+            "command": name,
+            "volume": state["percent"],
+            "muted": state["muted"],
+            "message": f"volume definido para {state['percent']}%",
+        }
+
+    if action == "brilho_minimo":
+        res = win_system.apply_min_internal_brightness()
+        res["command"] = name
+        return (200 if res["ok"] else 500), res
+
+    if action == "brilho_restaurar":
+        res = win_system.restore_internal_brightness()
+        res["command"] = name
+        return (200 if res["ok"] else 500), res
+
+    if action == "modo_cinema":
+        extra = set(payload_data.keys()) - {"command", "streaming"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        chosen = payload_data.get("streaming")
+        if chosen is None or (isinstance(chosen, str) and not chosen.strip()):
+            chosen = LAST_STREAMING_SERVICE or spec.get("default_streaming", "youtube")
+        if not isinstance(chosen, str) or chosen.strip().lower() not in STREAMING_SERVICES:
+            return 400, {
+                "ok": False,
+                "error": "streaming invalido: use youtube, prime_video ou crunchyroll",
+                "command": name,
+            }
+        chosen = chosen.strip().lower()
+        capture_undo_snapshot()
+
+        cmd_map = {
+            "youtube": "abrir_youtube",
+            "prime_video": "abrir_prime_video_app",
+            "crunchyroll": "abrir_crunchyroll",
+        }
+        st_open, open_res = run_command(cmd_map[chosen], {"command": cmd_map[chosen]})
+        sp_status = win_system.pause_spotify_if_playing()
+        br_res = win_system.apply_min_internal_brightness()
+        win_system.set_keep_awake(True)
+        with SCENE_LOCK:
+            ACTIVE_SCENE = "modo_cinema"
+
+        avisos = list(open_res.get("warnings", []))
+        if not br_res.get("ok"):
+            avisos.append(br_res.get("error", "nao foi possivel reduzir brilho interno"))
+        partes = [
+            f"Modo cinema ativo ({STREAMING_SERVICES[chosen]['label']})",
+            open_res.get("message", ""),
+            f"Spotify: {sp_status}",
+            br_res.get("message", "brilho nao alterado"),
+            "notebook mantido acordado temporariamente",
+        ]
+        return (200 if st_open == 200 else st_open), {
+            "ok": st_open == 200,
+            "command": name,
+            "scene": "modo_cinema",
+            "streaming": chosen,
+            "spotify_pause": sp_status,
+            "brightness": br_res,
+            "keep_awake": True,
+            "streaming_result": open_res,
+            "warnings": avisos,
+            "message": " | ".join(p for p in partes if p),
+        }
+
+    if action == "sair_modo_cinema":
+        capture_undo_snapshot()
+        br_res = win_system.restore_internal_brightness()
+        win_system.set_keep_awake(False)
+        with SCENE_LOCK:
+            ACTIVE_SCENE = "normal"
+        return (200 if br_res.get("ok") else 500), {
+            "ok": bool(br_res.get("ok")),
+            "command": name,
+            "scene": "normal",
+            "keep_awake": False,
+            "brightness": br_res,
+            "message": f"Sai do modo cinema | {br_res.get('message', br_res.get('error', ''))}",
+        }
+
+    if action == "modo_dormir":
+        extra = set(payload_data.keys()) - {"command", "minutos", "acao_final"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        minutos = payload_data.get("minutos", spec.get("default_minutes", 30))
+        if not isinstance(minutos, int) or isinstance(minutos, bool) or not (1 <= minutos <= 180):
+            return 400, {"ok": False, "error": "minutos deve ser inteiro entre 1 e 180", "command": name}
+        acao_final = str(payload_data.get("acao_final", spec.get("default_action", "suspender"))).strip().lower()
+        allowed_actions = spec.get("allowed_actions", ["suspender", "desligar"])
+        if acao_final not in allowed_actions:
+            return 400, {
+                "ok": False,
+                "error": f"acao_final invalida: use {', '.join(allowed_actions)}",
+                "command": name,
+            }
+        capture_undo_snapshot()
+        timer_state = start_sleep_timer(minutos, acao_final)
+        return 200, {
+            "ok": True,
+            "command": name,
+            "scene": "modo_dormir",
+            "sleep_timer": timer_state,
+            "message": f"Modo dormir ativado: {minutos} min (ao final: {acao_final})",
+        }
+
+    if action == "cancelar_modo_dormir":
+        was_active = cancel_sleep_timer()
+        return 200, {
+            "ok": True,
+            "command": name,
+            "was_active": was_active,
+            "message": "Timer do modo dormir cancelado" if was_active else "Nenhum timer do modo dormir estava ativo",
+        }
+
+    if action == "run":
+        raw_argv = spec.get("argv", [])
+        if not isinstance(raw_argv, list) or not raw_argv:
+            return 500, {"ok": False, "error": "argv vazio no config.json", "command": name}
+        if spec.get("restore_brightness"):
+            _restore_brightness_if_dimmed()
+            win_system.set_keep_awake(False)
+        argv = [os.path.expandvars(str(part)) for part in raw_argv]
+        try:
+            subprocess.Popen(argv, shell=False, stdin=subprocess.DEVNULL)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {"ok": True, "command": name, "message": "comando executado"}
+
+    if action == "fechar_janela":
+        extra = set(payload_data.keys()) - {"command", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return close_window_by_temp_id(payload_data.get("id"))
+
+    if action == "abrir_jogo_steam":
+        extra = set(payload_data.keys()) - {"command", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        game, err = bridge_features.validate_installed_steam_game(payload_data.get("id"))
+        if err or not game:
+            return 400, {"ok": False, "error": err or "jogo invalido", "command": name}
+
+        capture_undo_snapshot()
+        win_system.set_keep_awake(False)
+        br_res = _restore_brightness_if_dimmed()
+        close_stream = close_all_streamings()
+        avisos = list(close_stream.get("avisos", []))
+        abertos = []
+        for aux_cmd in ("abrir_discord", "abrir_spotify"):
+            ok_a, msg_a = open_named_command(aux_cmd)
+            if ok_a:
+                abertos.append(aux_cmd)
+            else:
+                avisos.append(f"{aux_cmd}: {msg_a}")
+
+        # Snapshot de janelas antes de lancar o jogo para detectar se abriu fora do monitor principal
+        before_wins = {w["titulo"] for w in list_open_apps_for_api().get("apps", [])}
+        try:
+            subprocess.Popen(
+                [str(bridge_features.STEAM_EXE), "-applaunch", game["appid"]],
+                shell=False,
+                stdin=subprocess.DEVNULL,
+            )
+        except Exception as exc:
+            return 500, {"ok": False, "error": f"falha ao iniciar Steam: {exc}", "command": name}
+
+        # Se uma janela do jogo aparecer rapido no 2o monitor, move para o monitor principal
+        monitors = get_monitors()
+        primary_mon = next((m for m in monitors if m["primary"]), None)
+        moved_primary = False
+        if primary_mon:
+            ignore_procs = {"steam.exe", "steamwebhelper.exe", "discord.exe", "spotify.exe", "chrome.exe", "msedge.exe"}
+            game_words = [w for w in re.split(r"[^a-z0-9]+", game["nome"].lower()) if len(w) >= 3]
+            deadline = time.monotonic() + 3.5
+            while time.monotonic() < deadline:
+                time.sleep(0.5)
+                pid_to_exe, _ = _snapshot_process_details()
+                found_hwnd = None
+
+                def _find_game_cb(hwnd, _lp):
+                    nonlocal found_hwnd
+                    if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+                        return True
+                    t = get_window_title(hwnd).strip()
+                    if not t or t in before_wins:
+                        return True
+                    pdw = wintypes.DWORD(0)
+                    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pdw))
+                    pr = pid_to_exe.get(int(pdw.value), "")
+                    if pr in ignore_procs or pr in PROTECTED_APP_WINDOW_PROCESSES:
+                        return True
+                    if any(w in t.lower() for w in game_words):
+                        found_hwnd = int(hwnd)
+                        return False
+                    return True
+
+                user32.EnumWindows(WNDENUMPROC(_find_game_cb), 0)
+                if found_hwnd:
+                    cur_mon = get_window_monitor(found_hwnd)
+                    if cur_mon and not cur_mon["primary"]:
+                        move_window_to_monitor_maximized(found_hwnd, primary_mon)
+                        moved_primary = True
+                    break
+
+        with SCENE_LOCK:
+            ACTIVE_SCENE = "modo_jogo"
+
+        partes = [f"Iniciando {game['nome']} pela Steam (monitor principal)"]
+        if moved_primary:
+            partes.append("janela movida para o monitor principal")
+        if close_stream["fechados"]:
+            partes.append(f"streamings fechados: {', '.join(close_stream['fechados'])}")
+        if abertos:
+            partes.append(f"abertos: {', '.join(abertos)}")
+        if br_res and br_res.get("ok"):
+            partes.append(br_res["message"])
+        if avisos:
+            partes.append(f"avisos: {'; '.join(avisos)}")
+        return 200, {
+            "ok": True,
+            "command": name,
+            "scene": "modo_jogo",
+            "jogo": game,
+            "streamings_fechados": close_stream["fechados"],
+            "abertos": abertos,
+            "warnings": avisos,
+            "message": " | ".join(partes),
+        }
+
+    if action == "discord_control":
+        return 501, {
+            "ok": False,
+            "disponivel": False,
+            "command": name,
+            "short_reason": bridge_features.DISCORD_SHORT_REASON,
+            "error": bridge_features.DISCORD_UNAVAILABLE_REASON,
+        }
+
+    if action == "avisos_configurar":
+        extra = set(payload_data.keys()) - {"command", "tipos"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        ok_cfg, msg_cfg, cur_cfg = ALERT_MANAGER.set_config(payload_data.get("tipos"))
+        return (200 if ok_cfg else 400), {
+            "ok": ok_cfg,
+            "command": name,
+            "config": cur_cfg,
+            "message" if ok_cfg else "error": msg_cfg,
+        }
+
+    if action == "rotina_salvar":
+        extra = set(payload_data.keys()) - {"command", "id", "nome", "dias", "horario", "cena", "ativa", "minutos_dormir"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return ROUTINE_MANAGER.save_routine(payload_data)
+
+    if action == "rotina_alternar":
+        extra = set(payload_data.keys()) - {"command", "id", "ativa"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return ROUTINE_MANAGER.toggle_routine(payload_data.get("id"), payload_data.get("ativa"))
+
+    if action == "rotina_excluir":
+        extra = set(payload_data.keys()) - {"command", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return ROUTINE_MANAGER.delete_routine(payload_data.get("id"))
+
+    if action == "modo_estudo":
+        capture_undo_snapshot()
+        win_system.set_keep_awake(False)
+        br_res = _restore_brightness_if_dimmed()
+        close_stream = close_all_streamings()
+        abertos = []
+        erros = list(close_stream.get("avisos", []))
+        canvas_url, err = validate_https_url(spec.get("canvas_url", ""))
+        chrome_profile = str(spec.get("chrome_profile", "Default")).strip() or "Default"
+        canvas_status = "desconhecido"
+        canvas_titulo = ""
+        canvas_monitor = ""
+        aviso_login = ""
+
+        if err:
+            erros.append(f"Canvas: {err}")
+        else:
+            before_hwnds = set(list_visible_windows_for_processes({"chrome.exe"}).keys())
+            ok, msg = open_url_in_chrome(canvas_url, new_window=True, profile_directory=chrome_profile)
+            if ok:
+                abertos.append(f"Canvas ({canvas_url}, perfil {chrome_profile})")
+                monitors = get_monitors()
+                primary_mon = next((m for m in monitors if m["primary"]), None)
+                win = wait_for_streaming_window(
+                    {"chrome.exe"}, before_hwnds, timeout_seconds=8.0, allow_existing_match=False
+                )
+                if win:
+                    if primary_mon:
+                        time.sleep(0.2)
+                        placed = move_window_to_monitor_maximized(win["hwnd"], primary_mon)
+                        canvas_monitor = placed.get("monitor", primary_mon["device"])
+                    # Aguarda o titulo assentar apos possiveis redirecionamentos (sem digitar senha nem travar).
+                    transitional_hints = (
+                        "sem título",
+                        "sem titulo",
+                        "untitled",
+                        "nova guia",
+                        "new tab",
+                        "carregando",
+                        "loading",
+                        "redirecionando",
+                        "redirecting",
+                        "sso.canvaslms.com",
+                    )
+                    poll_end = time.monotonic() + 6.5
+                    last_t = ""
+                    stable_since = time.monotonic()
+                    while time.monotonic() < poll_end:
+                        if not user32.IsWindow(win["hwnd"]):
+                            break
+                        cur_t = get_window_title(win["hwnd"]).strip()
+                        if cur_t != last_t:
+                            last_t = cur_t
+                            stable_since = time.monotonic()
+                        tl = cur_t.lower()
+                        if cur_t and any(k in tl for k in ("painel de controle", "dashboard", "disciplinas")):
+                            break
+                        is_trans = (not cur_t) or any(h in tl for h in transitional_hints)
+                        if not is_trans and (time.monotonic() - stable_since) >= 1.8:
+                            break
+                        time.sleep(0.3)
+
+                    canvas_titulo = _summarize_title(last_t, 90)
+                    tl = last_t.lower()
+                    if any(k in tl for k in ("painel de controle", "dashboard", "disciplinas", "courses", "página inicial")):
+                        canvas_status = "logado"
+                    elif any(k in tl for k in ("microsoft", "entrar na sua conta", "sign in to your account", "escolha uma conta", "pick an account", "entrar -")):
+                        canvas_status = "login_microsoft"
+                        aviso_login = (
+                            "Sessao do Canvas expirou e caiu na tela de login da Microsoft. "
+                            "Faca login manualmente no Chrome marcando 'Manter conectado' (a ponte nao guarda nem digita senha)."
+                        )
+                    elif any(k in tl for k in ("log in to canvas", "login", "discovery", "aluno")):
+                        canvas_status = "escolha_aluno_ou_login"
+                        aviso_login = (
+                            "Sessao do Canvas expirou e caiu na tela de escolha de perfil/login do Canvas ('Log in to Canvas'). "
+                            "Entre novamente no Chrome pela sua conta institucional para renovar a sessao."
+                        )
+                    else:
+                        canvas_status = "aberto"
+                else:
+                    erros.append("janela do Chrome para o Canvas nao apareceu a tempo de verificar monitor/login")
+            else:
+                erros.append(f"Canvas: {msg}")
+
+        for cmd_name in spec.get("open_commands", []):
+            ok, msg = open_named_command(cmd_name)
+            if ok:
+                abertos.append(cmd_name)
+            else:
+                erros.append(f"{cmd_name}: {msg}")
+
+        study_vol = int(spec.get("study_volume_percent", 25))
+        vol_msg = ""
+        try:
+            win_audio.set_volume_percent(study_vol)
+            vol_msg = f"volume ajustado para {study_vol}%"
+        except Exception as exc:
+            erros.append(f"volume: {exc}")
+
+        with SCENE_LOCK:
+            ACTIVE_SCENE = "modo_estudo"
+
+        partes = [f"Modo estudo: abertos [{', '.join(abertos) or 'nenhum'}]"]
+        if canvas_monitor:
+            partes.append(f"Canvas no monitor principal ({canvas_monitor})")
+        if canvas_status == "logado":
+            partes.append("Canvas logado no painel de disciplinas")
+        elif aviso_login:
+            partes.append(f"ATENCAO LOGIN: {aviso_login}")
+        elif canvas_titulo:
+            partes.append(f"pagina aberta: {canvas_titulo}")
+        if close_stream["fechados"]:
+            partes.append(f"streamings fechados: {', '.join(close_stream['fechados'])}")
+        if vol_msg:
+            partes.append(vol_msg)
+        if br_res and br_res.get("ok"):
+            partes.append(br_res["message"])
+        if erros:
+            partes.append(f"avisos: {'; '.join(erros)}")
+        return 200, {
+            "ok": True,
+            "command": name,
+            "scene": "modo_estudo",
+            "canvas_url": canvas_url,
+            "chrome_profile": chrome_profile,
+            "canvas_status": canvas_status,
+            "canvas_titulo": canvas_titulo,
+            "canvas_monitor": canvas_monitor,
+            "aviso_login": aviso_login,
+            "streamings_fechados": close_stream["fechados"],
+            "abertos": abertos,
+            "volume_percent": study_vol,
+            "erros": erros,
+            "message": " | ".join(partes),
+        }
+
+    if action == "modo_jogo":
+        capture_undo_snapshot()
+        win_system.set_keep_awake(False)
+        br_res = _restore_brightness_if_dimmed()
+        close_stream = close_all_streamings()
+        close_res = close_allowed_apps()
+        abertos = []
+        erros = list(close_stream.get("avisos", [])) + list(close_res["erros"])
+
+        for cmd_name in spec.get("open_commands", []):
+            ok, msg = open_named_command(cmd_name)
+            if ok:
+                abertos.append(cmd_name)
+            else:
+                erros.append(f"{cmd_name}: {msg}")
+
+        with SCENE_LOCK:
+            ACTIVE_SCENE = "modo_jogo"
+
+        aviso_nitrosense = (
+            "NitroSense aberto. A troca automatica da ventoinha para Desempenho nao esta "
+            "automatizada porque o NitroSense 5.0 nao tem CLI publica e o WMI Acer exige "
+            "Administrador + codigos proprietarios; selecione o modo na janela do NitroSense."
+        )
+
+        all_closed = close_stream["fechados"] + close_res["fechados"]
+        partes = [
+            f"Fechados: {', '.join(all_closed) or 'nenhum'}",
+            f"Nao estavam abertos: {', '.join(close_res['nao_abertos']) or 'nenhum'}",
+            f"Abertos: {', '.join(abertos) or 'nenhum'}",
+        ]
+        if br_res and br_res.get("ok"):
+            partes.append(br_res["message"])
+        if erros:
+            partes.append(f"Erros: {'; '.join(erros)}")
+
+        return 200, {
+            "ok": len(erros) == 0,
+            "command": name,
+            "scene": "modo_jogo",
+            "streamings_fechados": close_stream["fechados"],
+            "fechados": all_closed,
+            "fechados_educadamente": close_res["fechados_educadamente"],
+            "fechados_forcadamente": close_res["fechados_forcadamente"],
+            "nao_abertos": close_res["nao_abertos"],
+            "abertos": abertos,
+            "aviso_nitrosense": aviso_nitrosense,
+            "erros": erros,
+            "message": " | ".join(partes),
+        }
+
+    return 400, {"ok": False, "error": "action desconhecida", "command": name}
+
+
+class BridgeServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+
+    def send_json(self, status, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_html(self, status, html_bytes):
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(html_bytes)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.end_headers()
+        self.wfile.write(html_bytes)
+
+    def send_static_file(self, file_path, content_type, cache_control, sw_scope=None):
+        if not file_path.exists():
+            self.send_json(404, {"ok": False, "error": "arquivo nao encontrado"})
+            return
+        body = file_path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if sw_scope:
+            self.send_header("Service-Worker-Allowed", sw_scope)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def authorized(self):
+        if not TOKEN:
+            return False
+        sent = self.headers.get("X-Chulapito-Token", "")
+        return secrets.compare_digest(sent.encode("utf-8"), TOKEN.encode("utf-8"))
+
+    def do_GET(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/health":
+            self.send_json(200, {"ok": True, "service": "chulapito-pc-bridge"})
+            return
+        if path in ("/painel", "/painel/"):
+            if not PANEL_PATH.exists():
+                self.send_json(404, {"ok": False, "error": "painel.html nao encontrado"})
+                return
+            self.send_html(200, PANEL_PATH.read_bytes())
+            return
+        static_spec = STATIC_PWA_FILES.get(path)
+        if static_spec:
+            file_path, content_type, cache_control, sw_scope = static_spec
+            self.send_static_file(file_path, content_type, cache_control, sw_scope)
+            return
+        if path == "/commands":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, {"ok": True, "commands": sorted(COMMANDS.keys())})
+            return
+        if path == "/estado":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, build_live_state())
+            return
+        if path == "/apps":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, list_open_apps_for_api())
+            return
+        if path == "/jogos":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, bridge_features.scan_installed_steam_games())
+            return
+        if path.startswith("/steam-capa/"):
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            game_id = path[len("/steam-capa/"):]
+            cover_path, ctype = bridge_features.resolve_steam_cover_path(game_id)
+            if not cover_path or not ctype:
+                self.send_json(404, {"ok": False, "error": "capa local nao encontrada"})
+                return
+            self.send_static_file(cover_path, ctype, "private, max-age=3600")
+            return
+        if path == "/avisos":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            inc_recent = qs.get("recentes", ["0"])[0] in ("1", "true", "sim")
+            self.send_json(200, ALERT_MANAGER.read_new_alerts(include_recent=inc_recent))
+            return
+        if path == "/rotinas":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, ROUTINE_MANAGER.list_routines())
+            return
+        if path == "/historico":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, {"ok": True, "online_desde": SERVER_STARTED_AT, "items": win_system.get_history(40)})
+            return
+        self.send_json(404, {"ok": False, "error": "rota nao encontrada"})
+
+    def do_POST(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/enviar-arquivo":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                self.send_json(400, {"ok": False, "error": "Content-Length invalido"})
+                return
+            if length <= 0:
+                self.send_json(400, {"ok": False, "error": "arquivo vazio"})
+                return
+            if length > CONFIG_MAX_UPLOAD_BYTES:
+                mb = CONFIG_MAX_UPLOAD_BYTES // (1024 * 1024)
+                self.send_json(413, {"ok": False, "error": f"arquivo excede o limite de {mb} MB"})
+                return
+            raw_bytes = self.rfile.read(length)
+            raw_fname = self.headers.get("X-File-Name", "")
+            status, payload = sanitize_and_save_upload(raw_fname, raw_bytes)
+            self.send_json(status, payload)
+            return
+        if path != "/command":
+            self.send_json(404, {"ok": False, "error": "rota nao encontrada"})
+            return
+        if not self.authorized():
+            self.send_json(401, {"ok": False, "error": "token invalido"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0") or "0")
+        except ValueError:
+            self.send_json(400, {"ok": False, "error": "Content-Length invalido"})
+            return
+        if length < 0:
+            self.send_json(400, {"ok": False, "error": "Content-Length invalido"})
+            return
+        if length > MAX_BODY_BYTES:
+            self.send_json(413, {"ok": False, "error": "payload muito grande"})
+            return
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except Exception:
+            self.send_json(400, {"ok": False, "error": "json invalido"})
+            return
+        if not isinstance(data, dict):
+            self.send_json(400, {"ok": False, "error": "json deve ser um objeto"})
+            return
+        raw_name = data.get("command")
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            self.send_json(400, {"ok": False, "error": "campo command obrigatorio"})
+            return
+        name = raw_name.strip()
+        status, payload = run_command(name, payload_data=data)
+        if name != "mouse_mover":
+            win_system.record_history(name, status < 400 and payload.get("ok", False), safe_history_summary(name, payload))
+        self.send_json(status, payload)
+
+
+ALERT_MANAGER = bridge_features.AlertManager()
+ROUTINE_MANAGER = bridge_features.RoutineManager(run_command, alert_manager=ALERT_MANAGER)
+
+
+if __name__ == "__main__":
+    win_system.record_history("ponte_iniciada", True, f"servidor iniciado em http://{HOST}:{PORT}")
+    ALERT_MANAGER.emit("ponte_reiniciada", f"Ponte reiniciou e voltou ao ar ({SERVER_STARTED_AT})")
+    ALERT_MANAGER.start()
+    ROUTINE_MANAGER.start()
+    server = BridgeServer((HOST, PORT), Handler)
+    print(f"Chulapito PC Bridge rodando em http://{HOST}:{PORT}", flush=True)
+    print("Comandos permitidos:", ", ".join(sorted(COMMANDS.keys())), flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        ALERT_MANAGER.stop()
+        ROUTINE_MANAGER.stop()
+        server.server_close()

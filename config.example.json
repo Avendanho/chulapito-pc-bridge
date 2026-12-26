@@ -1,0 +1,417 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "browser_path": "%PROGRAMFILES%\\Google\\Chrome\\Application\\chrome.exe",
+  "downloads_dir": "%USERPROFILE%\\Downloads\\Chulapito",
+  "max_upload_mb": 15,
+  "max_text_chars": 2000,
+  "close_grace_seconds": 5,
+  "closable_apps": [
+    {
+      "label": "Google Chrome",
+      "process": "chrome.exe"
+    },
+    {
+      "label": "Visual Studio Code",
+      "process": "Code.exe"
+    },
+    {
+      "label": "Microsoft Teams",
+      "process": "ms-teams.exe"
+    },
+    {
+      "label": "Microsoft Word",
+      "process": "WINWORD.EXE"
+    },
+    {
+      "label": "Microsoft Excel",
+      "process": "EXCEL.EXE"
+    },
+    {
+      "label": "Microsoft PowerPoint",
+      "process": "POWERPNT.EXE"
+    },
+    {
+      "label": "Microsoft Outlook (Novo)",
+      "process": "olk.exe"
+    },
+    {
+      "label": "Microsoft Outlook (Classico)",
+      "process": "OUTLOOK.EXE"
+    }
+  ],
+  "commands": {
+    "abrir_antigravity": {
+      "action": "open_path",
+      "target": "%USERPROFILE%\\.gemini\\bin\\agy.exe"
+    },
+    "abrir_chrome": {
+      "action": "open_path",
+      "target": "%PROGRAMFILES%\\Google\\Chrome\\Application\\chrome.exe"
+    },
+    "abrir_crunchyroll": {
+      "action": "open_store_app",
+      "aumid": "15EF7777.Crunchyroll_mgdgtskya6f22!App",
+      "streaming_service": "crunchyroll",
+      "secondary_fullscreen": true,
+      "window_processes": [
+        "msedge.exe"
+      ],
+      "window_title_hints": [
+        "crunchyroll"
+      ]
+    },
+    "abrir_discord": {
+      "action": "open_path",
+      "target": "%LOCALAPPDATA%\\Discord\\Discord.exe"
+    },
+    "abrir_jogo_steam": {
+      "action": "abrir_jogo_steam"
+    },
+    "abrir_nitrosense": {
+      "action": "open_path",
+      "target": "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\NitroSense.exe"
+    },
+    "abrir_prime_video": {
+      "action": "open_url",
+      "url": "https://www.primevideo.com/",
+      "streaming_service": "prime_video",
+      "secondary_fullscreen": true,
+      "window_title_hints": [
+        "prime video",
+        "chrome"
+      ]
+    },
+    "abrir_prime_video_app": {
+      "action": "open_store_app",
+      "aumid": "AmazonVideo.PrimeVideo_pwbj9vvecjh7j!PWA",
+      "streaming_service": "prime_video",
+      "secondary_fullscreen": true,
+      "window_processes": [
+        "msedge.exe"
+      ],
+      "window_title_hints": [
+        "prime video",
+        "amazon"
+      ]
+    },
+    "abrir_spotify": {
+      "action": "open_path",
+      "target": "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\Spotify.exe"
+    },
+    "abrir_steam": {
+      "action": "open_path",
+      "target": "%PROGRAMFILES(X86)%\\Steam\\steam.exe"
+    },
+    "abrir_video": {
+      "action": "open_allowed_url",
+      "secondary_fullscreen": true,
+      "allowed_domains": [
+        "youtube.com",
+        "www.youtube.com",
+        "primevideo.com",
+        "www.primevideo.com",
+        "crunchyroll.com",
+        "www.crunchyroll.com"
+      ]
+    },
+    "abrir_vscode": {
+      "action": "open_path",
+      "target": "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe"
+    },
+    "abrir_youtube": {
+      "action": "open_url",
+      "url": "https://www.youtube.com/",
+      "streaming_service": "youtube",
+      "secondary_fullscreen": true,
+      "window_title_hints": [
+        "youtube",
+        "chrome"
+      ]
+    },
+    "avancar_10s": {
+      "action": "seek_seconds",
+      "direction": "forward",
+      "seconds": 10
+    },
+    "avisos_configurar": {
+      "action": "avisos_configurar"
+    },
+    "backup_criar": {
+      "action": "backup_criar"
+    },
+    "bloquear": {
+      "action": "run",
+      "restore_brightness": true,
+      "argv": [
+        "rundll32.exe",
+        "user32.dll,LockWorkStation"
+      ]
+    },
+    "brilho_minimo": {
+      "action": "brilho_minimo"
+    },
+    "brilho_restaurar": {
+      "action": "brilho_restaurar"
+    },
+    "cancelar_desligar": {
+      "action": "run",
+      "argv": [
+        "shutdown.exe",
+        "/a"
+      ]
+    },
+    "cancelar_modo_dormir": {
+      "action": "cancelar_modo_dormir"
+    },
+    "desfazer_ultimo_modo": {
+      "action": "desfazer_ultimo_modo"
+    },
+    "desligar": {
+      "action": "run",
+      "restore_brightness": true,
+      "argv": [
+        "shutdown.exe",
+        "/s",
+        "/t",
+        "30"
+      ]
+    },
+    "digitar_texto": {
+      "action": "digitar_texto"
+    },
+    "discord_ensurdecer": {
+      "action": "discord_control",
+      "control": "deafen"
+    },
+    "discord_mudo": {
+      "action": "discord_control",
+      "control": "mute"
+    },
+    "discord_sair_call": {
+      "action": "discord_control",
+      "control": "disconnect"
+    },
+    "enviar_link": {
+      "action": "enviar_link"
+    },
+    "enviar_texto": {
+      "action": "enviar_texto"
+    },
+    "fechar_janela": {
+      "action": "fechar_janela"
+    },
+    "ligar_notebook": {
+      "action": "ligar_notebook",
+      "hardware_ready": false
+    },
+    "midia_anterior": {
+      "action": "send_key",
+      "vk": 177
+    },
+    "midia_play_pause": {
+      "action": "send_key",
+      "vk": 179
+    },
+    "midia_proxima": {
+      "action": "send_key",
+      "vk": 176
+    },
+    "modo_cinema": {
+      "action": "modo_cinema",
+      "default_streaming": "youtube"
+    },
+    "modo_dormir": {
+      "action": "modo_dormir",
+      "default_minutes": 30,
+      "default_action": "suspender",
+      "allowed_actions": [
+        "suspender",
+        "desligar"
+      ]
+    },
+    "modo_estudo": {
+      "action": "modo_estudo",
+      "canvas_url": "https://canvas.exemplo.edu.br",
+      "chrome_profile": "Default",
+      "study_volume_percent": 25,
+      "open_commands": [
+        "abrir_spotify"
+      ]
+    },
+    "modo_jogo": {
+      "action": "modo_jogo",
+      "open_commands": [
+        "abrir_discord",
+        "abrir_steam",
+        "abrir_spotify",
+        "abrir_nitrosense"
+      ]
+    },
+    "modo_jogo_celular": {
+      "action": "modo_jogo_celular"
+    },
+    "mouse_baixo": {
+      "action": "mouse_move_fixed",
+      "dx": 0,
+      "dy": 36
+    },
+    "mouse_cima": {
+      "action": "mouse_move_fixed",
+      "dx": 0,
+      "dy": -36
+    },
+    "mouse_clique": {
+      "action": "mouse_click",
+      "button": "left"
+    },
+    "mouse_clique_direito": {
+      "action": "mouse_click",
+      "button": "right"
+    },
+    "mouse_direita": {
+      "action": "mouse_move_fixed",
+      "dx": 36,
+      "dy": 0
+    },
+    "mouse_esquerda": {
+      "action": "mouse_move_fixed",
+      "dx": -36,
+      "dy": 0
+    },
+    "mouse_mover": {
+      "action": "mouse_move_relative",
+      "max_delta": 60
+    },
+    "presenca_configurar": {
+      "action": "presenca_configurar",
+      "peer_hint": "MeuCelular",
+      "default_tolerance_minutes": 5
+    },
+    "pular_abertura": {
+      "action": "pular_abertura",
+      "default_seconds": 85,
+      "min_seconds": 10,
+      "max_seconds": 180
+    },
+    "reiniciar": {
+      "action": "run",
+      "restore_brightness": true,
+      "argv": [
+        "shutdown.exe",
+        "/r",
+        "/t",
+        "30"
+      ]
+    },
+    "rolagem_baixo": {
+      "action": "mouse_scroll",
+      "delta": -240
+    },
+    "rolagem_cima": {
+      "action": "mouse_scroll",
+      "delta": 240
+    },
+    "rotina_alternar": {
+      "action": "rotina_alternar"
+    },
+    "rotina_excluir": {
+      "action": "rotina_excluir"
+    },
+    "rotina_salvar": {
+      "action": "rotina_salvar"
+    },
+    "sair_modo_cinema": {
+      "action": "sair_modo_cinema"
+    },
+    "status": {
+      "action": "status"
+    },
+    "tecla_avancar": {
+      "action": "send_key",
+      "vk": 39
+    },
+    "tecla_enter": {
+      "action": "send_key",
+      "vk": 13
+    },
+    "tecla_esc": {
+      "action": "send_key",
+      "vk": 27
+    },
+    "tecla_espaco": {
+      "action": "send_key",
+      "vk": 32
+    },
+    "tecla_f5": {
+      "action": "send_key",
+      "vk": 116
+    },
+    "tecla_ok": {
+      "action": "send_key",
+      "vk": 13
+    },
+    "tecla_retroceder": {
+      "action": "send_key",
+      "vk": 37
+    },
+    "tecla_seta_baixo": {
+      "action": "send_key",
+      "vk": 40
+    },
+    "tecla_seta_cima": {
+      "action": "send_key",
+      "vk": 38
+    },
+    "tecla_seta_direita": {
+      "action": "send_key",
+      "vk": 39
+    },
+    "tecla_seta_esquerda": {
+      "action": "send_key",
+      "vk": 37
+    },
+    "tecla_tab": {
+      "action": "send_key",
+      "vk": 9
+    },
+    "tecla_tela_cheia": {
+      "action": "send_key",
+      "vk": 70
+    },
+    "tecla_voltar": {
+      "action": "send_key",
+      "vk": 27
+    },
+    "tecla_voltar_navegador": {
+      "action": "send_key_combo",
+      "vks": [
+        18,
+        37
+      ]
+    },
+    "tela_cheia_alternar": {
+      "action": "toggle_fullscreen"
+    },
+    "volume_definir": {
+      "action": "volume_definir"
+    },
+    "volume_mais": {
+      "action": "send_key",
+      "vk": 175
+    },
+    "volume_menos": {
+      "action": "send_key",
+      "vk": 174
+    },
+    "volume_mudo": {
+      "action": "send_key",
+      "vk": 173
+    },
+    "voltar_10s": {
+      "action": "seek_seconds",
+      "direction": "backward",
+      "seconds": 10
+    }
+  }
+}

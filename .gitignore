@@ -1,0 +1,62 @@
+# --- Segredos, tokens e chaves (NUNCA versionar) ---
+token.txt
+*.token
+.env
+.env.*
+secrets.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+debug.keystore
+release.keystore
+keystore.properties
+google-services.json
+
+# --- Configuracao local e dados gerados em uso real ---
+config.json
+historico.json
+avisos_config.json
+avisos_state.json
+rotinas.json
+backups/
+*.log
+*.bak
+*.tmp
+
+# --- Python, ambientes virtuais e caches ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Android / Gradle / Builds (caso o app companheiro seja adicionado) ---
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# --- Ferramentas, IDEs e arquivos pessoais/sistema ---
+.github/modernize/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+screenshots/
+prints/
+temp/
+tmp/

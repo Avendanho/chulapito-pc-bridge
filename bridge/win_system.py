@@ -1,0 +1,729 @@
+"""Recursos nativos do Windows para a ponte ChulapitoPCBridge (brilho interno, keep-awake, SMTC, telemetria, clipboard, backup, historico)."""
+
+import ctypes
+from ctypes import wintypes
+import datetime
+import ipaddress
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import threading
+import time
+
+BRIDGE_DIR = Path(__file__).resolve().parent
+BASE = BRIDGE_DIR.parent
+BACKUPS_DIR = BASE / "backups"
+HISTORY_PATH = BASE / "historico.json"
+RUNTIME_STATE_PATH = Path(os.environ.get("TEMP", str(BASE))) / "chulapito_runtime_state.json"
+POWERSHELL_EXE = os.path.expandvars(r"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe")
+TAILSCALE_EXE = os.path.expandvars(r"%PROGRAMFILES%\Tailscale\tailscale.exe")
+NVIDIA_SMI = shutil.which("nvidia-smi") or os.path.expandvars(r"%SystemRoot%\System32\nvidia-smi.exe")
+
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+powrprof = ctypes.WinDLL("powrprof", use_last_error=True)
+
+ES_CONTINUOUS = 0x80000000
+ES_SYSTEM_REQUIRED = 0x00000001
+ES_DISPLAY_REQUIRED = 0x00000002
+
+kernel32.SetThreadExecutionState.argtypes = (wintypes.DWORD,)
+kernel32.SetThreadExecutionState.restype = wintypes.DWORD
+powrprof.SetSuspendState.argtypes = (wintypes.BOOLEAN, wintypes.BOOLEAN, wintypes.BOOLEAN)
+powrprof.SetSuspendState.restype = wintypes.BOOLEAN
+
+
+class _FILETIME(ctypes.Structure):
+    _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+
+class _SYSTEM_POWER_STATUS(ctypes.Structure):
+    _fields_ = [
+        ("ACLineStatus", ctypes.c_byte),
+        ("BatteryFlag", ctypes.c_byte),
+        ("BatteryLifePercent", ctypes.c_byte),
+        ("SystemStatusFlag", ctypes.c_byte),
+        ("BatteryLifeTime", wintypes.DWORD),
+        ("BatteryFullLifeTime", wintypes.DWORD),
+    ]
+
+
+class _MEMORYSTATUSEX(ctypes.Structure):
+    _fields_ = [
+        ("dwLength", wintypes.DWORD),
+        ("dwMemoryLoad", wintypes.DWORD),
+        ("ullTotalPhys", ctypes.c_uint64),
+        ("ullAvailPhys", ctypes.c_uint64),
+        ("ullTotalPageFile", ctypes.c_uint64),
+        ("ullAvailPageFile", ctypes.c_uint64),
+        ("ullTotalVirtual", ctypes.c_uint64),
+        ("ullAvailVirtual", ctypes.c_uint64),
+        ("ullAvailExtendedVirtual", ctypes.c_uint64),
+    ]
+
+
+kernel32.GetSystemTimes.argtypes = (
+    ctypes.POINTER(_FILETIME),
+    ctypes.POINTER(_FILETIME),
+    ctypes.POINTER(_FILETIME),
+)
+kernel32.GetSystemTimes.restype = wintypes.BOOL
+kernel32.GetSystemPowerStatus.argtypes = (ctypes.POINTER(_SYSTEM_POWER_STATUS),)
+kernel32.GetSystemPowerStatus.restype = wintypes.BOOL
+kernel32.GlobalMemoryStatusEx.argtypes = (ctypes.POINTER(_MEMORYSTATUSEX),)
+kernel32.GlobalMemoryStatusEx.restype = wintypes.BOOL
+
+CF_UNICODETEXT = 13
+GMEM_MOVEABLE = 0x0002
+kernel32.GlobalAlloc.argtypes = (wintypes.UINT, ctypes.c_size_t)
+kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
+kernel32.GlobalLock.argtypes = (wintypes.HGLOBAL,)
+kernel32.GlobalLock.restype = ctypes.c_void_p
+kernel32.GlobalUnlock.argtypes = (wintypes.HGLOBAL,)
+kernel32.GlobalUnlock.restype = wintypes.BOOL
+kernel32.GlobalFree.argtypes = (wintypes.HGLOBAL,)
+kernel32.GlobalFree.restype = wintypes.HGLOBAL
+user32.OpenClipboard.argtypes = (wintypes.HWND,)
+user32.OpenClipboard.restype = wintypes.BOOL
+user32.EmptyClipboard.argtypes = ()
+user32.EmptyClipboard.restype = wintypes.BOOL
+user32.SetClipboardData.argtypes = (wintypes.UINT, wintypes.HANDLE)
+user32.SetClipboardData.restype = wintypes.HANDLE
+user32.CloseClipboard.argtypes = ()
+user32.CloseClipboard.restype = wintypes.BOOL
+
+_BRIGHTNESS_LOCK = threading.Lock()
+_HISTORY_LOCK = threading.Lock()
+_CPU_LOCK = threading.Lock()
+_KEEP_AWAKE_LOCK = threading.Lock()
+_KEEP_AWAKE_STOP = threading.Event()
+_KEEP_AWAKE_THREAD = None
+_KEEP_AWAKE_ACTIVE = False
+
+# Cache leve para telemetria que usa subprocesso externo (WMI brilho, SMTC, GPU)
+_CACHE_LOCK = threading.Lock()
+_BRIGHTNESS_CACHE = {"value": None, "ts": 0.0, "supported": True, "error": None}
+_MEDIA_CACHE = {"value": None, "ts": 0.0}
+_GPU_CACHE = {"value": None, "ts": 0.0}
+_CPU_TEMP_CACHE = {"value": None, "ts": 0.0}
+_PREV_CPU_TIMES = None
+_LAST_CPU_PCT = 0.0
+
+MIN_SAFE_BRIGHTNESS = 5  # Nunca apaga a tela interna (evita suspender/desligar o notebook)
+DEFAULT_RESTORE_BRIGHTNESS = 80
+MAX_HISTORY_ITEMS = 120
+
+
+def _run_ps_fixed(script_text, timeout=6):
+    """Executa comando PowerShell fixo interno (sem entrada livre de usuario e sem shell=True)."""
+    return subprocess.run(
+        [POWERSHELL_EXE, "-NoProfile", "-NonInteractive", "-Command", script_text],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        shell=False,
+        stdin=subprocess.DEVNULL,
+    )
+
+
+# --- BRILHO DA TELA INTERNA (NUNCA ALTERA MONITOR EXTERNO) ---
+
+def _load_runtime_state():
+    if not RUNTIME_STATE_PATH.exists():
+        return {}
+    try:
+        data = json.loads(RUNTIME_STATE_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_runtime_state(updates):
+    state = _load_runtime_state()
+    state.update(updates)
+    try:
+        RUNTIME_STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def get_saved_brightness():
+    val = _load_runtime_state().get("saved_brightness")
+    if isinstance(val, int) and 5 <= val <= 100:
+        return val
+    return None
+
+
+def save_brightness_for_restore(val):
+    if isinstance(val, int) and 5 <= val <= 100:
+        _save_runtime_state({"saved_brightness": val})
+
+
+def get_internal_brightness(force_refresh=False):
+    """Le brilho atual (0..100) somente da tela interna via WmiMonitorBrightness."""
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        if not force_refresh and _BRIGHTNESS_CACHE["value"] is not None and (now - _BRIGHTNESS_CACHE["ts"]) < 8.0:
+            return dict(_BRIGHTNESS_CACHE)
+
+    with _BRIGHTNESS_LOCK:
+        try:
+            r = _run_ps_fixed(
+                "$b = Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1; "
+                "Write-Output $b.CurrentBrightness",
+                timeout=5,
+            )
+            if r.returncode != 0:
+                err = (r.stderr or r.stdout or "WmiMonitorBrightness indisponivel").strip()
+                res = {"value": None, "ts": time.monotonic(), "supported": False, "error": err}
+            else:
+                val = int(r.stdout.strip().splitlines()[-1])
+                res = {"value": val, "ts": time.monotonic(), "supported": True, "error": None}
+        except Exception as exc:
+            res = {"value": None, "ts": time.monotonic(), "supported": False, "error": str(exc)}
+
+    with _CACHE_LOCK:
+        _BRIGHTNESS_CACHE.update(res)
+    return dict(res)
+
+
+def set_internal_brightness(percent):
+    """Ajusta brilho apenas da tela interna via WmiMonitorBrightnessMethods (minimo seguro = 5%)."""
+    if not isinstance(percent, int) or isinstance(percent, bool):
+        return False, None, "brilho deve ser inteiro"
+    clamped = max(MIN_SAFE_BRIGHTNESS, min(100, percent))
+    with _BRIGHTNESS_LOCK:
+        try:
+            script = (
+                "$bm = Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1; "
+                f"Invoke-CimMethod -InputObject $bm -MethodName WmiSetBrightness -Arguments @{{ Brightness = [byte]{clamped}; Timeout = [uint32]1 }} -ErrorAction Stop | Out-Null; "
+                "$b = Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1; "
+                "Write-Output $b.CurrentBrightness"
+            )
+            r = _run_ps_fixed(script, timeout=6)
+            if r.returncode != 0:
+                err = (r.stderr or r.stdout or "falha em WmiSetBrightness").strip()
+                with _CACHE_LOCK:
+                    _BRIGHTNESS_CACHE.update({"supported": False, "error": err, "ts": time.monotonic()})
+                return False, None, err
+            actual = int(r.stdout.strip().splitlines()[-1])
+            with _CACHE_LOCK:
+                _BRIGHTNESS_CACHE.update({"value": actual, "supported": True, "error": None, "ts": time.monotonic()})
+            return True, actual, None
+        except Exception as exc:
+            return False, None, str(exc)
+
+
+def apply_min_internal_brightness():
+    """Guarda brilho anterior (se > minimo) e reduz tela interna para o minimo seguro (5%, sem apagar)."""
+    cur_info = get_internal_brightness(force_refresh=True)
+    if not cur_info["supported"] or cur_info["value"] is None:
+        return {
+            "ok": False,
+            "supported": False,
+            "error": f"Windows nao permitiu controlar o brilho da tela interna: {cur_info.get('error')}",
+        }
+    prev = cur_info["value"]
+    if prev > MIN_SAFE_BRIGHTNESS:
+        save_brightness_for_restore(prev)
+    ok, actual, err = set_internal_brightness(MIN_SAFE_BRIGHTNESS)
+    if not ok:
+        return {"ok": False, "supported": False, "error": f"Falha ao reduzir brilho da tela interna: {err}"}
+    return {
+        "ok": True,
+        "supported": True,
+        "previous_brightness": get_saved_brightness() or prev,
+        "current_brightness": actual,
+        "message": f"brilho da tela interna reduzido para {actual}% (anterior salvo: {get_saved_brightness() or prev}%)",
+    }
+
+
+def restore_internal_brightness():
+    """Restaura o brilho salvo anteriormente para a tela interna (ou 80% se nao houver valor salvo)."""
+    target = get_saved_brightness()
+    used_default = False
+    if target is None:
+        target = DEFAULT_RESTORE_BRIGHTNESS
+        used_default = True
+    ok, actual, err = set_internal_brightness(target)
+    if not ok:
+        return {"ok": False, "supported": False, "error": f"Falha ao restaurar brilho da tela interna: {err}"}
+    suffix = " (padrao, pois nao havia brilho anterior salvo)" if used_default else ""
+    return {
+        "ok": True,
+        "supported": True,
+        "current_brightness": actual,
+        "restored_to": target,
+        "message": f"brilho da tela interna restaurado para {actual}%{suffix}",
+    }
+
+
+# --- KEEP-AWAKE TEMPORARIO (SEM ALTERAR PLANO DE ENERGIA PERMANENTE) ---
+
+def _keep_awake_loop():
+    while not _KEEP_AWAKE_STOP.is_set():
+        kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED)
+        if _KEEP_AWAKE_STOP.wait(30.0):
+            break
+    kernel32.SetThreadExecutionState(ES_CONTINUOUS)
+
+
+def set_keep_awake(enabled):
+    global _KEEP_AWAKE_THREAD, _KEEP_AWAKE_ACTIVE
+    with _KEEP_AWAKE_LOCK:
+        if enabled:
+            if _KEEP_AWAKE_ACTIVE and _KEEP_AWAKE_THREAD and _KEEP_AWAKE_THREAD.is_alive():
+                return True
+            _KEEP_AWAKE_STOP.clear()
+            _KEEP_AWAKE_ACTIVE = True
+            _KEEP_AWAKE_THREAD = threading.Thread(target=_keep_awake_loop, name="keep-awake", daemon=True)
+            _KEEP_AWAKE_THREAD.start()
+            return True
+        else:
+            _KEEP_AWAKE_ACTIVE = False
+            _KEEP_AWAKE_STOP.set()
+            kernel32.SetThreadExecutionState(ES_CONTINUOUS)
+            return False
+
+
+def is_keep_awake_active():
+    return _KEEP_AWAKE_ACTIVE
+
+
+# --- WINDOWS MEDIA SESSION (SMTC: SPOTIFY E MIDIA ATUAL) ---
+
+_SMTC_PREAMBLE = (
+    "Add-Type -AssemblyName System.Runtime.WindowsRuntime; "
+    "$asTaskGen = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]; "
+    "function AwaitRT($t, $ty) { $m = $asTaskGen.MakeGenericMethod($ty); $nt = $m.Invoke($null, @($t)); $nt.Wait(2500) | Out-Null; return $nt.Result }; "
+    "[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime] | Out-Null; "
+    "$mgr = AwaitRT ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]); "
+)
+
+
+def get_media_session(force_refresh=False):
+    """Le sessao de midia atual do Windows (Spotify ou navegador) via SMTC de forma segura."""
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        if not force_refresh and _MEDIA_CACHE["value"] is not None and (now - _MEDIA_CACHE["ts"]) < 6.0:
+            return dict(_MEDIA_CACHE["value"])
+
+    script = (
+        _SMTC_PREAMBLE
+        + "$cur = $mgr.GetCurrentSession(); "
+        + "if (-not $cur) { Write-Output '{\"active\":false}'; exit 0 }; "
+        + "$pb = $cur.GetPlaybackInfo(); "
+        + "$pr = AwaitRT ($cur.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties]); "
+        + "$obj = @{ active = $true; app = [string]$cur.SourceAppUserModelId; status = [string]$pb.PlaybackStatus; title = [string]$pr.Title; artist = [string]$pr.Artist }; "
+        + "$obj | ConvertTo-Json -Compress"
+    )
+    try:
+        r = _run_ps_fixed(script, timeout=6)
+        if r.returncode == 0 and r.stdout.strip():
+            parsed = json.loads(r.stdout.strip().splitlines()[-1])
+            app_raw = str(parsed.get("app", ""))
+            app_friendly = "Spotify" if "spotify" in app_raw.lower() else (
+                "Chrome" if "chrome" in app_raw.lower() else (
+                    "Edge / Store App" if "edge" in app_raw.lower() else app_raw
+                )
+            )
+            val = {
+                "available": True,
+                "active": bool(parsed.get("active", False)),
+                "app": app_friendly,
+                "status": str(parsed.get("status", "")),
+                "title": str(parsed.get("title", "")).strip(),
+                "artist": str(parsed.get("artist", "")).strip(),
+            }
+        else:
+            val = {"available": False, "active": False, "app": "", "status": "", "title": "", "artist": ""}
+    except Exception:
+        val = {"available": False, "active": False, "app": "", "status": "", "title": "", "artist": ""}
+
+    with _CACHE_LOCK:
+        _MEDIA_CACHE["value"] = val
+        _MEDIA_CACHE["ts"] = time.monotonic()
+    return dict(val)
+
+
+def pause_spotify_if_playing():
+    """Pausa exclusivamente a sessao do Spotify se ela estiver tocando (nao aperta Play se ja pausada)."""
+    script = (
+        _SMTC_PREAMBLE
+        + "$sessions = $mgr.GetSessions(); "
+        + "$sp = $sessions | Where-Object { $_.SourceAppUserModelId -match 'Spotify' } | Select-Object -First 1; "
+        + "if (-not $sp) { Write-Output 'not_found'; exit 0 }; "
+        + "$st = [string]$sp.GetPlaybackInfo().PlaybackStatus; "
+        + "if ($st -ne 'Playing') { Write-Output ('already_' + $st.ToLower()); exit 0 }; "
+        + "$ok = AwaitRT ($sp.TryPauseAsync()) ([bool]); "
+        + "if ($ok) { Write-Output 'paused' } else { Write-Output 'failed' }"
+    )
+    try:
+        r = _run_ps_fixed(script, timeout=6)
+        out = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "error"
+        return out
+    except Exception:
+        return "error"
+
+
+def pause_all_playing_media():
+    """Pausa qualquer sessao de midia (video ou musica) que esteja em estado Playing."""
+    script = (
+        _SMTC_PREAMBLE
+        + "$sessions = $mgr.GetSessions(); "
+        + "$paused = @(); "
+        + "foreach ($s in $sessions) { "
+        + "  if ([string]$s.GetPlaybackInfo().PlaybackStatus -eq 'Playing') { "
+        + "    $ok = AwaitRT ($s.TryPauseAsync()) ([bool]); "
+        + "    if ($ok) { $paused += [string]$s.SourceAppUserModelId } "
+        + "  } "
+        + "}; "
+        + "Write-Output ($paused -join ',')"
+    )
+    try:
+        r = _run_ps_fixed(script, timeout=6)
+        items = [x.strip() for x in r.stdout.strip().split(",") if x.strip()]
+        return items
+    except Exception:
+        return []
+
+
+# --- TELEMETRIA (CPU, RAM, GPU, BATERIA) ---
+
+def _ft_to_int(ft):
+    return (int(ft.dwHighDateTime) << 32) | int(ft.dwLowDateTime)
+
+
+def get_cpu_percent():
+    global _PREV_CPU_TIMES, _LAST_CPU_PCT
+    idle, kern, usr = _FILETIME(), _FILETIME(), _FILETIME()
+    if not kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kern), ctypes.byref(usr)):
+        return _LAST_CPU_PCT
+    cur = (_ft_to_int(idle), _ft_to_int(kern), _ft_to_int(usr))
+    with _CPU_LOCK:
+        if _PREV_CPU_TIMES is None:
+            _PREV_CPU_TIMES = cur
+            time.sleep(0.08)
+            idle2, kern2, usr2 = _FILETIME(), _FILETIME(), _FILETIME()
+            if kernel32.GetSystemTimes(ctypes.byref(idle2), ctypes.byref(kern2), ctypes.byref(usr2)):
+                cur = (_ft_to_int(idle2), _ft_to_int(kern2), _ft_to_int(usr2))
+        prev = _PREV_CPU_TIMES
+        _PREV_CPU_TIMES = cur
+        d_idle = cur[0] - prev[0]
+        d_total = (cur[1] - prev[1]) + (cur[2] - prev[2])
+        if d_total > 0:
+            _LAST_CPU_PCT = round(max(0.0, min(100.0, (1.0 - (d_idle / d_total)) * 100.0)), 1)
+        return _LAST_CPU_PCT
+
+
+def get_ram_info():
+    mem = _MEMORYSTATUSEX()
+    mem.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
+    if not kernel32.GlobalMemoryStatusEx(ctypes.byref(mem)):
+        return {"percent": None, "used_gb": None, "total_gb": None}
+    total_gb = round(mem.ullTotalPhys / (1024 ** 3), 1)
+    used_gb = round((mem.ullTotalPhys - mem.ullAvailPhys) / (1024 ** 3), 1)
+    return {"percent": int(mem.dwMemoryLoad), "used_gb": used_gb, "total_gb": total_gb}
+
+
+def get_battery_info():
+    sps = _SYSTEM_POWER_STATUS()
+    if not kernel32.GetSystemPowerStatus(ctypes.byref(sps)):
+        return {"percent": None, "ac_online": None, "charging_text": "desconhecido"}
+    pct = int(sps.BatteryLifePercent & 0xFF)
+    if pct > 100:
+        pct = None
+    ac_online = sps.ACLineStatus == 1
+    return {
+        "percent": pct,
+        "ac_online": ac_online,
+        "status": "Na tomada" if ac_online else "Na bateria",
+    }
+
+
+def get_gpu_info(force_refresh=False):
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        if not force_refresh and _GPU_CACHE["value"] is not None and (now - _GPU_CACHE["ts"]) < 6.0:
+            return dict(_GPU_CACHE["value"])
+
+    val = {"available": False, "name": "", "percent": None, "vram_used_mb": None, "vram_total_mb": None, "temp_c": None}
+    if NVIDIA_SMI and Path(NVIDIA_SMI).exists():
+        try:
+            r = subprocess.run(
+                [
+                    NVIDIA_SMI,
+                    "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
+                    "--format=csv,noheader,nounits",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=4,
+                shell=False,
+                stdin=subprocess.DEVNULL,
+            )
+            if r.returncode == 0 and r.stdout.strip():
+                parts = [p.strip() for p in r.stdout.strip().splitlines()[0].split(",")]
+                if len(parts) >= 5:
+                    val = {
+                        "available": True,
+                        "name": parts[0],
+                        "percent": int(float(parts[1])),
+                        "vram_used_mb": int(float(parts[2])),
+                        "vram_total_mb": int(float(parts[3])),
+                        "temp_c": int(float(parts[4])),
+                    }
+        except Exception:
+            pass
+
+    with _CACHE_LOCK:
+        _GPU_CACHE["value"] = val
+        _GPU_CACHE["ts"] = time.monotonic()
+    return dict(val)
+
+
+def get_cpu_temp_c(force_refresh=False):
+    """Le temperatura da zona termica ACPI/CPU em Celsius via Win32_PerfFormattedData_Counters_ThermalZoneInformation."""
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        if not force_refresh and _CPU_TEMP_CACHE["ts"] > 0 and (now - _CPU_TEMP_CACHE["ts"]) < 8.0:
+            return _CPU_TEMP_CACHE["value"]
+
+    val = None
+    try:
+        r = _run_ps_fixed(
+            "$c = Get-CimInstance -ClassName Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction Stop | Select-Object -First 1; "
+            "if ($c -and $c.Temperature -gt 200) { Write-Output ($c.Temperature - 273) }",
+            timeout=5,
+        )
+        if r.returncode == 0 and r.stdout.strip():
+            temp = int(round(float(r.stdout.strip().splitlines()[-1])))
+            if 15 <= temp <= 125:
+                val = temp
+    except Exception:
+        pass
+
+    with _CACHE_LOCK:
+        _CPU_TEMP_CACHE["value"] = val
+        _CPU_TEMP_CACHE["ts"] = time.monotonic()
+    return val
+
+
+# --- AREA DE TRANSFERENCIA (CLIPBOARD) ---
+
+def set_clipboard_text(text):
+    """Copia texto UTF-16 para a area de transferencia do Windows sem executar nada."""
+    if not isinstance(text, str):
+        raise ValueError("texto invalido")
+    encoded = (text + "\x00").encode("utf-16-le")
+    for _ in range(5):
+        if user32.OpenClipboard(0):
+            break
+        time.sleep(0.05)
+    else:
+        raise OSError("nao foi possivel abrir a area de transferencia do Windows")
+
+    hmem = None
+    try:
+        user32.EmptyClipboard()
+        hmem = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(encoded))
+        if not hmem:
+            raise OSError("GlobalAlloc falhou")
+        ptr = kernel32.GlobalLock(hmem)
+        if not ptr:
+            raise OSError("GlobalLock falhou")
+        try:
+            ctypes.memmove(ptr, encoded, len(encoded))
+        finally:
+            kernel32.GlobalUnlock(hmem)
+        if not user32.SetClipboardData(CF_UNICODETEXT, hmem):
+            raise OSError("SetClipboardData falhou")
+        hmem = None  # Windows assume posse do handle apos SetClipboardData
+    finally:
+        if hmem:
+            kernel32.GlobalFree(hmem)
+        user32.CloseClipboard()
+
+
+# --- SUSPENSAO SEGURA ---
+
+def suspend_windows():
+    return bool(powrprof.SetSuspendState(False, False, False))
+
+
+# --- PRESENCA NA REDE DE CASA (TAILSCALE PEER + SUBREDE LOCAL) ---
+
+def get_home_wifi_network():
+    try:
+        r = _run_ps_fixed(
+            "Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | "
+            "Where-Object { $_.InterfaceAlias -match 'Wi-Fi|Ethernet' -and $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '100.*' } | "
+            "Select-Object -First 1 | ForEach-Object { \"$($_.IPAddress)/$($_.PrefixLength)\" }",
+            timeout=5,
+        )
+        cidr = r.stdout.strip().splitlines()[-1].strip() if r.stdout.strip() else ""
+        if cidr and "/" in cidr:
+            return ipaddress.ip_network(cidr, strict=False)
+    except Exception:
+        pass
+    return None
+
+
+def check_phone_home_presence(peer_hint="MeuCelular"):
+    """Verifica se o celular esta na rede local de casa usando Tailscale CurAddr + sub-rede Wi-Fi local."""
+    home_net = get_home_wifi_network()
+    if not Path(TAILSCALE_EXE).exists():
+        return {"reliable": False, "at_home": None, "reason": "tailscale.exe nao encontrado"}
+    try:
+        r = subprocess.run(
+            [TAILSCALE_EXE, "status", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            shell=False,
+            stdin=subprocess.DEVNULL,
+        )
+        if r.returncode != 0:
+            return {"reliable": False, "at_home": None, "reason": "falha ao ler tailscale status"}
+        data = json.loads(r.stdout)
+        peers = data.get("Peer", {}) or {}
+        phone = None
+        for p in peers.values():
+            hname = str(p.get("HostName", ""))
+            if peer_hint.lower() in hname.lower() or str(p.get("OS", "")).lower() in ("android", "ios"):
+                phone = p
+                if peer_hint.lower() in hname.lower():
+                    break
+        if not phone:
+            return {"reliable": False, "at_home": None, "reason": f"celular ({peer_hint}) nao encontrado na tailnet"}
+
+        online = bool(phone.get("Online", False))
+        cur_addr = str(phone.get("CurAddr", "")).strip()
+        host_name = str(phone.get("HostName", ""))
+        peer_ip = cur_addr.rsplit(":", 1)[0].strip("[]") if ":" in cur_addr else ""
+
+        if online and peer_ip and home_net:
+            try:
+                addr_obj = ipaddress.ip_address(peer_ip)
+                if addr_obj in home_net:
+                    return {
+                        "reliable": True,
+                        "at_home": True,
+                        "phone_name": host_name,
+                        "home_subnet": str(home_net),
+                        "detected_ip": peer_ip,
+                        "reason": f"{host_name} conectado na rede local ({peer_ip})",
+                    }
+                return {
+                    "reliable": True,
+                    "at_home": False,
+                    "phone_name": host_name,
+                    "home_subnet": str(home_net),
+                    "detected_ip": peer_ip,
+                    "reason": f"{host_name} fora da rede local (IP atual {peer_ip})",
+                }
+            except ValueError:
+                pass
+
+        return {
+            "reliable": True,
+            "at_home": False if not online else None,
+            "phone_name": host_name,
+            "home_subnet": str(home_net) if home_net else "",
+            "detected_ip": peer_ip,
+            "reason": (
+                f"{host_name} offline na Tailscale"
+                if not online
+                else f"{host_name} online via relay (sem IP local direto no momento; Android pode estar em repouso)"
+            ),
+        }
+    except Exception as exc:
+        return {"reliable": False, "at_home": None, "reason": str(exc)}
+
+
+# --- BACKUP AUTOMATICO (SEM TOKEN.TXT) E HISTORICO SEGURO ---
+
+BACKUP_FILES = (
+    "config.json",
+    "bridge/server.py",
+    "bridge/win_audio.py",
+    "bridge/win_system.py",
+    "bridge/bridge_features.py",
+    "web/painel.html",
+    "web/manifest.webmanifest",
+    "web/sw.js",
+    "scripts/instalar-inicializacao.ps1",
+    "scripts/testar-local.ps1",
+    "rotinas.json",
+    "avisos_config.json",
+)
+
+
+def create_safe_backup(reason="manual"):
+    """Cria backup datado em backups\\backup-YYYYMMDD-HHMMSS sem incluir token.txt."""
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    safe_reason = "".join(ch for ch in str(reason) if ch.isalnum() or ch in ("-", "_"))[:24]
+    folder_name = f"backup-{stamp}" + (f"-{safe_reason}" if safe_reason else "")
+    dest = BACKUPS_DIR / folder_name
+    dest.mkdir(parents=True, exist_ok=True)
+    copied = []
+    for fname in BACKUP_FILES:
+        src = BASE / fname
+        if src.exists():
+            target = dest / fname
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, target)
+            copied.append(fname)
+    icons_src = BASE / "web" / "icons"
+    if icons_src.exists():
+        shutil.copytree(icons_src, dest / "web" / "icons", dirs_exist_ok=True)
+        copied.append("web/icons/")
+    # Garantia absoluta de nunca copiar token.txt
+    token_copy = dest / "token.txt"
+    if token_copy.exists():
+        token_copy.unlink()
+    return {"folder": str(dest), "name": folder_name, "files": copied, "token_excluded": True}
+
+
+def record_history(command, ok, summary):
+    """Registra apenas data, hora, comando e resumo curto — nunca token, texto enviado ou conteudo de arquivo."""
+    now = datetime.datetime.now()
+    entry = {
+        "date": now.strftime("%Y-%m-%d"),
+        "time": now.strftime("%H:%M:%S"),
+        "command": str(command),
+        "ok": bool(ok),
+        "result": str(summary)[:180],
+    }
+    with _HISTORY_LOCK:
+        items = []
+        if HISTORY_PATH.exists():
+            try:
+                loaded = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+                if isinstance(loaded, list):
+                    items = loaded
+            except Exception:
+                items = []
+        items.append(entry)
+        if len(items) > MAX_HISTORY_ITEMS:
+            items = items[-MAX_HISTORY_ITEMS:]
+        try:
+            HISTORY_PATH.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    return entry
+
+
+def get_history(limit=40):
+    with _HISTORY_LOCK:
+        if not HISTORY_PATH.exists():
+            return []
+        try:
+            loaded = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+            if not isinstance(loaded, list):
+                return []
+            return list(reversed(loaded[-max(1, min(int(limit), MAX_HISTORY_ITEMS)):]))
+        except Exception:
+            return []

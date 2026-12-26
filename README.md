@@ -1,0 +1,214 @@
+# Chulapito PC Bridge
+
+Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windows pelo celular em **rede privada (Tailscale)** — sem expor portas na internet pública, sem aceitar comandos arbitrários e usando apenas a **biblioteca padrão do Python + `ctypes`**.
+
+---
+
+## Principais funções
+
+- **Painel PWA multipágina (8 páginas)** com barra lateral no desktop, barra inferior fixa no celular (responsivo em `390px` sem rolagem horizontal), troca de aba sem recarregar, suporte ao botão **Voltar**, tema **Chapéu de Palha** (escuro e claro) e vibração curta configurável.
+- **Busca global de comandos**: filtra comandos, páginas e jogos instalados da Steam pelo nome e só executa ao tocar.
+- **Controle remoto de streaming + Modo só controle**: cruz direcional com `OK`, Voltar, Pág. anterior, Tela cheia, `-10s` / `+10s`, Play/Pause, **Pular abertura** configurável, slider de volume com mudo, **Continuar assistindo**, **Fila da noite** e modo tela cheia sem distrações.
+- **Regra inteligente de streaming em 2 monitores**: YouTube, Prime Video e Crunchyroll abrem no monitor secundário em tela cheia e fecham o streaming anterior automaticamente (mantendo apenas um streaming aberto por vez, sem fechar abas de trabalho).
+- **Jogos da Steam**: lê apenas os jogos instalados nas bibliotecas locais da Steam, exibe capas já em cache local (sem downloads externos) e abre no monitor principal entrando no modo jogo (fecha streamings, restaura brilho, abre Discord e Spotify). Também integra com **Sunshine / Moonlight** para jogar pelo celular.
+- **Cenas e brilho interno**: `modo_cinema` (brilho mínimo seguro da tela interna em `5%` sem apagar a tela + keep-awake temporário + pausa no Spotify), `modo_estudo` (portal de estudos no monitor principal + Spotify em volume baixo), `modo_jogo`, `modo_jogo_celular`, `modo_dormir` (timer com fade de volume, pausa de mídia e suspensão/desligamento) e `desfazer_ultimo_modo`.
+- **PC ao vivo (`GET /estado`)**: cena ativa, app em foco e monitor, streaming aberto, volume/mudo, mídia tocando (SMTC/Spotify), CPU + sensor térmico, RAM, GPU (uso, VRAM e temperatura via `nvidia-smi`), bateria/tomada, brilho interno, monitores detectados, presença, Sunshine e tempo no ar.
+- **Mouse e teclado**: touchpad grande com arraste relativo validado, toque curto para clicar, clique direito, rolagem contínua, teclado virtual (`digitar_texto` com Enter opcional), colar texto (`Ctrl+V`) e teclas rápidas (`Esc`, `Enter`, `Espaço`, `Tab`, `F5`).
+- **Apps abertos (`GET /apps` + `fechar_janela`)**: lista janelas abertas (incluindo apps UWP), protege processos do sistema/ponte/Tailscale/Antigravity/Sunshine, pede confirmação antes de fechar apps com possível trabalho não salvo e tenta fechamento educado (`WM_CLOSE`) primeiro.
+- **Enviar do celular para o PC**: abrir links `https://` escolhendo o monitor, enviar texto para a área de transferência/colar (limite de `2000` caracteres) e enviar arquivos saneados para `%USERPROFILE%\Downloads\Chulapito` (limite `15 MB`, sem abrir automaticamente e bloqueando executáveis/scripts).
+- **Avisos inteligentes (`GET /avisos`)**: cursor de somente eventos novos desde a última leitura, trava anti-spam e toggles individuais (bateria baixa, bateria cheia opcional, fim de download da Steam, GPU/CPU quente por tempo sustentado, reinício da ponte, modo dormir e presença iminentes).
+- **Rotinas por horário (`GET /rotinas`)**: desligadas por padrão, com dias da semana, horário, próxima execução, pausar/excluir e aviso prévio; **rotinas nunca desligam o PC diretamente**.
+- **Saúde e backups**: backup datado automático/manual da configuração (excluindo `token.txt`) e histórico resumido sem segredos nem conteúdo de textos/arquivos.
+
+---
+
+## Arquitetura
+
+```text
+Celular / Navegador (PWA ou App Android)
+        │  HTTPS privado (Tailscale Serve — tailnet only)
+        ▼
+https://seu-pc.sua-rede.ts.net  ──▶  http://127.0.0.1:8765
+                                             │
+                                     bridge/server.py
+                             ┌───────────────┼───────────────┐
+                             ▼               ▼               ▼
+                      config.json       win_audio.py    win_system.py
+                   (lista fechada)   (Core Audio COM)  (WMI/SMTC/telemetria)
+                                                             │
+                                                     bridge_features.py
+                                               (Steam, Avisos, Rotinas, Discord)
+```
+
+### Estrutura do repositório
+
+```text
+ChulapitoPCBridge/
+├── README.md
+├── LICENSE
+├── .gitignore
+├── config.example.json          # Modelo genérico de configuração (copie para config.json)
+├── bridge/
+│   ├── server.py                # Servidor HTTP local, validação e Win32/ctypes
+│   ├── win_audio.py             # Controle de volume via Core Audio COM (ctypes)
+│   ├── win_system.py            # Brilho interno WMI, SMTC, telemetria, presença, backup
+│   └── bridge_features.py       # Jogos Steam locais, avisos inteligentes, rotinas e Discord
+├── web/
+│   ├── painel.html              # Painel PWA responsivo de 8 páginas
+│   ├── sw.js                    # Service Worker (cache apenas da casca visual)
+│   ├── manifest.webmanifest     # Manifesto PWA instalável
+│   └── icons/                   # Ícones SVG e PNG (180, 192, 512 e maskable)
+├── scripts/
+│   ├── instalar-inicializacao.ps1  # Cria tarefa agendada no logon do Windows
+│   └── testar-local.ps1            # Teste rápido local de /health, /commands e status
+└── docs/
+    └── arquitetura-e-seguranca.md  # Referência de rotas, permissões e rede privada
+```
+
+---
+
+## Como a segurança funciona
+
+1. **Token obrigatório (`X-Chulapito-Token`)**: todas as rotas de comando, estado, apps, jogos, capas locais, avisos, rotinas, histórico e envio de arquivos exigem o token gerado localmente em `token.txt`, comparado em tempo constante (`secrets.compare_digest`).
+2. **Token nunca entra no código nem no cache**: `token.txt` fica fora do Git (`.gitignore`), fora dos backups automáticos e nunca é embutido em `painel.html`, `manifest.webmanifest` ou `sw.js`. No painel, o usuário digita o token uma vez e ele fica salvo apenas no `localStorage` daquele aparelho.
+3. **Lista fechada de comandos**: nenhum comando arbitrário vindo da rede é aceito. Somente os nomes e ações declarados em `config.json` são executados, sempre com `shell=False` e validação rígida de tipos, limites e domínios.
+4. **Sem exposição na internet pública**: o servidor escuta apenas em `127.0.0.1:8765` (ou IP privado da tailnet) e o acesso remoto usa **Tailscale Serve (`tailnet only`)**. Nunca use `tailscale funnel`.
+5. **Proteção de processos e janelas**: processos críticos do Windows, a própria ponte (e sua cadeia de processos pais), Tailscale, Antigravity e Sunshine nunca podem ser fechados; janelas de apps são fechadas educadamente (`WM_CLOSE`) primeiro.
+6. **Upload restrito**: arquivos enviados vão apenas para `%USERPROFILE%\Downloads\Chulapito`, com nome saneado, limite de tamanho, sem abertura automática e bloqueio de extensões executáveis/scripts (`.exe`, `.msi`, `.bat`, `.cmd`, `.ps1`, `.js`, `.vbs`, etc.).
+7. **Service Worker seguro**: o `sw.js` guarda em cache somente a casca visual (`/painel`, `/manifest.webmanifest` e `/icons/*`), ignorando explicitamente `/command`, `/commands`, `/estado`, `/apps`, `/jogos`, `/steam-capa`, `/avisos`, `/rotinas`, `/historico`, `/enviar-arquivo` e `/health`.
+
+Mais detalhes em [docs/arquitetura-e-seguranca.md](docs/arquitetura-e-seguranca.md).
+
+---
+
+## Requisitos
+
+- **Windows 10 ou Windows 11**
+- **Python 3.10+** (nenhum pacote externo obrigatório; o projeto usa apenas a biblioteca padrão + `ctypes`)
+- **Tailscale** (opcional, recomendado para acesso remoto HTTPS privado pelo celular)
+- **Opcional**: Google Chrome, Steam, Spotify, Discord, Prime Video / Crunchyroll (Microsoft Store), NVIDIA driver (`nvidia-smi` para telemetria da GPU) e LizardByte Sunshine + Moonlight (para streaming de jogos no celular).
+
+---
+
+## Como instalar e configurar
+
+### 1. Clonar e preparar a configuração
+
+```powershell
+git clone <url-do-repositorio>
+cd ChulapitoPCBridge
+Copy-Item config.example.json config.json
+```
+
+Edite o `config.json` (que é ignorado pelo Git) para ajustar:
+- Os caminhos dos seus aplicativos instalados (use variáveis como `%PROGRAMFILES%`, `%LOCALAPPDATA%` e `%USERPROFILE%`).
+- `modo_estudo.canvas_url`: URL `https://` do seu portal de estudos e `chrome_profile` (ex.: `Default`).
+- `presenca_configurar.peer_hint`: parte do nome do seu celular na Tailscale (ex.: `MeuCelular`).
+- Mantenha `"host": "127.0.0.1"` e `"port": 8765`.
+
+### 2. Criar ambiente virtual (opcional) e gerar o token
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe bridge\server.py
+```
+
+Na primeira execução, se `token.txt` ainda não existir na raiz do projeto, o `server.py` gera automaticamente um token criptográfico forte (`secrets.token_urlsafe(32)`) em `token.txt`. **Nunca compartilhe nem versione `token.txt`.**
+
+### 3. Testar localmente
+
+Com `bridge\server.py` rodando, abra outro terminal PowerShell e execute:
+
+```powershell
+.\scripts\testar-local.ps1
+```
+
+Abra `http://127.0.0.1:8765/painel` no navegador, cole o token de `token.txt` na tela de acesso e salve apenas no navegador.
+
+### 4. Iniciar automaticamente no logon do Windows (opcional)
+
+```powershell
+.\scripts\instalar-inicializacao.ps1
+```
+
+Isso registra a tarefa agendada **Chulapito PC Bridge** no usuário atual usando a `.venv` (ou o Python instalado).
+
+---
+
+## Como acessar pelo celular na rede privada (Tailscale)
+
+1. Instale e autentique o [Tailscale](https://tailscale.com/) no PC e no celular com a mesma conta.
+2. Habilite o recurso **Serve** no painel administrativo da sua tailnet.
+3. Com `bridge\server.py` rodando em `http://127.0.0.1:8765`, publique via HTTPS privado:
+
+```powershell
+tailscale serve --bg --https=443 http://127.0.0.1:8765
+tailscale serve status
+```
+
+Confirme que aparece **`(tailnet only)`** — nunca use `tailscale funnel`.
+
+4. No celular conectado à Tailscale, acesse:
+   `https://seu-pc.sua-rede.ts.net/painel`
+5. Para instalar como app (PWA):
+   - **Android (Chrome)**: menu `⋮` → **Adicionar à tela inicial / Instalar app**.
+   - **iPhone (Safari)**: botão **Compartilhar** → **Adicionar à Tela de Início**.
+   - **Windows (Chrome/Edge)**: ícone de instalar na barra de endereço.
+
+---
+
+## Lista de comandos e cenas
+
+| Categoria | Comandos fixos (`config.json`) |
+| --- | --- |
+| **Cenas e modos** | `modo_cinema`, `sair_modo_cinema`, `modo_dormir`, `cancelar_modo_dormir`, `modo_jogo`, `modo_jogo_celular`, `modo_estudo`, `desfazer_ultimo_modo` |
+| **Streaming (2º monitor)** | `abrir_youtube`, `abrir_prime_video_app`, `abrir_prime_video`, `abrir_crunchyroll`, `abrir_video` (somente `youtube.com`, `primevideo.com`, `crunchyroll.com` em `https://`) |
+| **Controle remoto** | `tecla_seta_cima`, `tecla_seta_baixo`, `tecla_seta_esquerda`, `tecla_seta_direita`, `tecla_ok`, `tecla_voltar`, `tecla_voltar_navegador`, `tela_cheia_alternar`, `voltar_10s`, `avancar_10s`, `pular_abertura`, `midia_play_pause`, `midia_proxima`, `midia_anterior` |
+| **Volume e brilho** | `volume_definir` (`0`–`100`), `volume_mais`, `volume_menos`, `volume_mudo`, `brilho_minimo`, `brilho_restaurar` |
+| **Mouse e teclado** | `mouse_mover` (`dx`/`dy` entre `-60` e `60`), `mouse_cima`, `mouse_baixo`, `mouse_esquerda`, `mouse_direita`, `mouse_clique`, `mouse_clique_direito`, `rolagem_cima`, `rolagem_baixo`, `digitar_texto`, `tecla_esc`, `tecla_enter`, `tecla_espaco`, `tecla_tab`, `tecla_f5` |
+| **Apps e jogos** | `abrir_discord`, `abrir_steam`, `abrir_spotify`, `abrir_nitrosense`, `abrir_chrome`, `abrir_vscode`, `abrir_antigravity`, `abrir_jogo_steam`, `fechar_janela` |
+| **Discord** | `discord_mudo`, `discord_ensurdecer`, `discord_sair_call` *(marcados como indisponíveis sem atalhos globais/OAuth2)* |
+| **Enviar ao PC** | `enviar_link`, `enviar_texto` (e upload via `POST /enviar-arquivo`) |
+| **Sistema, avisos e rotinas** | `status`, `bloquear`, `desligar`, `cancelar_desligar`, `reiniciar`, `ligar_notebook`, `presenca_configurar`, `backup_criar`, `avisos_configurar`, `rotina_salvar`, `rotina_alternar`, `rotina_excluir` |
+
+---
+
+## Controle remoto e streaming em dois monitores
+
+- **Streaming exclusivo no 2º monitor**: ao abrir YouTube, Prime Video ou Crunchyroll, a ponte fecha educadamente outros streamings rastreados (sem tocar em abas de trabalho/estudo do Chrome), move a nova janela para o monitor secundário, maximiza e ativa tela cheia.
+- **Modo só controle**: no topo da página **Controle**, toque em **Modo só controle** para esconder menus e distrações e deixar apenas o controle remoto ampliado; toque em **Sair do modo só controle** (ou pressione `Esc`) para voltar.
+
+---
+
+## App Android companheiro
+
+O ecossistema do **Chulapito PC Bridge** foi pensado para funcionar tanto pelo **painel PWA** no navegador quanto por um **app Android companheiro** conectado aos mesmos endpoints HTTPS privados (`GET /estado`, `GET /avisos`, `GET /jogos`, `GET /apps`, `POST /command` com cabeçalho `X-Chulapito-Token`).
+
+> **Nota:** o código-fonte do app Android ainda não está incluído neste repositório. Quando for integrado, ficará em uma pasta dedicada `android/` (sempre sem `debug.keystore`, chaves de assinatura ou tokens).
+
+---
+
+## Limites honestos
+
+- **Ligar o PC totalmente desligado**: software rodando no próprio PC não consegue ligá-lo da tomada. O comando `ligar_notebook` fica sinalizado como *Aguardando hardware* até existir tomada inteligente com BIOS configurada (*AC Power Recovery*) ou outro dispositivo sempre ligado enviando Wake-on-LAN.
+- **Ventoinha do NitroSense**: o app NitroSense não expõe CLI documentada pública para alternar o perfil de ventoinha sem elevação/WMI proprietário; a ponte abre o NitroSense sem usar cliques frágeis por coordenada.
+- **Controle do Discord**: sem armazenar token OAuth2 do Discord ou configurar atalhos globais dedicados no app, não existe forma documentada e segura de mutar/ensurdecer/sair da call nem ler o estado da chamada. Os botões permanecem sinalizados como indisponíveis.
+- **Qualidade de vídeo nos streamings**: resolução real (1080p/4K) depende da conta, internet, DRM e preferências do próprio player/serviço; a ponte não faz automação frágil clicando em engrenagens por coordenada.
+- **Brilho interno**: utiliza `WmiMonitorBrightness` / `WmiMonitorBrightnessMethods` somente para a tela interna do notebook (nunca apaga a tela nem mexe no brilho do monitor externo). Em desktops sem tela integrada, o recurso reporta indisponibilidade de forma clara.
+- **Presença pelo celular**: usa o status do peer na Tailscale comparado à sub-rede Wi-Fi local; se o celular entrar em economia profunda de energia ou ficar apenas via relay DERP, o estado pode ficar indeterminado e nunca bloqueia no chute.
+
+---
+
+## Roteiro futuro
+
+- [ ] Integrar o código-fonte do app Android companheiro em `android/`.
+- [ ] Integração opcional com tomada inteligente / Wake-on-LAN para ativar `ligar_notebook`.
+- [ ] Suporte opcional a atalhos globais configurados pelo usuário para o Discord.
+- [ ] Suíte de testes automatizados (unitários e de contrato HTTP) para CI.
+
+---
+
+## Licença
+
+Distribuído sob a licença **MIT**. Veja [LICENSE](LICENSE) para mais informações.  
+Copyright © 2026 **Bernardo Avendanho Duarte**.

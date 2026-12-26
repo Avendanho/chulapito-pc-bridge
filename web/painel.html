@@ -1,0 +1,2972 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090d16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chulapito">
+  <title>Painel El Chulapito</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
+  <style>
+    :root {
+      --bg: #080c15;
+      --bg-grad-1: rgba(37, 99, 235, 0.22);
+      --bg-grad-2: rgba(220, 38, 38, 0.17);
+      --bg-grad-3: rgba(250, 204, 21, 0.10);
+      --surface-topbar: linear-gradient(135deg, rgba(20, 29, 49, 0.96), rgba(12, 17, 31, 0.96));
+      --card: rgba(16, 23, 39, 0.93);
+      --subpanel: rgba(9, 13, 23, 0.74);
+      --input-bg: #080c15;
+      --btn-bg: #152036;
+      --btn-bg-grad: linear-gradient(180deg, #192640 0%, #121c30 100%);
+      --btn-hover: #1e2d4a;
+      --nav-bg: rgba(9, 13, 22, 0.96);
+      --border: rgba(148, 163, 184, 0.17);
+      --border-strong: rgba(148, 163, 184, 0.3);
+      --text: #f8fafc;
+      --text-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --blue-bright: #60a5fa;
+      --red: #ef4444;
+      --straw: #facc15;
+      --straw-deep: #d97706;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      --radius-card: 18px;
+      --radius-btn: 14px;
+      --bottom-nav-h: 66px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f6f3ea;
+      --bg-grad-1: rgba(37, 99, 235, 0.10);
+      --bg-grad-2: rgba(220, 38, 38, 0.08);
+      --bg-grad-3: rgba(234, 179, 8, 0.16);
+      --surface-topbar: linear-gradient(135deg, #fffdf7, #f8f2e1);
+      --card: rgba(255, 253, 248, 0.96);
+      --subpanel: rgba(244, 238, 224, 0.88);
+      --input-bg: #ffffff;
+      --btn-bg: #f3ede0;
+      --btn-bg-grad: linear-gradient(180deg, #ffffff 0%, #f4eee0 100%);
+      --btn-hover: #ebe2ce;
+      --nav-bg: rgba(255, 252, 245, 0.97);
+      --border: rgba(120, 96, 56, 0.18);
+      --border-strong: rgba(120, 96, 56, 0.32);
+      --text: #111827;
+      --text-soft: #334155;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --blue-bright: #1d4ed8;
+      --red: #dc2626;
+      --straw: #d97706;
+      --straw-deep: #b45309;
+      --green: #16a34a;
+      --amber: #d97706;
+      --shadow: 0 10px 26px rgba(92, 70, 32, 0.10);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); overflow-x: hidden; max-width: 100%; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--text);
+      min-height: 100dvh;
+      max-width: 100%;
+      overflow-x: hidden;
+      background:
+        radial-gradient(620px 320px at 8% -4%, var(--bg-grad-1), transparent 65%),
+        radial-gradient(540px 300px at 94% 2%, var(--bg-grad-2), transparent 62%),
+        radial-gradient(480px 260px at 50% 0%, var(--bg-grad-3), transparent 70%),
+        var(--bg);
+      padding: max(10px, env(safe-area-inset-top)) 10px calc(var(--bottom-nav-h) + 22px + env(safe-area-inset-bottom));
+    }
+
+    .app-shell { width: 100%; max-width: 1200px; margin: 0 auto; }
+
+    /* --- SIDEBAR DESKTOP --- */
+    .sidebar { display: none; }
+
+    /* --- BOTTOM NAV MOBILE (8 ABAS EM 390px SEM ROLAGEM HORIZONTAL) --- */
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 45;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      border-top: 2px solid rgba(250, 204, 21, 0.32);
+      padding: 4px 1px max(6px, env(safe-area-inset-bottom));
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .bottom-nav .nav-btn {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; min-width: 0; min-height: 54px; padding: 5px 1px;
+      border: none; border-radius: 9px; background: transparent;
+      color: var(--muted); font-size: 0.56rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .bottom-nav .nav-btn svg {
+      width: 18px; height: 18px; stroke: currentColor; fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+    }
+    .bottom-nav .nav-btn span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bottom-nav .nav-btn.active { color: var(--blue-bright); background: rgba(59, 130, 246, 0.15); }
+    .bottom-nav .nav-btn.active::before {
+      content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 2.5px; border-radius: 99px;
+      background: linear-gradient(90deg, var(--straw), var(--red), var(--blue));
+    }
+
+    @media (min-width: 860px) {
+      body { padding: 18px 20px 36px; }
+      .app-shell.with-sidebar { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 18px; align-items: start; }
+      .sidebar {
+        display: flex; flex-direction: column; gap: 12px;
+        position: sticky; top: 18px; padding: 16px 12px;
+        border-radius: var(--radius-card); background: var(--surface-topbar);
+        border: 1px solid var(--border); box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .sidebar::before {
+        content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+        background: linear-gradient(90deg, var(--straw), var(--red) 48%, var(--blue));
+      }
+      .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 2px 4px 10px; border-bottom: 1px solid var(--border); }
+      .sidebar-brand img { width: 42px; height: 42px; border-radius: 11px; flex-shrink: 0; box-shadow: 0 4px 12px rgba(250, 204, 21, 0.25); }
+      .sidebar-brand-name { font-size: 0.98rem; font-weight: 800; line-height: 1.15; }
+      .sidebar-brand-sub { font-size: 0.72rem; color: var(--muted); }
+      .sidebar-nav { display: flex; flex-direction: column; gap: 5px; }
+      .sidebar-nav .nav-btn {
+        display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 12px;
+        border-radius: 12px; border: 1px solid transparent; background: transparent;
+        color: var(--muted); font-size: 0.9rem; font-weight: 700; text-align: left;
+        cursor: pointer; transition: all 0.14s ease;
+      }
+      .sidebar-nav .nav-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+      .sidebar-nav .nav-btn:hover { background: var(--btn-bg); color: var(--text); }
+      .sidebar-nav .nav-btn.active {
+        background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(37, 99, 235, 0.22));
+        border-color: rgba(250, 204, 21, 0.45); color: var(--text);
+      }
+      .bottom-nav { display: none; }
+    }
+
+    .content-col { min-width: 0; width: 100%; }
+
+    /* --- TOPBAR TEMA CHAPEU DE PALHA --- */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 14px; border-radius: var(--radius-card);
+      background: var(--surface-topbar); border: 1px solid var(--border); box-shadow: var(--shadow);
+      margin-bottom: 11px; position: relative; overflow: hidden;
+    }
+    .topbar::before {
+      content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+      background: linear-gradient(90deg, var(--straw) 0%, var(--red) 50%, var(--blue) 100%);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; border: 1.5px solid rgba(250, 204, 21, 0.45); }
+    .brand-title { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+    .top-right { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+    .health-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px;
+      border-radius: 12px; background: var(--subpanel); border: 1px solid var(--border); font-size: 0.78rem;
+    }
+    .health-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue-bright); flex-shrink: 0; }
+    .health-pill.online { border-color: rgba(34, 197, 94, 0.45); background: rgba(22, 163, 74, 0.14); }
+    .health-pill.online .health-dot { background: var(--green); box-shadow: 0 0 9px rgba(34, 197, 94, 0.8); animation: pulse 2.2s infinite; }
+    .health-pill.offline { border-color: rgba(239, 68, 68, 0.5); background: rgba(220, 38, 38, 0.16); }
+    .health-pill.offline .health-dot { background: var(--red); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .health-meta { display: flex; flex-direction: column; line-height: 1.18; }
+    .health-label { font-weight: 700; }
+    .health-time { font-size: 0.68rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .chip-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 11px; border-radius: 11px; border: 1px solid var(--border-strong);
+      background: var(--btn-bg); color: var(--text); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; touch-action: manipulation; white-space: nowrap;
+    }
+    .chip-btn:hover { background: var(--btn-hover); border-color: var(--straw); }
+    .chip-btn.install { background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; border-color: rgba(96, 165, 250, 0.65); }
+    .chip-btn.straw { background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(239, 68, 68, 0.16)); border-color: rgba(250, 204, 21, 0.55); }
+    .chip-btn.active { background: rgba(37, 99, 235, 0.25); border-color: var(--blue-bright); }
+    .chip-btn.danger { background: rgba(220, 38, 38, 0.18); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+    html[data-theme="light"] .chip-btn.danger { color: #991b1b; }
+
+    /* --- BUSCA GLOBAL DE COMANDOS --- */
+    .search-wrap { position: relative; margin-bottom: 11px; }
+    .search-box {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 11px; border-radius: 14px;
+      background: var(--card); border: 1px solid var(--border-strong);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    }
+    .search-box:focus-within { border-color: var(--straw); box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.18); }
+    .search-box svg { width: 18px; height: 18px; stroke: var(--straw); fill: none; stroke-width: 2.2; flex-shrink: 0; }
+    .search-input {
+      flex: 1; min-width: 0; border: none; background: transparent;
+      color: var(--text); font-size: 0.91rem; font-family: inherit; outline: none;
+    }
+    .search-input::placeholder { color: var(--muted); }
+    .search-clear {
+      border: none; background: var(--btn-bg); color: var(--muted); border-radius: 8px;
+      width: 28px; height: 28px; font-size: 1rem; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .search-results {
+      margin-top: 7px; padding: 8px; border-radius: 14px;
+      background: var(--card); border: 1px solid rgba(250, 204, 21, 0.35);
+      box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px;
+      max-height: 320px; overflow-y: auto;
+    }
+    .search-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; padding: 10px 11px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--subpanel);
+      color: var(--text); text-align: left; cursor: pointer; touch-action: manipulation;
+    }
+    .search-item:hover { border-color: var(--straw); background: var(--btn-hover); }
+    .search-item-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .search-item-title { font-size: 0.89rem; font-weight: 700; }
+    .search-item-sub { font-size: 0.73rem; color: var(--muted); }
+    .search-empty { padding: 10px; text-align: center; font-size: 0.85rem; color: var(--muted); }
+
+    /* --- BANNER DE ROTINA IMINENTE --- */
+    .imminent-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 10px 13px; border-radius: 13px; margin-bottom: 11px;
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(250, 204, 21, 0.55);
+      font-size: 0.84rem;
+    }
+
+    /* --- RESULT BAR --- */
+    .result-bar {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      padding: 10px 13px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--card); margin-bottom: 12px; min-height: 48px;
+    }
+    .result-bar.ok { border-color: rgba(34, 197, 94, 0.5); background: rgba(22, 163, 74, 0.14); }
+    .result-bar.err { border-color: rgba(239, 68, 68, 0.55); background: rgba(220, 38, 38, 0.16); }
+    .result-bar.busy { border-color: rgba(59, 130, 246, 0.55); background: rgba(37, 99, 235, 0.15); }
+    .result-content { min-width: 0; flex: 1; }
+    .result-title { font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+    .result-bar.ok .result-title { color: var(--green); }
+    .result-bar.err .result-title { color: var(--red); }
+    .result-bar.busy .result-title { color: var(--blue-bright); }
+    .result-msg { font-size: 0.86rem; line-height: 1.38; word-break: break-word; }
+
+    /* --- AUTH SCREEN --- */
+    .auth-screen {
+      max-width: 480px; margin: 18px auto; padding: 20px 16px; border-radius: 20px;
+      background: var(--surface-topbar); border: 1px solid rgba(250, 204, 21, 0.35); box-shadow: var(--shadow);
+    }
+    .auth-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .auth-header img { width: 50px; height: 50px; border-radius: 14px; }
+    .auth-desc { color: var(--muted); font-size: 0.86rem; line-height: 1.45; margin-bottom: 14px; }
+    .auth-error { padding: 10px 12px; border-radius: 10px; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; font-size: 0.84rem; margin-bottom: 12px; }
+    html[data-theme="light"] .auth-error { color: #991b1b; }
+
+    .field-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+    .input, .select, .textarea {
+      width: 100%; min-width: 0; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--border-strong); background: var(--input-bg); color: var(--text);
+      font-size: 0.92rem; font-family: inherit; outline: none;
+    }
+    .textarea { resize: vertical; min-height: 82px; }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--straw); box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.18); }
+
+    .btn-primary {
+      padding: 11px 15px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;
+      font-size: 0.88rem; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .btn-secondary {
+      padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border-strong);
+      background: var(--btn-bg); color: var(--text);
+      font-size: 0.88rem; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    }
+    .btn-secondary:hover { background: var(--btn-hover); border-color: var(--straw); }
+    .btn-ghost-danger {
+      padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.45);
+      background: rgba(220, 38, 38, 0.16); color: #fca5a5; font-size: 0.86rem; font-weight: 600; cursor: pointer;
+    }
+    html[data-theme="light"] .btn-ghost-danger { color: #991b1b; }
+
+    /* --- PAGES & CARDS --- */
+    .page-view { display: none; flex-direction: column; gap: 13px; }
+    .page-view.active { display: flex; }
+
+    .section-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-card); padding: 14px; box-shadow: var(--shadow); min-width: 0;
+    }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 11px; }
+    .section-title {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 800;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-soft);
+    }
+    .section-accent { width: 4px; height: 15px; border-radius: 4px; background: var(--blue); flex-shrink: 0; }
+    .section-accent.red { background: var(--red); }
+    .section-accent.straw { background: linear-gradient(180deg, var(--straw), var(--red)); }
+    .section-accent.split { background: linear-gradient(180deg, var(--straw), var(--blue)); }
+
+    /* --- METRICS --- */
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .metrics-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .metric-box { background: var(--subpanel); border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; min-width: 0; }
+    .metric-box.span-2 { grid-column: 1 / -1; }
+    .metric-k { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .metric-v { font-size: 0.9rem; font-weight: 700; margin-top: 3px; word-break: break-word; font-variant-numeric: tabular-nums; }
+    .metric-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; word-break: break-word; }
+
+    .media-banner {
+      margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+      background: var(--subpanel); border: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.83rem;
+    }
+
+    /* --- VOLUME SLIDER --- */
+    .volume-panel {
+      display: flex; align-items: center; gap: 8px;
+      padding: 11px 12px; border-radius: 14px; background: var(--subpanel);
+      border: 1px solid rgba(59, 130, 246, 0.32);
+    }
+    .volume-pct { min-width: 44px; text-align: right; font-weight: 800; font-size: 0.95rem; font-variant-numeric: tabular-nums; color: var(--blue-bright); }
+    .vol-slider { flex: 1; min-width: 0; height: 10px; border-radius: 999px; accent-color: var(--blue); cursor: pointer; touch-action: pan-x; }
+
+    /* --- GRIDS --- */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .grid-stream { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .grid-apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .grid-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+    .grid-games { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 520px) { .grid-games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 640px) { .grid-apps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .grid-games { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    /* --- COMMAND BUTTONS --- */
+    .cmd-btn {
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 5px; width: 100%; min-width: 0; min-height: 76px; padding: 11px 8px;
+      border-radius: var(--radius-btn); border: 1px solid var(--border);
+      background: var(--btn-bg-grad); color: var(--text); font-size: 0.9rem; font-weight: 700; text-align: center;
+      cursor: pointer; touch-action: manipulation; user-select: none;
+      transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .cmd-btn:hover { background: var(--btn-hover); border-color: rgba(250, 204, 21, 0.55); }
+    .cmd-btn:active { transform: scale(0.97); }
+    .cmd-btn .ico { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; color: var(--blue-bright); }
+    .cmd-btn .ico svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .cmd-btn .label { line-height: 1.2; word-break: break-word; }
+    .cmd-btn .sub { font-size: 0.69rem; font-weight: 500; color: var(--muted); line-height: 1.2; }
+    .cmd-btn.accent-red .ico { color: var(--red); }
+    .cmd-btn.mode-game { border-color: rgba(239, 68, 68, 0.45); background: linear-gradient(145deg, rgba(220, 38, 38, 0.22), var(--btn-bg)); }
+    .cmd-btn.mode-game .ico { color: var(--red); }
+    .cmd-btn.mode-study { border-color: rgba(59, 130, 246, 0.48); background: linear-gradient(145deg, rgba(37, 99, 235, 0.22), var(--btn-bg)); }
+    .cmd-btn.mode-cinema { border-color: rgba(250, 204, 21, 0.48); background: linear-gradient(145deg, rgba(234, 179, 8, 0.20), var(--btn-bg)); }
+    .cmd-btn.mode-cinema .ico { color: var(--straw); }
+    .cmd-btn.danger-btn { border-color: rgba(239, 68, 68, 0.55); background: linear-gradient(145deg, rgba(220, 38, 38, 0.28), var(--btn-bg)); }
+    .cmd-btn.danger-btn .ico { color: var(--red); }
+    .cmd-btn.warn-btn { border-color: rgba(245, 158, 11, 0.55); background: linear-gradient(145deg, rgba(217, 119, 6, 0.22), var(--btn-bg)); }
+    .cmd-btn.warn-btn .ico { color: var(--amber); }
+    .cmd-btn.unavailable-btn { opacity: 0.74; border-style: dashed; border-color: var(--border-strong); }
+    .cmd-btn.is-active-scene { border-color: var(--green) !important; box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35), 0 0 20px rgba(34, 197, 94, 0.18); }
+    .cmd-btn.is-holding { border-color: var(--straw); transform: scale(0.97); }
+    .cmd-btn.is-loading { pointer-events: none; border-color: var(--blue-bright); }
+    .cmd-btn.is-ok { border-color: var(--green) !important; box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.28); }
+    .cmd-btn.is-err { border-color: var(--red) !important; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.3); }
+
+    .badge-pill {
+      display: inline-block; font-size: 0.66rem; font-weight: 700; padding: 2px 7px;
+      border-radius: 999px; background: rgba(245, 158, 11, 0.18); color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+    }
+    .badge-pill.ok { background: rgba(34, 197, 94, 0.18); color: var(--green); border-color: rgba(34, 197, 94, 0.42); }
+    .badge-pill.blue { background: rgba(59, 130, 246, 0.18); color: var(--blue-bright); border-color: rgba(59, 130, 246, 0.45); }
+    .badge-pill.red { background: rgba(239, 68, 68, 0.18); color: var(--red); border-color: rgba(239, 68, 68, 0.45); }
+    .badge-pill.muted { background: var(--subpanel); color: var(--muted); border-color: var(--border-strong); }
+
+    .btn-state-tag { position: absolute; top: 5px; right: 5px; font-size: 0.6rem; font-weight: 800; padding: 2px 5px; border-radius: 999px; display: none; }
+    .cmd-btn.is-loading .btn-state-tag { display: inline-block; background: rgba(59, 130, 246, 0.25); color: var(--blue-bright); }
+    .cmd-btn.is-ok .btn-state-tag { display: inline-block; background: rgba(34, 197, 94, 0.25); color: var(--green); }
+    .cmd-btn.is-err .btn-state-tag { display: inline-block; background: rgba(239, 68, 68, 0.25); color: var(--red); }
+
+    .cmd-btn.key-btn { min-height: 58px; padding: 8px 4px; }
+    .keycap { font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem; font-weight: 800; padding: 3px 6px; border-radius: 7px; background: var(--subpanel); border: 1px solid var(--border-strong); }
+
+    /* --- JOGOS DA STEAM CARDS --- */
+    .game-card {
+      position: relative; display: flex; flex-direction: column; overflow: hidden;
+      border-radius: 15px; border: 1px solid var(--border); background: var(--subpanel);
+      color: var(--text); text-align: left; cursor: pointer; touch-action: manipulation;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .game-card:hover { border-color: var(--straw); transform: translateY(-1px); }
+    .game-card:active { transform: scale(0.98); }
+    .game-card.is-loading { pointer-events: none; border-color: var(--blue-bright); }
+    .game-card.is-ok { border-color: var(--green); box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.28); }
+    .game-card.is-err { border-color: var(--red); }
+    .game-cover-wrap {
+      width: 100%; aspect-ratio: 460 / 215; overflow: hidden;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(220, 38, 38, 0.22), rgba(37, 99, 235, 0.28));
+      display: flex; align-items: center; justify-content: center;
+    }
+    .game-cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .game-cover-fallback { font-size: 0.82rem; font-weight: 800; color: var(--text-soft); padding: 10px; text-align: center; }
+    .game-body { padding: 10px 11px; display: flex; flex-direction: column; gap: 4px; }
+    .game-title { font-size: 0.92rem; font-weight: 800; line-height: 1.25; }
+    .game-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 0.72rem; color: var(--muted); }
+
+    /* --- REMOTE & MODO SO CONTROLE --- */
+    .remote-only-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 14px; margin-bottom: 10px;
+      background: var(--surface-topbar); border: 1px solid rgba(250, 204, 21, 0.48);
+    }
+    body.remote-only-mode {
+      padding: max(10px, env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom)) !important;
+    }
+    body.remote-only-mode .topbar,
+    body.remote-only-mode .sidebar,
+    body.remote-only-mode .bottom-nav,
+    body.remote-only-mode .search-wrap,
+    body.remote-only-mode .result-bar,
+    body.remote-only-mode .imminent-banner,
+    body.remote-only-mode .remote-secondary-card {
+      display: none !important;
+    }
+    body.remote-only-mode .app-shell.with-sidebar {
+      display: block !important; max-width: 560px !important;
+    }
+    body.remote-only-mode .remote-only-bar { display: flex !important; }
+    body.remote-only-mode #page-controle .dpad { grid-template-rows: repeat(3, 76px); max-width: 290px; }
+    body.remote-only-mode #page-controle .dpad .cmd-btn { min-height: 76px; }
+    body.remote-only-mode #page-controle .remote-row-3 .cmd-btn { min-height: 78px; }
+
+    .remote-layout { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: center; }
+    @media (min-width: 680px) { .remote-layout { grid-template-columns: minmax(220px, 260px) 1fr; } }
+    body.remote-only-mode .remote-layout { grid-template-columns: 1fr !important; }
+
+    .dpad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 68px); gap: 8px; width: 100%; max-width: 260px; margin: 0 auto; }
+    .dpad .cmd-btn { min-height: 68px; padding: 6px; }
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-ok { grid-column: 2; grid-row: 2; border-color: rgba(250, 204, 21, 0.72) !important; background: linear-gradient(145deg, #2563eb, #1d4ed8) !important; color: #fff !important; font-size: 1.05rem; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 3; }
+
+    .remote-side { display: flex; flex-direction: column; gap: 9px; }
+    .remote-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .remote-row-3 .cmd-btn { min-height: 70px; padding: 9px 5px; font-size: 0.82rem; }
+    .skip-bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 10px 11px; border-radius: 12px; background: var(--subpanel); border: 1px solid var(--border); }
+    .skip-bar .input { width: 72px; flex: 0 0 72px; padding: 8px 8px; text-align: center; }
+
+    /* --- TOUCHPAD GRANDE --- */
+    .touchpad-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 10px; }
+    .touchpad-col { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+    .touchpad-surface {
+      position: relative; width: 100%; height: 215px; border-radius: 16px;
+      border: 1px solid rgba(59, 130, 246, 0.38);
+      background: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px), var(--subpanel);
+      background-size: 18px 18px, 100% 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      text-align: center; padding: 14px; cursor: crosshair; touch-action: none; user-select: none;
+    }
+    @media (min-width: 680px) { .touchpad-surface { height: 240px; } }
+    .touchpad-surface.active { border-color: var(--straw); box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.25); }
+    .touchpad-surface.clicked { border-color: var(--green); }
+    .touchpad-delta { position: absolute; bottom: 8px; right: 10px; font-size: 0.7rem; font-family: ui-monospace, Consolas, monospace; color: var(--muted); pointer-events: none; }
+    .scroll-col { display: flex; flex-direction: column; gap: 9px; }
+    .scroll-col .cmd-btn { flex: 1; min-height: 98px; font-size: 0.75rem; padding: 8px 4px; }
+
+    /* --- SUBPANELS, LISTS, AVISOS, ROTINAS --- */
+    .subpanel { margin-top: 11px; padding: 12px; border-radius: 14px; background: var(--subpanel); border: 1px solid var(--border); }
+    .sub-title { font-size: 0.78rem; font-weight: 700; color: var(--text-soft); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+    .queue-list, .open-apps-list, .alerts-list, .routines-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .queue-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 11px; border-radius: 12px; background: var(--btn-bg); border: 1px solid var(--border); min-width: 0;
+    }
+    .queue-open { flex: 1; min-width: 0; background: none; border: none; color: var(--text); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+    .queue-open strong { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .queue-open span { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .queue-del { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 9px; cursor: pointer; font-size: 0.82rem; flex-shrink: 0; }
+    .queue-del:hover { color: var(--red); border-color: var(--red); }
+
+    .open-app-row, .alert-row, .routine-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 12px; border-radius: 13px; background: var(--subpanel); border: 1px solid var(--border); min-width: 0;
+    }
+    .open-app-row.is-protected { border-color: rgba(59, 130, 246, 0.3); }
+    .open-app-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .open-app-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .open-app-name { font-size: 0.9rem; font-weight: 800; }
+    .open-app-title { font-size: 0.78rem; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .open-app-meta { font-size: 0.71rem; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .day-pill {
+      padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border-strong);
+      background: var(--btn-bg); color: var(--muted); font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .day-pill.selected { background: rgba(37, 99, 235, 0.26); border-color: var(--blue-bright); color: var(--text); }
+
+    .alert-toggles { display: grid; grid-template-columns: 1fr; gap: 7px; margin: 8px 0 10px; }
+    @media (min-width: 640px) { .alert-toggles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .check-label { display: inline-flex; align-items: center; gap: 8px; font-size: 0.83rem; color: var(--text-soft); cursor: pointer; }
+
+    .hist-list { display: flex; flex-direction: column; gap: 6px; max-height: 250px; overflow-y: auto; margin-top: 8px; }
+    .hist-row { font-size: 0.77rem; padding: 8px 10px; border-radius: 9px; background: var(--subpanel); border: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
+    .hist-row .ok-tag { color: var(--green); font-weight: 700; flex-shrink: 0; }
+    .hist-row .err-tag { color: var(--red); font-weight: 700; flex-shrink: 0; }
+
+    .mon-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+    .mon-item { font-size: 0.8rem; padding: 7px 10px; border-radius: 9px; background: var(--subpanel); border: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    /* --- MODAL --- */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.82); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 80; }
+    .modal { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border-strong); border-radius: 18px; padding: 20px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6); }
+    .modal.danger { border-color: rgba(239, 68, 68, 0.6); }
+    .modal.warn { border-color: rgba(59, 130, 246, 0.55); }
+    .modal h2 { font-size: 1.12rem; font-weight: 800; margin-bottom: 10px; }
+    .modal.danger h2 { color: var(--red); }
+    .modal.warn h2 { color: var(--blue-bright); }
+    .modal p { color: var(--text-soft); font-size: 0.89rem; line-height: 1.5; margin-bottom: 12px; }
+    .modal-list { background: var(--subpanel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.83rem; color: var(--muted); line-height: 1.45; }
+    .modal-list strong { color: var(--text); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+    .btn-cancel { padding: 10px 15px; border-radius: 11px; border: 1px solid var(--border-strong); background: var(--btn-bg); color: var(--text); font-weight: 600; cursor: pointer; }
+    .btn-confirm-danger { padding: 10px 16px; border-radius: 11px; border: none; background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; font-weight: 700; cursor: pointer; }
+    .btn-confirm-blue { padding: 10px 16px; border-radius: 11px; border: none; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; font-weight: 700; cursor: pointer; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- MENU LATERAL (DESKTOP >= 860px) -->
+    <aside id="sidebar" class="sidebar hidden" aria-label="Menu principal">
+      <div class="sidebar-brand">
+        <img src="/icons/icon.svg" alt="El Chulapito" width="42" height="42">
+        <div>
+          <div class="sidebar-brand-name">Painel El Chulapito</div>
+          <div class="sidebar-brand-sub">El Chulapito Bridge</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-page="inicio" type="button">
+          <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+          <span>Inicio</span>
+        </button>
+        <button class="nav-btn" data-page="controle" type="button">
+          <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M9 15h6M9 18h6"/></svg>
+          <span>Controle</span>
+        </button>
+        <button class="nav-btn" data-page="jogos" type="button">
+          <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+          <span>Jogos</span>
+        </button>
+        <button class="nav-btn" data-page="pc" type="button">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span>PC ao vivo</span>
+        </button>
+        <button class="nav-btn" data-page="mouse" type="button">
+          <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="11"/></svg>
+          <span>Mouse e teclado</span>
+        </button>
+        <button class="nav-btn" data-page="apps" type="button">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Apps</span>
+        </button>
+        <button class="nav-btn" data-page="enviar" type="button">
+          <svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span>Enviar</span>
+        </button>
+        <button class="nav-btn" data-page="sistema" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.82-.33 1.7 1.7 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.51 1.7 1.7 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .33-1.82 1.7 1.7 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.51-1 1.7 1.7 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.82.33H9a1.7 1.7 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.33 1.82V9a1.7 1.7 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+          <span>Sistema</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- COLUNA PRINCIPAL -->
+    <div class="content-col">
+      <header class="topbar">
+        <div class="brand">
+          <img class="brand-icon" src="/icons/icon.svg" alt="Chapeu de palha El Chulapito" width="42" height="42">
+          <div>
+            <h1 class="brand-title">Painel El Chulapito</h1>
+            <div id="uptime-sub" class="brand-sub">El Chulapito &bull; Controle remoto privado</div>
+          </div>
+        </div>
+
+        <div class="top-right">
+          <div id="health-pill" class="health-pill" title="Status do notebook via GET /health">
+            <span class="health-dot"></span>
+            <span class="health-meta">
+              <span id="health-label" class="health-label">Verificando...</span>
+              <span id="health-time" class="health-time">Ultima resposta: --:--:--</span>
+            </span>
+          </div>
+          <button id="theme-quick-btn" class="chip-btn straw" type="button" title="Alternar tema escuro/claro">Escuro</button>
+          <button id="install-btn" class="chip-btn install hidden" type="button">Instalar app</button>
+          <button id="token-manage-btn" class="chip-btn" type="button">Token</button>
+        </div>
+      </header>
+
+      <!-- TELA DE AUTENTICACAO -->
+      <section id="auth-screen" class="auth-screen hidden" aria-label="Autenticacao do painel">
+        <div class="auth-header">
+          <img src="/icons/icon.svg" alt="El Chulapito" width="50" height="50">
+          <div>
+            <h2>Acesso protegido</h2>
+            <div class="brand-sub">O token fica salvo apenas neste navegador</div>
+          </div>
+        </div>
+        <p class="auth-desc">
+          Cole o token do arquivo <strong>token.txt</strong> do notebook. Ele nunca fica embutido na pagina e e enviado apenas no cabecalho de cada requisicao.
+        </p>
+        <div id="auth-error" class="auth-error hidden"></div>
+        <form id="auth-form">
+          <div class="field-row">
+            <input id="token-input" class="input" type="password" placeholder="Cole o token aqui" autocomplete="off" spellcheck="false" style="flex:1">
+            <button id="toggle-vis-btn" class="chip-btn" type="button">Ver</button>
+          </div>
+          <div class="field-row">
+            <button id="save-token-btn" class="btn-primary" type="submit" style="flex:1">Salvar neste navegador</button>
+            <button id="forget-token-btn" class="btn-ghost-danger" type="button">Esquecer token salvo</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- CONTEUDO AUTENTICADO (8 PAGINAS) -->
+      <main id="main-deck" class="hidden">
+        <!-- BARRA DO MODO SO CONTROLE (VISIVEL SOMENTE QUANDO ATIVO) -->
+        <div id="remote-only-bar" class="remote-only-bar">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <img src="/icons/icon.svg" alt="El Chulapito" width="28" height="28" style="border-radius:7px">
+            <strong style="font-size:0.9rem">Modo so controle</strong>
+          </div>
+          <button id="exit-remote-only-btn" class="chip-btn danger" type="button">Sair do modo so controle</button>
+        </div>
+
+        <!-- 1. BUSCA DE COMANDO GLOBAL -->
+        <div class="search-wrap" role="search" aria-label="Busca de comandos e funcoes">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="cmd-search-input" class="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar comando ou pagina (cinema, volume, crunchy, mouse, desligar)...">
+            <button id="cmd-search-clear" class="search-clear hidden" type="button" aria-label="Limpar busca">&times;</button>
+          </div>
+          <div id="cmd-search-results" class="search-results hidden"></div>
+        </div>
+
+        <!-- AVISO DE ROTINA IMINENTE -->
+        <div id="imminent-routine-banner" class="imminent-banner hidden">
+          <span id="imminent-routine-text">Rotina prestes a executar...</span>
+          <button id="imminent-routine-pause" class="chip-btn danger" type="button">Pausar rotina</button>
+        </div>
+
+        <div id="result-bar" class="result-bar" role="status" aria-live="polite">
+          <div class="result-content">
+            <div id="result-title" class="result-title">Pronto para comandos</div>
+            <div id="result-msg" class="result-msg">Escolha uma pagina, use a busca ou toque em qualquer comando.</div>
+          </div>
+          <button id="cancel-shutdown-quick" class="chip-btn danger hidden" type="button">Cancelar desligar</button>
+        </div>
+
+        <!-- ==================== PAGINA 1: INICIO ==================== -->
+        <div id="page-inicio" class="page-view active" data-page-view="inicio">
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent straw"></span>Resumo do Notebook</h2>
+              <div class="chip-row">
+                <button class="chip-btn" data-cmd="status" type="button">Testar status</button>
+                <button class="chip-btn" id="btn-undo-mode" data-cmd="desfazer_ultimo_modo" type="button">Desfazer ultimo modo</button>
+              </div>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-k">Cena ativa</div>
+                <div id="home-scene" class="metric-v">--</div>
+                <div id="home-prev-scene" class="metric-sub">Anterior: --</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Streaming aberto</div>
+                <div id="home-stream" class="metric-v">Nenhum</div>
+                <div id="home-focus" class="metric-sub">Foco: --</div>
+              </div>
+            </div>
+
+            <div class="media-banner">
+              <span id="home-media">Midia: nenhuma sessao ativa</span>
+              <span id="home-awake-badge" class="badge-pill ok hidden">Mantendo acordado</span>
+            </div>
+
+            <div class="volume-panel" style="margin-top:10px" aria-label="Controle de volume">
+              <button class="chip-btn vol-mute-btn" data-cmd="volume_mudo" type="button">Mudo</button>
+              <button class="chip-btn" data-cmd="volume_menos" data-repeat="true" type="button" aria-label="Volume menos">&minus;</button>
+              <input class="vol-slider" id="vol-slider-home" type="range" min="0" max="100" step="1" value="50" aria-label="Volume de 0 a 100">
+              <button class="chip-btn" data-cmd="volume_mais" data-repeat="true" type="button" aria-label="Volume mais">+</button>
+              <span class="volume-pct vol-pct-label">--%</span>
+            </div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent split"></span>Modos &amp; Cenas</h2>
+              <div class="chip-row">
+                <button class="chip-btn" data-cmd="brilho_minimo" type="button">Brilho min.</button>
+                <button class="chip-btn" data-cmd="brilho_restaurar" type="button">Restaurar brilho</button>
+                <button class="chip-btn straw" id="home-go-rotinas" type="button">Rotinas</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <button class="cmd-btn mode-cinema" id="btn-modo-cinema" data-scene-btn="modo_cinema" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 4v16M17 4v16M2 12h20"/></svg></span>
+                <span class="label">Modo cinema</span>
+                <span class="sub">2o monitor + brilho interno 5%</span>
+              </button>
+
+              <button class="cmd-btn mode-game" id="btn-modo-jogo" data-scene-btn="modo_jogo" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg></span>
+                <span class="label">Modo jogo</span>
+                <span class="sub">Fecha trabalho + abre jogos</span>
+              </button>
+
+              <button class="cmd-btn mode-study" data-cmd="modo_estudo" data-scene-btn="modo_estudo" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+                <span class="label">Modo estudo</span>
+                <span class="sub">Portal de estudos + Spotify baixo</span>
+              </button>
+
+              <button class="cmd-btn" id="btn-modo-jogo-celular" data-cmd="modo_jogo_celular" data-scene-btn="modo_jogo_celular" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span>
+                <span class="label">Jogo no celular</span>
+                <span id="sunshine-badge" class="badge-pill">Verificando...</span>
+              </button>
+            </div>
+
+            <div class="subpanel">
+              <div class="sub-title"><span>Opcoes do Modo cinema</span></div>
+              <div class="chip-row">
+                <select id="cinema-streaming-sel" class="select" style="flex:1;min-width:140px">
+                  <option value="">Ultimo streaming usado</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="prime_video">Prime Video</option>
+                  <option value="crunchyroll">Crunchyroll</option>
+                </select>
+                <button class="chip-btn" data-cmd="sair_modo_cinema" type="button">Sair do cinema</button>
+              </div>
+            </div>
+
+            <div class="subpanel" id="sleep-panel">
+              <div class="sub-title">
+                <span>Modo dormir (timer de sono)</span>
+                <span id="sleep-countdown" class="badge-pill hidden">00:00</span>
+              </div>
+              <div class="chip-row" style="margin-bottom:8px">
+                <button class="chip-btn sleep-min-btn" data-min="15" type="button">15 min</button>
+                <button class="chip-btn sleep-min-btn active" data-min="30" type="button">30 min</button>
+                <button class="chip-btn sleep-min-btn" data-min="45" type="button">45 min</button>
+                <button class="chip-btn sleep-min-btn" data-min="60" type="button">60 min</button>
+                <select id="sleep-action-sel" class="select" style="flex:1;min-width:130px">
+                  <option value="suspender">Ao fim: Suspender</option>
+                  <option value="desligar">Ao fim: Desligar</option>
+                </select>
+              </div>
+              <div class="chip-row">
+                <button id="btn-start-sleep" class="btn-primary" type="button">Iniciar timer</button>
+                <button id="btn-cancel-sleep" class="chip-btn danger" data-cmd="cancelar_modo_dormir" type="button">Cancelar timer</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- AVISOS RECENTES NO INICIO -->
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent red"></span>Avisos recentes</h2>
+              <div class="chip-row">
+                <button id="home-refresh-alerts" class="chip-btn" type="button">Atualizar</button>
+                <button id="home-config-alerts" class="chip-btn" type="button">Configurar</button>
+              </div>
+            </div>
+            <div id="home-alerts-list" class="alerts-list">
+              <div class="brand-sub">Carregando avisos...</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== PAGINA 2: CONTROLE ==================== -->
+        <div id="page-controle" class="page-view" data-page-view="controle">
+          <section class="section-card" id="remote-main-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent straw"></span>Controle remoto de streaming</h2>
+              <button id="enter-remote-only-btn" class="chip-btn straw" type="button">Modo so controle</button>
+            </div>
+
+            <div class="remote-layout">
+              <div class="dpad" aria-label="Direcional e OK">
+                <button class="cmd-btn dpad-up" data-cmd="tecla_seta_cima" data-repeat="true" data-haptic="14" type="button" aria-label="Seta cima">
+                  <span class="btn-state-tag"></span>
+                  <span class="ico"><svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg></span>
+                </button>
+                <button class="cmd-btn dpad-left" data-cmd="tecla_seta_esquerda" data-repeat="true" data-haptic="14" type="button" aria-label="Seta esquerda">
+                  <span class="btn-state-tag"></span>
+                  <span class="ico"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></span>
+                </button>
+                <button class="cmd-btn dpad-ok" data-cmd="tecla_ok" data-haptic="18" type="button">
+                  <span class="btn-state-tag"></span><span class="label">OK</span>
+                </button>
+                <button class="cmd-btn dpad-right" data-cmd="tecla_seta_direita" data-repeat="true" data-haptic="14" type="button" aria-label="Seta direita">
+                  <span class="btn-state-tag"></span>
+                  <span class="ico"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+                </button>
+                <button class="cmd-btn dpad-down" data-cmd="tecla_seta_baixo" data-repeat="true" data-haptic="14" type="button" aria-label="Seta baixo">
+                  <span class="btn-state-tag"></span>
+                  <span class="ico"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+                </button>
+              </div>
+
+              <div class="remote-side">
+                <div class="remote-row-3">
+                  <button class="cmd-btn accent-red" data-cmd="tecla_voltar" data-haptic="14" type="button">
+                    <span class="btn-state-tag"></span>
+                    <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></span>
+                    <span class="label">Voltar</span>
+                  </button>
+                  <button class="cmd-btn" data-cmd="tecla_voltar_navegador" data-haptic="14" type="button">
+                    <span class="btn-state-tag"></span>
+                    <span class="ico"><svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
+                    <span class="label">Pag. ant.</span>
+                  </button>
+                  <button class="cmd-btn" data-cmd="tela_cheia_alternar" data-haptic="14" type="button">
+                    <span class="btn-state-tag"></span>
+                    <span class="ico"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+                    <span class="label">Tela cheia</span>
+                  </button>
+                </div>
+
+                <div class="remote-row-3">
+                  <button class="cmd-btn" data-cmd="voltar_10s" data-repeat="true" data-haptic="14" type="button">
+                    <span class="btn-state-tag"></span>
+                    <span class="ico"><svg viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg></span>
+                    <span class="label">-10s</span>
+                  </button>
+                  <button class="cmd-btn accent-red" data-cmd="midia_play_pause" data-haptic="16" type="button">
+                    <span class="btn-state-tag"></span>
+                    <span class="ico"><svg viewBox="0 0 24 24"><polygon points="5 5 13 12 5 19 5 5"/><line x1="16" y1="5" x2="16" y2="19"/><line x1="20" y1="5" x2="20" y2="19"/></svg></span>
+                    <span class="label">Play / Pause</span>
+                  </button>
+                  <button class="cmd-btn" data-cmd="avancar_10s" data-repeat="true" data-haptic="14" type="button">
+                    <span class="btn-state-tag"></span>
+                    <span class="ico"><svg viewBox="0 0 24 24"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg></span>
+                    <span class="label">+10s</span>
+                  </button>
+                </div>
+
+                <div class="skip-bar">
+                  <button id="btn-skip-intro" class="btn-primary" type="button" style="flex:1;min-width:120px">Pular abertura</button>
+                  <input id="skip-seconds" class="input" type="number" min="10" max="180" value="85" aria-label="Segundos para pular abertura">
+                  <span class="brand-sub">seg</span>
+                  <button class="chip-btn" data-cmd="midia_anterior" data-haptic="12" type="button" title="Faixa anterior">&#9198;</button>
+                  <button class="chip-btn" data-cmd="midia_proxima" data-haptic="12" type="button" title="Proxima faixa">&#9197;</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="volume-panel" style="margin-top:12px" aria-label="Volume do streaming">
+              <button class="chip-btn vol-mute-btn" data-cmd="volume_mudo" data-haptic="14" type="button">Mudo</button>
+              <input class="vol-slider" id="vol-slider-remote" type="range" min="0" max="100" step="1" value="50" aria-label="Slider de volume">
+              <span class="volume-pct vol-pct-label">--%</span>
+            </div>
+          </section>
+
+          <!-- CONTROLE DO DISCORD NA PAGINA CONTROLE -->
+          <section class="section-card remote-secondary-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent"></span>Controle do Discord</h2>
+              <span class="badge-pill muted discord-status-badge">Indisponivel</span>
+            </div>
+            <div class="grid-3">
+              <button class="cmd-btn unavailable-btn" data-cmd="discord_mudo" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="label">Mudo</span>
+                <span class="badge-pill muted">Indisponivel</span>
+              </button>
+              <button class="cmd-btn unavailable-btn" data-cmd="discord_ensurdecer" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="label">Ensurdecer</span>
+                <span class="badge-pill muted">Indisponivel</span>
+              </button>
+              <button class="cmd-btn unavailable-btn" data-cmd="discord_sair_call" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="label">Sair da call</span>
+                <span class="badge-pill muted">Indisponivel</span>
+              </button>
+            </div>
+            <div class="brand-sub discord-reason-text" style="margin-top:8px">
+              Indisponivel: Discord no Windows nao oferece controle sem token OAuth2 RPC nem atalhos globais configurados.
+            </div>
+          </section>
+
+          <section class="section-card remote-secondary-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent red"></span>Streamings &amp; Fila da noite</h2>
+              <button class="chip-btn" data-cmd="abrir_prime_video" type="button">Prime web</button>
+            </div>
+
+            <div class="grid-stream">
+              <button class="cmd-btn accent-red" data-cmd="abrir_youtube" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg></span>
+                <span class="label">YouTube</span>
+                <span class="sub">Chrome 2o mon.</span>
+              </button>
+              <button class="cmd-btn" data-cmd="abrir_prime_video_app" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg></span>
+                <span class="label">Prime Video</span>
+                <span class="sub">App Store</span>
+              </button>
+              <button class="cmd-btn accent-red" data-cmd="abrir_crunchyroll" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="13.5" cy="12" r="4.5"/><circle cx="15" cy="10.8" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+                <span class="label">Crunchyroll</span>
+                <span class="sub">App Store</span>
+              </button>
+            </div>
+
+            <div class="subpanel">
+              <div class="sub-title"><span>Continuar assistindo (neste aparelho)</span></div>
+              <div id="continue-list" class="queue-list"></div>
+            </div>
+
+            <div class="subpanel">
+              <div class="sub-title"><span>Fila da noite</span></div>
+              <form id="queue-form" class="field-row">
+                <input id="queue-title" class="input" type="text" placeholder="Titulo (ex: One Piece ep 1015)" style="flex:1 1 140px">
+                <select id="queue-service" class="select" style="flex:0 1 130px">
+                  <option value="YouTube">YouTube</option>
+                  <option value="Prime Video">Prime Video</option>
+                  <option value="Crunchyroll">Crunchyroll</option>
+                </select>
+                <input id="queue-url" class="input" type="url" placeholder="https://www.youtube.com/... ou primevideo.com / crunchyroll.com" style="flex:2 1 180px">
+                <button class="btn-primary" type="submit">Adicionar</button>
+              </form>
+              <div id="queue-list" class="queue-list"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== PAGINA 3: JOGOS (STEAM + SUNSHINE + DISCORD) ==================== -->
+        <div id="page-jogos" class="page-view" data-page-view="jogos">
+          <section class="section-card">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title"><span class="section-accent straw"></span>Jogos instalados da Steam</h2>
+                <div id="games-summary" class="brand-sub">Carregando biblioteca local da Steam...</div>
+              </div>
+              <button id="refresh-games-btn" class="chip-btn" type="button">Atualizar</button>
+            </div>
+
+            <div class="chip-row" style="margin-bottom:12px">
+              <button class="chip-btn" data-cmd="abrir_steam" type="button">Abrir Steam</button>
+              <button id="games-sunshine-btn" class="chip-btn straw hidden" data-cmd="modo_jogo_celular" type="button">Modo jogo no celular (Moonlight)</button>
+              <button id="games-modo-jogo-btn" class="chip-btn danger" type="button">Modo jogo completo</button>
+            </div>
+
+            <div id="games-notice" class="brand-sub hidden" style="margin-bottom:10px"></div>
+            <div id="games-grid" class="grid-games"></div>
+          </section>
+
+          <!-- CONTROLE DO DISCORD NA PAGINA JOGOS -->
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent"></span>Controle do Discord</h2>
+              <span class="badge-pill muted discord-status-badge">Indisponivel</span>
+            </div>
+            <div class="grid-3">
+              <button class="cmd-btn unavailable-btn" data-cmd="discord_mudo" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="label">Mudo</span>
+                <span class="badge-pill muted">Indisponivel</span>
+              </button>
+              <button class="cmd-btn unavailable-btn" data-cmd="discord_ensurdecer" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="label">Ensurdecer</span>
+                <span class="badge-pill muted">Indisponivel</span>
+              </button>
+              <button class="cmd-btn unavailable-btn" data-cmd="discord_sair_call" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="label">Sair da call</span>
+                <span class="badge-pill muted">Indisponivel</span>
+              </button>
+            </div>
+            <div class="brand-sub discord-reason-text" style="margin-top:8px">
+              Indisponivel: Discord no Windows nao oferece controle sem token OAuth2 RPC nem atalhos globais configurados.
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== PAGINA 4: PC AO VIVO ==================== -->
+        <div id="page-pc" class="page-view" data-page-view="pc">
+          <section class="section-card">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title"><span class="section-accent split"></span>Estado do PC ao vivo</h2>
+                <div id="pc-updated-sub" class="brand-sub">Atualizacao leve (5s) apenas com esta pagina aberta</div>
+              </div>
+              <button id="refresh-pc-btn" class="chip-btn" type="button">Atualizar</button>
+            </div>
+
+            <div class="metrics-grid cols-3">
+              <div class="metric-box">
+                <div class="metric-k">Cena ativa</div>
+                <div id="pc-scene" class="metric-v">--</div>
+                <div id="pc-awake" class="metric-sub">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">App em foco</div>
+                <div id="pc-focus" class="metric-v">--</div>
+                <div id="pc-focus-mon" class="metric-sub">Monitor: --</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Streaming aberto</div>
+                <div id="pc-stream" class="metric-v">Nenhum</div>
+                <div id="pc-stream-sub" class="metric-sub">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Volume</div>
+                <div id="pc-vol" class="metric-v">--</div>
+                <div id="pc-vol-mute" class="metric-sub">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">CPU</div>
+                <div id="pc-cpu" class="metric-v">--</div>
+                <div id="pc-cpu-temp" class="metric-sub">Temp: --</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">RAM</div>
+                <div id="pc-ram" class="metric-v">--</div>
+                <div id="pc-ram-sub" class="metric-sub">--</div>
+              </div>
+              <div class="metric-box span-2">
+                <div class="metric-k">GPU (Uso &bull; VRAM &bull; Temperatura)</div>
+                <div id="pc-gpu" class="metric-v">--</div>
+                <div id="pc-gpu-sub" class="metric-sub">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Bateria / Tomada</div>
+                <div id="pc-bat" class="metric-v">--</div>
+                <div id="pc-bat-sub" class="metric-sub">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Brilho interno</div>
+                <div id="pc-bright" class="metric-v">--</div>
+                <div id="pc-bright-sub" class="metric-sub">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Presenca</div>
+                <div id="pc-pres" class="metric-v">Desativado</div>
+                <div id="pc-pres-sub" class="metric-sub">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Sunshine</div>
+                <div id="pc-sunshine" class="metric-v">--</div>
+                <div id="pc-sunshine-sub" class="metric-sub">Moonlight privado</div>
+              </div>
+              <div class="metric-box span-2">
+                <div class="metric-k">Midia tocando (Windows / Spotify)</div>
+                <div id="pc-media" class="metric-v">Nenhuma sessao ativa</div>
+                <div id="pc-media-sub" class="metric-sub">--</div>
+              </div>
+              <div class="metric-box span-2">
+                <div class="metric-k">Ponte online desde</div>
+                <div id="pc-online" class="metric-v">--</div>
+                <div id="pc-uptime" class="metric-sub">--</div>
+              </div>
+            </div>
+
+            <div class="subpanel">
+              <div class="sub-title">
+                <span>Monitores detectados</span>
+                <span id="pc-mon-count" class="badge-pill blue">0</span>
+              </div>
+              <div id="pc-monitors-list" class="mon-list"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== PAGINA 5: MOUSE E TECLADO ==================== -->
+        <div id="page-mouse" class="page-view" data-page-view="mouse">
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent straw"></span>Touchpad &amp; Mouse</h2>
+              <span class="brand-sub">Arraste p/ mover &bull; Toque p/ clicar</span>
+            </div>
+
+            <div class="touchpad-wrap">
+              <div class="touchpad-col">
+                <div id="touchpad" class="touchpad-surface" role="region" aria-label="Touchpad grande para mover o mouse">
+                  <div style="font-weight:800;font-size:0.96rem">Touchpad</div>
+                  <div class="brand-sub">Arraste o dedo para mover o cursor &bull; Toque curto clica</div>
+                  <span id="touchpad-delta" class="touchpad-delta">Pronto</span>
+                </div>
+                <div class="grid-2">
+                  <button class="cmd-btn" style="min-height:60px" data-cmd="mouse_clique" data-haptic="12" type="button">
+                    <span class="btn-state-tag"></span><span class="label">Clique esquerdo</span>
+                  </button>
+                  <button class="cmd-btn" style="min-height:60px" data-cmd="mouse_clique_direito" data-haptic="12" type="button">
+                    <span class="btn-state-tag"></span><span class="label">Clique direito</span>
+                  </button>
+                </div>
+              </div>
+              <div class="scroll-col">
+                <button class="cmd-btn" data-cmd="rolagem_cima" data-repeat="true" data-haptic="10" type="button" aria-label="Rolar para cima">
+                  <span class="btn-state-tag"></span>
+                  <span class="ico"><svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg></span>
+                  <span class="label">Subir</span>
+                </button>
+                <button class="cmd-btn" data-cmd="rolagem_baixo" data-repeat="true" data-haptic="10" type="button" aria-label="Rolar para baixo">
+                  <span class="btn-state-tag"></span>
+                  <span class="ico"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+                  <span class="label">Descer</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent"></span>Teclado virtual</h2>
+              <span id="mouse-kbd-count" class="brand-sub">0 / 2000</span>
+            </div>
+
+            <form id="mouse-kbd-form">
+              <textarea id="mouse-kbd-text" class="textarea" maxlength="2000" placeholder="Digite aqui para digitar ou colar no app em foco do PC (max. 2000 caracteres)..."></textarea>
+              <div class="field-row" style="margin-top:9px;justify-content:space-between">
+                <label class="check-label"><input id="mouse-kbd-enter" type="checkbox"> Enviar Enter ao final</label>
+              </div>
+              <div class="grid-2" style="margin-top:6px">
+                <button class="btn-primary" type="submit" style="min-height:50px">Digitar no PC</button>
+                <button id="mouse-paste-btn" class="btn-secondary" type="button" style="min-height:50px">Colar texto (Ctrl+V)</button>
+              </div>
+            </form>
+
+            <div class="subpanel">
+              <div class="sub-title"><span>Teclas rapidas</span></div>
+              <div class="grid-keys">
+                <button class="cmd-btn key-btn" data-cmd="tecla_esc" data-haptic="10" type="button"><span class="btn-state-tag"></span><span class="keycap">Esc</span></button>
+                <button class="cmd-btn key-btn" data-cmd="tecla_enter" data-haptic="10" type="button"><span class="btn-state-tag"></span><span class="keycap">Enter</span></button>
+                <button class="cmd-btn key-btn" data-cmd="tecla_espaco" data-haptic="10" type="button"><span class="btn-state-tag"></span><span class="keycap">Espaco</span></button>
+                <button class="cmd-btn key-btn" data-cmd="tecla_tab" data-haptic="10" type="button"><span class="btn-state-tag"></span><span class="keycap">Tab</span></button>
+                <button class="cmd-btn key-btn" data-cmd="tecla_f5" data-haptic="10" type="button"><span class="btn-state-tag"></span><span class="keycap">F5</span></button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== PAGINA 6: APPS ==================== -->
+        <div id="page-apps" class="page-view" data-page-view="apps">
+          <section class="section-card">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title"><span class="section-accent split"></span>Apps abertos no PC</h2>
+                <div id="open-apps-summary" class="brand-sub">Carregando lista via GET /apps...</div>
+              </div>
+              <button id="refresh-apps-btn" class="chip-btn" type="button">Atualizar</button>
+            </div>
+            <div id="open-apps-list" class="open-apps-list"></div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent"></span>Abrir apps</h2>
+              <span class="brand-sub">Atalhos fixos</span>
+            </div>
+            <div class="grid-apps">
+              <button class="cmd-btn" data-cmd="abrir_discord" type="button"><span class="btn-state-tag"></span><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="label">Discord</span></button>
+              <button class="cmd-btn" data-cmd="abrir_steam" type="button"><span class="btn-state-tag"></span><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="15" cy="9" r="2"/><circle cx="9" cy="15" r="2"/><path d="M10.5 13.5 13.5 10.5"/></svg></span><span class="label">Steam</span></button>
+              <button class="cmd-btn" data-cmd="abrir_spotify" type="button"><span class="btn-state-tag"></span><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 10c2.7-.8 5.8-.5 8 .8M8.5 13c2.2-.6 4.7-.4 6.5.7"/></svg></span><span class="label">Spotify</span></button>
+              <button class="cmd-btn accent-red" data-cmd="abrir_nitrosense" type="button"><span class="btn-state-tag"></span><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg></span><span class="label">NitroSense</span></button>
+              <button class="cmd-btn" data-cmd="abrir_chrome" type="button"><span class="btn-state-tag"></span><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg></span><span class="label">Chrome</span></button>
+              <button class="cmd-btn" data-cmd="abrir_vscode" type="button"><span class="btn-state-tag"></span><span class="ico"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span class="label">VS Code</span></button>
+              <button class="cmd-btn accent-red" data-cmd="abrir_antigravity" type="button"><span class="btn-state-tag"></span><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 4 20l8-4 8 4L12 3z"/></svg></span><span class="label">Antigravity</span></button>
+              <button class="cmd-btn mode-study" id="btn-open-canvas" type="button"><span class="btn-state-tag"></span><span class="ico"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span class="label">Portal Estudos</span><span class="sub" id="canvas-btn-sub">config.json</span></button>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== PAGINA 7: ENVIAR ==================== -->
+        <div id="page-enviar" class="page-view" data-page-view="enviar">
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent"></span>Enviar link</h2>
+              <span class="brand-sub">Somente https://</span>
+            </div>
+            <form id="send-link-form">
+              <div class="field-row">
+                <input id="send-link-url" class="input" type="url" placeholder="https://..." style="flex:2 1 180px">
+                <select id="send-link-mon" class="select" style="flex:1 1 135px">
+                  <option value="principal">Monitor principal</option>
+                  <option value="secundario">2o monitor</option>
+                </select>
+                <button class="btn-primary" type="submit">Abrir link</button>
+              </div>
+              <div class="brand-sub">Links de YouTube, Prime Video e Crunchyroll seguem a regra de streaming (2o monitor, tela cheia, fechando outros).</div>
+            </form>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent"></span>Enviar texto</h2>
+              <span id="send-text-count" class="brand-sub">0 / 2000</span>
+            </div>
+            <form id="send-text-form">
+              <textarea id="send-text-val" class="textarea" maxlength="2000" placeholder="Digite ou cole o texto para a area de transferencia do notebook (max. 2000 caracteres)..."></textarea>
+              <div class="field-row" style="margin-top:8px;justify-content:space-between">
+                <label class="check-label"><input id="send-text-paste" type="checkbox"> Colar no app em foco (Ctrl+V)</label>
+                <button class="btn-primary" type="submit">Enviar texto</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent red"></span>Enviar arquivo</h2>
+              <span class="brand-sub">Downloads\Chulapito &bull; max 15 MB</span>
+            </div>
+            <form id="send-file-form">
+              <div class="field-row">
+                <input id="send-file-input" class="input" type="file" style="flex:1 1 180px">
+                <button id="send-file-btn" class="btn-primary" type="submit">Enviar arquivo</button>
+              </div>
+              <div class="brand-sub">Nao abre automaticamente. Executaveis e scripts (.exe, .msi, .bat, .cmd, .ps1, .js, .vbs, etc.) sao bloqueados.</div>
+            </form>
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent"></span>Teclado do celular</h2>
+              <span id="kbd-text-count" class="brand-sub">0 / 2000</span>
+            </div>
+            <form id="send-kbd-form">
+              <textarea id="kbd-text-val" class="textarea" maxlength="2000" placeholder="Digite aqui para enviar direto ao app em foco no notebook (max. 2000 caracteres)..."></textarea>
+              <div class="field-row" style="margin-top:8px;justify-content:space-between">
+                <label class="check-label"><input id="kbd-enter-chk" type="checkbox"> Enviar Enter ao final</label>
+                <button class="btn-primary" type="submit">Digitar no PC</button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- ==================== PAGINA 8: SISTEMA (+ ROTINAS + AVISOS + TEMA/VIBRACAO) ==================== -->
+        <div id="page-sistema" class="page-view" data-page-view="sistema">
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent red"></span>Energia &amp; Sessao</h2>
+            </div>
+
+            <div class="grid-2">
+              <button class="cmd-btn" data-cmd="bloquear" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                <span class="label">Bloquear</span>
+                <span class="sub">Restaura brilho antes</span>
+              </button>
+
+              <button class="cmd-btn" data-cmd="ligar_notebook" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+                <span class="label">Ligar notebook</span>
+                <span id="power-hw-badge" class="badge-pill">Aguardando hardware</span>
+              </button>
+
+              <button class="cmd-btn warn-btn" id="btn-reiniciar" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span>
+                <span class="label">Reiniciar</span>
+                <span class="sub">Pede confirmacao antes</span>
+              </button>
+
+              <button class="cmd-btn danger-btn" id="btn-desligar" type="button">
+                <span class="btn-state-tag"></span>
+                <span class="ico"><svg viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></span>
+                <span class="label">Desligar</span>
+                <span class="sub">Pede confirmacao antes</span>
+              </button>
+            </div>
+
+            <div class="chip-row" style="margin-top:10px">
+              <button class="chip-btn danger" data-cmd="cancelar_desligar" type="button" style="flex:1">Cancelar desligar / reiniciar</button>
+            </div>
+          </section>
+
+          <!-- ROTINAS POR HORARIO -->
+          <section class="section-card" id="sec-rotinas">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title"><span class="section-accent straw"></span>Rotinas por horario</h2>
+                <div class="brand-sub">Desligadas por padrao &bull; Nunca desliga o notebook direto</div>
+              </div>
+              <button id="refresh-routines-btn" class="chip-btn" type="button">Atualizar</button>
+            </div>
+
+            <form id="routine-form" class="subpanel" style="margin-top:0">
+              <div class="sub-title"><span>Criar nova rotina (nasce pausada)</span></div>
+              <div class="field-row">
+                <input id="rot-nome" class="input" type="text" maxlength="60" placeholder="Nome (ex: Estudo da manha)" style="flex:2 1 150px">
+                <input id="rot-horario" class="input" type="time" value="22:00" style="flex:0 1 120px" required>
+              </div>
+              <div class="field-row">
+                <select id="rot-cena" class="select" style="flex:1 1 160px">
+                  <option value="modo_estudo">Modo estudo</option>
+                  <option value="modo_cinema">Modo cinema</option>
+                  <option value="modo_jogo">Modo jogo</option>
+                  <option value="modo_dormir">Modo dormir (somente suspender)</option>
+                </select>
+                <input id="rot-min-dormir" class="input hidden" type="number" min="1" max="180" value="30" style="flex:0 1 95px" title="Minutos do modo dormir">
+              </div>
+              <div class="chip-row" id="rot-days-group" style="margin-bottom:10px">
+                <button class="day-pill selected" data-day="0" type="button">Seg</button>
+                <button class="day-pill selected" data-day="1" type="button">Ter</button>
+                <button class="day-pill selected" data-day="2" type="button">Qua</button>
+                <button class="day-pill selected" data-day="3" type="button">Qui</button>
+                <button class="day-pill selected" data-day="4" type="button">Sex</button>
+                <button class="day-pill" data-day="5" type="button">Sab</button>
+                <button class="day-pill" data-day="6" type="button">Dom</button>
+              </div>
+              <button class="btn-primary" type="submit">Criar rotina (pausada)</button>
+            </form>
+
+            <div id="routines-list" class="routines-list">
+              <div class="brand-sub">Carregando rotinas...</div>
+            </div>
+          </section>
+
+          <!-- AVISOS INTELIGENTES (CONFIGURACAO + HISTORICO) -->
+          <section class="section-card" id="sec-avisos">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent red"></span>Avisos inteligentes</h2>
+              <button id="sys-refresh-alerts" class="chip-btn" type="button">Atualizar</button>
+            </div>
+            <div id="alert-toggles-box" class="alert-toggles"></div>
+            <div class="chip-row" style="margin-bottom:10px">
+              <button id="save-alerts-cfg-btn" class="btn-primary" type="button">Salvar tipos de aviso</button>
+            </div>
+            <div id="sys-alerts-list" class="alerts-list">
+              <div class="brand-sub">Nenhum aviso recente.</div>
+            </div>
+          </section>
+
+          <!-- PREFERENCIAS DO PAINEL (TEMA E VIBRACAO) -->
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent straw"></span>Tema &amp; Vibracao</h2>
+              <span class="brand-sub">Salvo neste aparelho</span>
+            </div>
+            <div class="chip-row" style="margin-bottom:10px">
+              <button id="theme-dark-btn" class="chip-btn active" type="button">Tema escuro</button>
+              <button id="theme-light-btn" class="chip-btn" type="button">Tema claro</button>
+            </div>
+            <label class="check-label">
+              <input id="haptics-toggle" type="checkbox" checked>
+              Vibracao curta ao tocar nos botoes do controle remoto e touchpad
+            </label>
+          </section>
+
+          <!-- PRESENCA -->
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent"></span>Presenca</h2>
+              <span id="presence-status-pill" class="badge-pill">Desativado</span>
+            </div>
+            <div class="chip-row">
+              <label class="check-label"><input id="presence-toggle" type="checkbox"> Bloquear quando eu sair (nunca desbloqueia)</label>
+            </div>
+            <div class="chip-row" style="margin-top:9px">
+              <span class="brand-sub">Tolerancia:</span>
+              <input id="presence-tol" class="input" type="number" min="1" max="60" value="5" style="width:74px;flex:0 0 74px;padding:7px 8px;text-align:center">
+              <span class="brand-sub">min</span>
+              <button id="presence-save-btn" class="btn-primary" type="button" style="padding:8px 14px">Aplicar</button>
+            </div>
+            <div id="presence-detail" class="brand-sub" style="margin-top:8px">Desligado por padrao.</div>
+          </section>
+
+          <!-- SAUDE, BACKUP E HISTORICO -->
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent split"></span>Saude, Backup &amp; Historico</h2>
+              <div class="chip-row">
+                <button class="chip-btn" data-cmd="backup_criar" type="button">Backup agora</button>
+                <button id="load-history-btn" class="chip-btn" type="button">Ver historico</button>
+              </div>
+            </div>
+            <div id="health-since-text" class="brand-sub">No ar desde: --</div>
+            <div id="history-list" class="hist-list hidden"></div>
+          </section>
+
+          <!-- TOKEN -->
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title"><span class="section-accent"></span>Token deste navegador</h2>
+              <span id="sys-token-badge" class="badge-pill ok">Salvo</span>
+            </div>
+            <p class="brand-sub" style="margin-bottom:10px">
+              O token nunca fica embutido no HTML, nos arquivos de rotina nem no Service Worker; fica guardado somente no localStorage deste aparelho.
+            </p>
+            <div class="chip-row">
+              <button id="sys-change-token-btn" class="chip-btn" type="button">Trocar token</button>
+              <button id="sys-forget-token-btn" class="chip-btn danger" type="button">Esquecer token salvo</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR FIXA (CELULAR < 860px — 8 PAGINAS) -->
+  <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Navegacao inferior">
+    <button class="nav-btn active" data-page="inicio" type="button">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button class="nav-btn" data-page="controle" type="button">
+      <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M9 15h6M9 18h6"/></svg>
+      <span>Controle</span>
+    </button>
+    <button class="nav-btn" data-page="jogos" type="button">
+      <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+      <span>Jogos</span>
+    </button>
+    <button class="nav-btn" data-page="pc" type="button">
+      <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <span>PC</span>
+    </button>
+    <button class="nav-btn" data-page="mouse" type="button">
+      <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="11"/></svg>
+      <span>Mouse</span>
+    </button>
+    <button class="nav-btn" data-page="apps" type="button">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Apps</span>
+    </button>
+    <button class="nav-btn" data-page="enviar" type="button">
+      <svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <span>Enviar</span>
+    </button>
+    <button class="nav-btn" data-page="sistema" type="button">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.82-.33 1.7 1.7 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.51 1.7 1.7 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .33-1.82 1.7 1.7 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.51-1 1.7 1.7 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.82.33H9a1.7 1.7 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.33 1.82V9a1.7 1.7 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      <span>Sistema</span>
+    </button>
+  </nav>
+
+  <!-- MODAL DE CONFIRMACAO REUTILIZAVEL -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-box" class="modal danger">
+      <h2 id="modal-title">Confirmar acao</h2>
+      <p id="modal-desc"></p>
+      <div id="modal-list" class="modal-list hidden"></div>
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn-cancel" type="button">Cancelar</button>
+        <button id="modal-confirm" class="btn-confirm-danger" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "chulapito_bridge_token";
+      const QUEUE_KEY = "chulapito_night_queue_v1";
+      const CONTINUE_KEY = "chulapito_continue_v1";
+      const THEME_KEY = "chulapito_theme_v1";
+      const HAPTICS_KEY = "chulapito_haptics_v1";
+      const HEALTH_INTERVAL_MS = 15000;
+      const PC_POLL_INTERVAL_MS = 5000;
+      const VALID_PAGES = ["inicio", "controle", "jogos", "pc", "mouse", "apps", "enviar", "sistema"];
+
+      const appShell = document.getElementById("app-shell");
+      const sidebar = document.getElementById("sidebar");
+      const bottomNav = document.getElementById("bottom-nav");
+      const healthPill = document.getElementById("health-pill");
+      const healthLabel = document.getElementById("health-label");
+      const healthTime = document.getElementById("health-time");
+      const uptimeSub = document.getElementById("uptime-sub");
+      const installBtn = document.getElementById("install-btn");
+      const tokenManageBtn = document.getElementById("token-manage-btn");
+      const themeQuickBtn = document.getElementById("theme-quick-btn");
+
+      const authScreen = document.getElementById("auth-screen");
+      const authError = document.getElementById("auth-error");
+      const authForm = document.getElementById("auth-form");
+      const tokenInput = document.getElementById("token-input");
+      const toggleVisBtn = document.getElementById("toggle-vis-btn");
+      const saveTokenBtn = document.getElementById("save-token-btn");
+      const forgetTokenBtn = document.getElementById("forget-token-btn");
+
+      const mainDeck = document.getElementById("main-deck");
+      const resultBar = document.getElementById("result-bar");
+      const resultTitle = document.getElementById("result-title");
+      const resultMsg = document.getElementById("result-msg");
+      const cancelShutdownQuick = document.getElementById("cancel-shutdown-quick");
+
+      const volSliders = Array.from(document.querySelectorAll(".vol-slider"));
+      const volPctLabels = Array.from(document.querySelectorAll(".vol-pct-label"));
+      const volMuteBtns = Array.from(document.querySelectorAll(".vol-mute-btn"));
+
+      const confirmModal = document.getElementById("confirm-modal");
+      const modalBox = document.getElementById("modal-box");
+      const modalTitle = document.getElementById("modal-title");
+      const modalDesc = document.getElementById("modal-desc");
+      const modalList = document.getElementById("modal-list");
+      const modalCancel = document.getElementById("modal-cancel");
+      const modalConfirm = document.getElementById("modal-confirm");
+
+      let currentPage = "inicio";
+      let pendingAction = null;
+      let deferredInstallPrompt = null;
+      let healthTimer = null;
+      let pcPollTimer = null;
+      let stateFetchInFlight = false;
+      let appsFetchInFlight = false;
+      let gamesFetchInFlight = false;
+      let stateDebounceTimer = null;
+      let sleepTickTimer = null;
+      let sleepRemSec = 0;
+      let selectedSleepMin = 30;
+      let isDraggingVol = false;
+      let lastVolSendTs = 0;
+      let cachedSteamGames = [];
+      let coverBlobUrls = {};
+      let imminentRoutineId = null;
+      let configuredCanvasUrl = "";
+
+      function nowBR() { return new Date().toLocaleTimeString("pt-BR"); }
+      function getToken() { try { return (localStorage.getItem(STORAGE_KEY) || "").trim(); } catch (e) { return ""; } }
+      function saveToken(val) { localStorage.setItem(STORAGE_KEY, val); }
+      function clearToken() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} }
+
+      function normalizeStr(s) {
+        return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      }
+      function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function formatDuration(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (h > 0) return h + "h " + m + "min";
+        if (m > 0) return m + " min";
+        return s + " s";
+      }
+      function formatMMSS(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+      }
+
+      /* --- TEMA ESCURO / CLARO & VIBRACAO --- */
+      function applyTheme(theme) {
+        const t = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", t);
+        try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+        themeQuickBtn.textContent = t === "light" ? "Claro" : "Escuro";
+        document.getElementById("theme-dark-btn").classList.toggle("active", t === "dark");
+        document.getElementById("theme-light-btn").classList.toggle("active", t === "light");
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#f6f3ea" : "#090d16");
+      }
+
+      function isHapticsEnabled() {
+        try { return localStorage.getItem(HAPTICS_KEY) !== "off"; } catch (e) { return true; }
+      }
+      function haptic(ms) {
+        if (!isHapticsEnabled()) return;
+        try { if (navigator && typeof navigator.vibrate === "function") navigator.vibrate(ms || 12); } catch (e) {}
+      }
+
+      const hapticsToggle = document.getElementById("haptics-toggle");
+      hapticsToggle.checked = isHapticsEnabled();
+      hapticsToggle.addEventListener("change", function () {
+        try { localStorage.setItem(HAPTICS_KEY, hapticsToggle.checked ? "on" : "off"); } catch (e) {}
+        if (hapticsToggle.checked) haptic(18);
+        setResult("ok", "Vibracao", hapticsToggle.checked ? "Vibracao curta ativada neste aparelho." : "Vibracao desativada neste aparelho.");
+      });
+
+      themeQuickBtn.addEventListener("click", function () {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "light" ? "dark" : "light");
+      });
+      document.getElementById("theme-dark-btn").addEventListener("click", function () { applyTheme("dark"); });
+      document.getElementById("theme-light-btn").addEventListener("click", function () { applyTheme("light"); });
+      try { applyTheme(localStorage.getItem(THEME_KEY) || "dark"); } catch (e) { applyTheme("dark"); }
+
+      /* --- MODO SO CONTROLE --- */
+      function setRemoteOnlyMode(enabled) {
+        if (enabled) {
+          if (currentPage !== "controle") navigateTo("controle", { push: true });
+          document.body.classList.add("remote-only-mode");
+          window.scrollTo(0, 0);
+          haptic(18);
+        } else {
+          document.body.classList.remove("remote-only-mode");
+        }
+      }
+      document.getElementById("enter-remote-only-btn").addEventListener("click", function () { setRemoteOnlyMode(true); });
+      document.getElementById("exit-remote-only-btn").addEventListener("click", function () { setRemoteOnlyMode(false); });
+      window.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && document.body.classList.contains("remote-only-mode")) setRemoteOnlyMode(false);
+      });
+
+      /* --- NAVEGACAO MULTIPAGINA --- */
+      function stopPcPolling() { if (pcPollTimer) { clearInterval(pcPollTimer); pcPollTimer = null; } }
+      function syncPcPolling() {
+        stopPcPolling();
+        if (currentPage === "pc" && !document.hidden && authScreen.classList.contains("hidden") && getToken()) {
+          pcPollTimer = setInterval(function () {
+            if (currentPage === "pc" && !document.hidden) fetchLiveState();
+          }, PC_POLL_INTERVAL_MS);
+        }
+      }
+      function pageFromHash() {
+        const raw = (window.location.hash || "").replace(/^#/, "").trim().toLowerCase();
+        return VALID_PAGES.includes(raw) ? raw : "inicio";
+      }
+
+      function navigateTo(page, opts) {
+        const o = opts || {};
+        const target = VALID_PAGES.includes(page) ? page : "inicio";
+        const changed = target !== currentPage;
+        if (target !== "controle") document.body.classList.remove("remote-only-mode");
+        currentPage = target;
+        stopRepeat();
+
+        document.querySelectorAll(".page-view").forEach(function (el) {
+          el.classList.toggle("active", el.getAttribute("data-page-view") === target);
+        });
+        document.querySelectorAll(".nav-btn[data-page]").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-page") === target);
+        });
+
+        if (o.push && changed) {
+          try { history.pushState({ page: target }, "", "#" + target); } catch (e) { window.location.hash = target; }
+        } else if (o.replace) {
+          try { history.replaceState({ page: target }, "", "#" + target); } catch (e) {}
+        }
+
+        if (o.scrollToId) {
+          setTimeout(function () {
+            const el = document.getElementById(o.scrollToId);
+            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 40);
+        } else {
+          window.scrollTo(0, 0);
+        }
+        syncPcPolling();
+
+        if (!authScreen.classList.contains("hidden") || !getToken()) return;
+        if (target === "pc") fetchLiveState();
+        else if (target === "apps") fetchOpenApps();
+        else if (target === "jogos") fetchSteamGames();
+        else if (target === "sistema") { fetchAlerts(true); fetchRoutines(); }
+      }
+
+      document.querySelectorAll(".nav-btn[data-page]").forEach(function (btn) {
+        btn.addEventListener("click", function () { navigateTo(btn.getAttribute("data-page"), { push: true }); });
+      });
+      window.addEventListener("popstate", function (ev) {
+        const nextPage = (ev.state && ev.state.page) ? ev.state.page : pageFromHash();
+        navigateTo(nextPage, { push: false });
+      });
+
+      document.getElementById("home-go-rotinas").addEventListener("click", function () {
+        navigateTo("sistema", { push: true, scrollToId: "sec-rotinas" });
+      });
+      document.getElementById("home-config-alerts").addEventListener("click", function () {
+        navigateTo("sistema", { push: true, scrollToId: "sec-avisos" });
+      });
+
+      /* --- 1. BUSCA DE COMANDO GLOBAL (SO EXECUTA AO TOCAR) --- */
+      const SEARCH_CATALOG = [
+        { title: "Modo cinema", sub: "Inicio • 2o monitor + brilho interno 5%", kw: "cinema filme serie assistir escuro", action: "cmd", cmd: "modo_cinema" },
+        { title: "Sair do modo cinema", sub: "Inicio • Restaura brilho interno", kw: "sair cinema brilho", action: "cmd", cmd: "sair_modo_cinema" },
+        { title: "Modo jogo", sub: "Inicio • Fecha trabalho + abre Discord, Steam, Spotify e NitroSense", kw: "jogo game jogar nitro", action: "modal_jogo" },
+        { title: "Modo jogo no celular", sub: "Jogos • Prepara Steam, Discord e Sunshine/Moonlight", kw: "jogo celular moonlight sunshine stream", action: "cmd", cmd: "modo_jogo_celular" },
+        { title: "Modo estudo", sub: "Inicio • Portal de estudos + Spotify baixo", kw: "estudo canvas puc faculdade aula", action: "cmd", cmd: "modo_estudo" },
+        { title: "Modo dormir (timer)", sub: "Inicio • Ir para timer de sono", kw: "dormir sono timer suspender", action: "page", page: "inicio", scrollToId: "sleep-panel" },
+        { title: "Cancelar modo dormir", sub: "Inicio • Cancela timer de sono", kw: "cancelar dormir sono timer", action: "cmd", cmd: "cancelar_modo_dormir" },
+        { title: "Desfazer ultimo modo", sub: "Inicio • Restaura cena, brilho e volume anteriores", kw: "desfazer voltar modo cena", action: "cmd", cmd: "desfazer_ultimo_modo" },
+        { title: "Volume (slider e mudo)", sub: "Inicio / Controle • Ajustar volume do PC", kw: "volume som audio alto baixo slider", action: "page", page: "inicio" },
+        { title: "Mudo (alternar som)", sub: "Volume • Silenciar ou ativar som", kw: "mudo mute silencio som volume", action: "cmd", cmd: "volume_mudo" },
+        { title: "Aumentar volume (+)", sub: "Volume • Sobe o volume", kw: "volume mais aumentar som", action: "cmd", cmd: "volume_mais" },
+        { title: "Diminuir volume (-)", sub: "Volume • Abaixa o volume", kw: "volume menos abaixar diminuir som", action: "cmd", cmd: "volume_menos" },
+        { title: "YouTube", sub: "Controle • Abre YouTube no 2o monitor em tela cheia", kw: "youtube yt video streaming", action: "cmd", cmd: "abrir_youtube" },
+        { title: "Prime Video (app)", sub: "Controle • Abre app Prime Video no 2o monitor", kw: "prime video amazon streaming filme", action: "cmd", cmd: "abrir_prime_video_app" },
+        { title: "Prime Video (web)", sub: "Controle • Abre primevideo.com no Chrome", kw: "prime web navegador amazon", action: "cmd", cmd: "abrir_prime_video" },
+        { title: "Crunchyroll", sub: "Controle • Abre Crunchyroll no 2o monitor em tela cheia", kw: "crunchyroll crunchy anime streaming", action: "cmd", cmd: "abrir_crunchyroll" },
+        { title: "Play / Pause", sub: "Controle • Pausa ou continua reproducao", kw: "play pause pausar midia video musica", action: "cmd", cmd: "midia_play_pause" },
+        { title: "Tela cheia (alternar)", sub: "Controle • Alterna tela cheia no player em foco", kw: "tela cheia fullscreen f11", action: "cmd", cmd: "tela_cheia_alternar" },
+        { title: "Pular abertura", sub: "Controle • Avanca abertura configuravel (padrao 85s)", kw: "pular abertura intro anime", action: "cmd", cmd: "pular_abertura" },
+        { title: "Modo so controle", sub: "Controle • Tela inteira sem distracao para streaming", kw: "so controle fullscreen remoto deitado", action: "remote_only" },
+        { title: "Jogos da Steam", sub: "Pagina Jogos • Ver e abrir jogos instalados", kw: "jogos steam biblioteca games", action: "page", page: "jogos" },
+        { title: "Abrir Steam", sub: "Jogos / Apps • Abre cliente Steam", kw: "abrir steam jogos", action: "cmd", cmd: "abrir_steam" },
+        { title: "Discord (abrir)", sub: "Apps • Abre Discord", kw: "discord call chat voz", action: "cmd", cmd: "abrir_discord" },
+        { title: "Spotify (abrir)", sub: "Apps • Abre Spotify", kw: "spotify musica", action: "cmd", cmd: "abrir_spotify" },
+        { title: "NitroSense", sub: "Apps • Abre NitroSense", kw: "nitrosense ventoinha fan acer", action: "cmd", cmd: "abrir_nitrosense" },
+        { title: "Google Chrome", sub: "Apps • Abre Chrome", kw: "chrome navegador internet", action: "cmd", cmd: "abrir_chrome" },
+        { title: "VS Code", sub: "Apps • Abre Visual Studio Code", kw: "vscode code codigo editor", action: "cmd", cmd: "abrir_vscode" },
+        { title: "Antigravity", sub: "Apps • Abre Antigravity", kw: "antigravity agy", action: "cmd", cmd: "abrir_antigravity" },
+        { title: "Portal de estudos (Canvas)", sub: "Apps • Abre o link configurado em modo_estudo no monitor principal", kw: "canvas portal estudo ava faculdade", action: "canvas" },
+        { title: "Mouse e touchpad", sub: "Pagina Mouse e teclado • Mover cursor, clicar e rolar", kw: "mouse touchpad cursor clicar rolagem", action: "page", page: "mouse" },
+        { title: "Teclado virtual", sub: "Pagina Mouse e teclado • Digitar ou colar texto no PC", kw: "teclado digitar texto colar esc enter f5", action: "page", page: "mouse" },
+        { title: "PC ao vivo (CPU, RAM, GPU)", sub: "Pagina PC • Telemetria em tempo real", kw: "pc estado cpu ram gpu temperatura bateria monitores", action: "page", page: "pc" },
+        { title: "Apps abertos (fechar janela)", sub: "Pagina Apps • Ver e fechar janelas abertas", kw: "apps abertos fechar janela processos", action: "page", page: "apps" },
+        { title: "Enviar link, texto ou arquivo", sub: "Pagina Enviar • Transferir do celular para o PC", kw: "enviar link texto arquivo download upload", action: "page", page: "enviar" },
+        { title: "Brilho minimo (tela interna)", sub: "Inicio • Reduz brilho interno para 5%", kw: "brilho minimo escuro tela interna", action: "cmd", cmd: "brilho_minimo" },
+        { title: "Restaurar brilho", sub: "Inicio • Restaura brilho salvo da tela interna", kw: "brilho restaurar claro tela", action: "cmd", cmd: "brilho_restaurar" },
+        { title: "Rotinas por horario", sub: "Sistema • Criar, pausar ou excluir rotinas", kw: "rotinas horario agenda programar", action: "page", page: "sistema", scrollToId: "sec-rotinas" },
+        { title: "Avisos inteligentes", sub: "Sistema • Configurar alertas de bateria, Steam e temperatura", kw: "avisos alertas notificacoes bateria temperatura", action: "page", page: "sistema", scrollToId: "sec-avisos" },
+        { title: "Bloquear notebook", sub: "Sistema • Bloqueia sessao do Windows", kw: "bloquear travar tela lock", action: "cmd", cmd: "bloquear" },
+        { title: "Desligar notebook", sub: "Sistema • Pede confirmacao antes de desligar", kw: "desligar shutdown apagar energia", action: "modal_desligar" },
+        { title: "Cancelar desligar / reiniciar", sub: "Sistema • Aborta desligamento agendado", kw: "cancelar desligar abortar", action: "cmd", cmd: "cancelar_desligar" },
+        { title: "Reiniciar notebook", sub: "Sistema • Pede confirmacao antes de reiniciar", kw: "reiniciar restart reboot", action: "modal_reiniciar" },
+        { title: "Ligar notebook", sub: "Sistema • Recurso aguardando tomada inteligente", kw: "ligar notebook energia tomada", action: "cmd", cmd: "ligar_notebook" },
+        { title: "Backup agora", sub: "Sistema • Cria copia de seguranca sem token.txt", kw: "backup copia seguranca", action: "cmd", cmd: "backup_criar" },
+        { title: "Presenca (bloquear ao sair)", sub: "Sistema • Configura bloqueio automatico por ausencia", kw: "presenca sair casa bloquear", action: "page", page: "sistema" },
+        { title: "Status da ponte", sub: "Inicio • Testa resposta de comando", kw: "status ping teste ponte", action: "cmd", cmd: "status" }
+      ];
+
+      const searchInput = document.getElementById("cmd-search-input");
+      const searchClear = document.getElementById("cmd-search-clear");
+      const searchResults = document.getElementById("cmd-search-results");
+
+      function closeSearch() {
+        searchInput.value = "";
+        searchClear.classList.add("hidden");
+        searchResults.classList.add("hidden");
+        searchResults.innerHTML = "";
+      }
+
+      function renderSearch() {
+        const raw = searchInput.value.trim();
+        searchClear.classList.toggle("hidden", !raw);
+        if (!raw) {
+          searchResults.classList.add("hidden");
+          searchResults.innerHTML = "";
+          return;
+        }
+        const q = normalizeStr(raw);
+        const dynamicGames = cachedSteamGames.map(function (g) {
+          return {
+            title: "Jogar: " + g.nome,
+            sub: "Jogos Steam • Abre no monitor principal + modo jogo",
+            kw: "jogo steam jogar " + g.nome,
+            action: "steam_game",
+            gameId: g.id
+          };
+        });
+        const all = SEARCH_CATALOG.concat(dynamicGames);
+        const hits = all.filter(function (item) {
+          const hay = normalizeStr(item.title + " " + item.sub + " " + item.kw);
+          return hay.indexOf(q) !== -1;
+        }).slice(0, 12);
+
+        searchResults.innerHTML = "";
+        if (!hits.length) {
+          const empty = document.createElement("div");
+          empty.className = "search-empty";
+          empty.textContent = 'Nenhum comando ou pagina encontrada para "' + raw + '".';
+          searchResults.appendChild(empty);
+          searchResults.classList.remove("hidden");
+          return;
+        }
+
+        hits.forEach(function (item) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "search-item";
+          const main = document.createElement("div");
+          main.className = "search-item-main";
+          const t = document.createElement("span");
+          t.className = "search-item-title";
+          t.textContent = item.title;
+          const s = document.createElement("span");
+          s.className = "search-item-sub";
+          s.textContent = item.sub;
+          main.appendChild(t);
+          main.appendChild(s);
+
+          const badge = document.createElement("span");
+          badge.className = "badge-pill " + (item.action === "page" ? "blue" : "ok");
+          badge.textContent = item.action === "page" ? "Abrir pagina" : "Executar";
+
+          btn.appendChild(main);
+          btn.appendChild(badge);
+          btn.addEventListener("click", function () {
+            closeSearch();
+            if (item.action === "page") {
+              navigateTo(item.page, { push: true, scrollToId: item.scrollToId });
+            } else if (item.action === "remote_only") {
+              setRemoteOnlyMode(true);
+            } else if (item.action === "modal_jogo") {
+              confirmModoJogo(null);
+            } else if (item.action === "modal_desligar") {
+              confirmDesligar(null);
+            } else if (item.action === "modal_reiniciar") {
+              confirmReiniciar(null);
+            } else if (item.action === "canvas") {
+              if (configuredCanvasUrl) sendCommand("enviar_link", { url: configuredCanvasUrl, monitor: "principal" }, null); else sendCommand("modo_estudo", null, null);
+            } else if (item.action === "steam_game") {
+              sendCommand("abrir_jogo_steam", { id: item.gameId }, null);
+            } else if (item.action === "cmd") {
+              sendCommand(item.cmd, null, null);
+            }
+          });
+          searchResults.appendChild(btn);
+        });
+        searchResults.classList.remove("hidden");
+      }
+
+      searchInput.addEventListener("input", renderSearch);
+      searchClear.addEventListener("click", closeSearch);
+
+      /* --- TELAS AUTH / DECK --- */
+      function showAuthScreen(errorMessage) {
+        stopPcPolling();
+        document.body.classList.remove("remote-only-mode");
+        mainDeck.classList.add("hidden");
+        sidebar.classList.add("hidden");
+        bottomNav.classList.add("hidden");
+        appShell.classList.remove("with-sidebar");
+        authScreen.classList.remove("hidden");
+        tokenManageBtn.textContent = "Sem token";
+        if (errorMessage) { authError.textContent = errorMessage; authError.classList.remove("hidden"); }
+        else { authError.classList.add("hidden"); }
+        forgetTokenBtn.classList.toggle("hidden", !getToken());
+      }
+
+      function showMainDeck() {
+        authScreen.classList.add("hidden");
+        authError.classList.add("hidden");
+        mainDeck.classList.remove("hidden");
+        sidebar.classList.remove("hidden");
+        bottomNav.classList.remove("hidden");
+        appShell.classList.add("with-sidebar");
+        tokenManageBtn.textContent = "Token salvo";
+        document.getElementById("sys-token-badge").textContent = "Salvo";
+        navigateTo(pageFromHash(), { replace: true });
+        fetchLiveState();
+        fetchAlerts(true);
+        fetchSteamGames();
+      }
+
+      function setResult(kind, title, message) {
+        resultBar.classList.remove("ok", "err", "busy");
+        if (kind) resultBar.classList.add(kind);
+        resultTitle.textContent = title + " (" + nowBR() + ")";
+        resultMsg.textContent = message;
+      }
+
+      function setButtonState(btn, state, tagText) {
+        if (!btn) return;
+        if (btn._stateTimer) { clearTimeout(btn._stateTimer); btn._stateTimer = null; }
+        btn.classList.remove("is-loading", "is-ok", "is-err");
+        const tag = btn.querySelector(".btn-state-tag");
+        if (state) {
+          btn.classList.add("is-" + state);
+          if (tag) tag.textContent = tagText || "";
+          if (state === "ok" || state === "err") {
+            btn._stateTimer = setTimeout(function () { btn.classList.remove("is-ok", "is-err"); }, 2200);
+          }
+        }
+      }
+
+      /* --- HEALTH --- */
+      async function checkHealth() {
+        try {
+          const resp = await fetch("/health", { cache: "no-store" });
+          const data = await resp.json();
+          if (resp.ok && data && data.ok) {
+            healthPill.classList.remove("offline");
+            healthPill.classList.add("online");
+            healthLabel.textContent = "Notebook online";
+            healthTime.textContent = "Ultima resposta: " + nowBR();
+            return;
+          }
+        } catch (e) {}
+        healthPill.classList.remove("online");
+        healthPill.classList.add("offline");
+        healthLabel.textContent = "Sem resposta";
+      }
+
+      /* --- VOLUME SINCRONIZADO --- */
+      function setVolumeUI(pct, muted) {
+        if (typeof pct === "number") {
+          volSliders.forEach(function (sl) { sl.value = String(pct); });
+          volPctLabels.forEach(function (lb) { lb.textContent = pct + "%"; });
+        }
+        if (typeof muted === "boolean") {
+          volMuteBtns.forEach(function (bt) {
+            bt.textContent = muted ? "Desmutar" : "Mudo";
+            bt.classList.toggle("danger", muted);
+          });
+        }
+      }
+
+      volSliders.forEach(function (sl) {
+        sl.addEventListener("pointerdown", function () { isDraggingVol = true; });
+        sl.addEventListener("input", function () {
+          const val = parseInt(sl.value, 10);
+          setVolumeUI(val, undefined);
+          const now = Date.now();
+          if (now - lastVolSendTs >= 180) {
+            lastVolSendTs = now;
+            sendCommand("volume_definir", { volume: val }, null, { silent: true });
+          }
+        });
+        sl.addEventListener("change", function () {
+          isDraggingVol = false;
+          const val = parseInt(sl.value, 10);
+          setVolumeUI(val, undefined);
+          lastVolSendTs = Date.now();
+          sendCommand("volume_definir", { volume: val }, null, { skipRefresh: false });
+        });
+        sl.addEventListener("pointerup", function () { isDraggingVol = false; });
+      });
+
+      /* --- ESTADO AO VIVO (GET /estado) --- */
+      const SCENE_NAMES = {
+        normal: "Normal",
+        modo_cinema: "Modo cinema",
+        modo_dormir: "Modo dormir",
+        modo_jogo: "Modo jogo",
+        modo_estudo: "Modo estudo",
+        modo_jogo_celular: "Jogo no celular"
+      };
+
+      function renderLiveState(d) {
+        if (!d || !d.ok) return;
+        const sceneLabel = SCENE_NAMES[d.cena_ativa] || d.cena_ativa || "Normal";
+        const prevSceneLabel = d.cena_anterior ? (SCENE_NAMES[d.cena_anterior] || d.cena_anterior) : "Nenhuma";
+
+        document.getElementById("home-scene").textContent = sceneLabel;
+        document.getElementById("home-prev-scene").textContent = "Anterior: " + prevSceneLabel;
+        document.querySelectorAll("[data-scene-btn]").forEach(function (b) {
+          b.classList.toggle("is-active-scene", b.getAttribute("data-scene-btn") === d.cena_ativa);
+        });
+
+        const stObj = d.streaming_aberto;
+        const focus = d.app_em_foco || {};
+        document.getElementById("home-stream").textContent = stObj ? (stObj.label + " (" + stObj.monitor + ")") : "Nenhum";
+        document.getElementById("home-focus").textContent = focus.process
+          ? ("Foco: " + focus.process + (focus.monitor ? " • " + focus.monitor : ""))
+          : "Foco: --";
+
+        const midia = d.midia || {};
+        document.getElementById("home-media").textContent = (midia.active && (midia.title || midia.artist))
+          ? ((midia.app || "Midia") + " (" + (midia.status || "") + "): " + [midia.title, midia.artist].filter(Boolean).join(" — "))
+          : "Midia: nenhuma sessao ativa";
+        document.getElementById("home-awake-badge").classList.toggle("hidden", !d.keep_awake);
+
+        const vol = d.volume || {};
+        if (!isDraggingVol && typeof vol.percent === "number") setVolumeUI(vol.percent, Boolean(vol.muted));
+        else if (typeof vol.muted === "boolean") setVolumeUI(undefined, Boolean(vol.muted));
+
+        const stTimer = d.sleep_timer || {};
+        const cdEl = document.getElementById("sleep-countdown");
+        if (stTimer.active && stTimer.remaining_seconds > 0) {
+          sleepRemSec = stTimer.remaining_seconds;
+          cdEl.textContent = formatMMSS(sleepRemSec) + " (" + stTimer.action + ")";
+          cdEl.classList.remove("hidden");
+        } else {
+          sleepRemSec = 0;
+          cdEl.classList.add("hidden");
+        }
+
+        const sunBadge = document.getElementById("sunshine-badge");
+        const gamesSunBtn = document.getElementById("games-sunshine-btn");
+        if (d.sunshine_instalado && d.sunshine_rodando) {
+          sunBadge.textContent = "Sunshine pronto";
+          sunBadge.className = "badge-pill ok";
+          gamesSunBtn.classList.remove("hidden");
+        } else if (d.sunshine_instalado) {
+          sunBadge.textContent = "Sunshine parado";
+          sunBadge.className = "badge-pill";
+          gamesSunBtn.classList.remove("hidden");
+        } else {
+          sunBadge.textContent = "Aguardando instalacao";
+          sunBadge.className = "badge-pill";
+          gamesSunBtn.classList.add("hidden");
+        }
+
+        if (d.canvas_url) {
+          configuredCanvasUrl = d.canvas_url;
+          const cSub = document.getElementById("canvas-btn-sub");
+          if (cSub) cSub.textContent = d.canvas_url.replace(/^https:\/\//i, "").replace(/\/$/, "");
+        }
+
+        // Discord status honesto
+        const disc = d.discord || {};
+        document.querySelectorAll(".discord-status-badge").forEach(function (el) {
+          el.textContent = disc.running ? "Discord aberto • Indisponivel" : "Indisponivel";
+        });
+        if (disc.short_reason) {
+          document.querySelectorAll(".discord-reason-text").forEach(function (el) {
+            el.textContent = disc.short_reason;
+          });
+        }
+
+        // Rotina iminente
+        const imm = d.rotina_iminente;
+        const immBanner = document.getElementById("imminent-routine-banner");
+        if (imm && imm.id) {
+          imminentRoutineId = imm.id;
+          document.getElementById("imminent-routine-text").textContent =
+            "Rotina prestes a executar: " + imm.nome + " (" + imm.cena + ") em ~" + imm.segundos_ate_execucao + "s";
+          immBanner.classList.remove("hidden");
+        } else {
+          imminentRoutineId = null;
+          immBanner.classList.add("hidden");
+        }
+
+        // PC ao vivo
+        document.getElementById("pc-updated-sub").textContent = "Atualizado as " + nowBR() + " • auto 5s nesta pagina";
+        document.getElementById("pc-scene").textContent = sceneLabel;
+        document.getElementById("pc-awake").textContent = d.keep_awake
+          ? "Mantendo acordado"
+          : (stTimer.active ? ("Timer sono: " + formatMMSS(stTimer.remaining_seconds)) : "Energia normal");
+        document.getElementById("pc-focus").textContent = focus.process || "Nenhum";
+        document.getElementById("pc-focus-mon").textContent = "Monitor: " + (focus.monitor || "--");
+        document.getElementById("pc-stream").textContent = stObj ? stObj.label : "Nenhum";
+        document.getElementById("pc-stream-sub").textContent = stObj
+          ? ((stObj.surface || "") + " • " + (stObj.monitor || ""))
+          : ("Ultimo: " + (d.ultimo_streaming || "--"));
+        document.getElementById("pc-vol").textContent = typeof vol.percent === "number" ? (vol.percent + "%") : "--";
+        document.getElementById("pc-vol-mute").textContent = vol.muted ? "Mudo ativado" : "Som ativo";
+        document.getElementById("pc-cpu").textContent = d.cpu_percent != null ? (d.cpu_percent + "%") : "--";
+        document.getElementById("pc-cpu-temp").textContent = d.cpu_temp_c != null ? ("Sensor termico: " + d.cpu_temp_c + "°C") : "Sensor termico indisponivel";
+
+        const ram = d.ram || {};
+        document.getElementById("pc-ram").textContent = ram.percent != null ? (ram.percent + "%") : "--";
+        document.getElementById("pc-ram-sub").textContent = (ram.used_gb != null && ram.total_gb != null) ? (ram.used_gb + " / " + ram.total_gb + " GB") : "--";
+
+        const gpu = d.gpu || {};
+        document.getElementById("pc-gpu").textContent = gpu.available
+          ? (gpu.percent + "% • " + gpu.vram_used_mb + "/" + gpu.vram_total_mb + " MB • " + gpu.temp_c + "°C")
+          : "Indisponivel";
+        document.getElementById("pc-gpu-sub").textContent = gpu.name || "Sem GPU NVIDIA detectada";
+
+        const bat = d.bateria || {};
+        document.getElementById("pc-bat").textContent = bat.percent != null ? (bat.percent + "%") : "--";
+        document.getElementById("pc-bat-sub").textContent = bat.status || "--";
+
+        const br = d.brilho_interno || {};
+        document.getElementById("pc-bright").textContent = (br.supported && br.percent != null) ? (br.percent + "%") : "Indisponivel";
+        document.getElementById("pc-bright-sub").textContent = br.saved_percent != null ? ("Anterior salvo: " + br.saved_percent + "%") : "Tela interna do notebook";
+
+        const pres = d.presenca || {};
+        document.getElementById("pc-pres").textContent = pres.enabled ? (pres.status || "Ativo") : "Desativado";
+        document.getElementById("pc-pres-sub").textContent = pres.last_detail || "Desligado por padrao";
+        document.getElementById("presence-status-pill").textContent = pres.enabled ? (pres.status || "Ativo") : "Desativado";
+        document.getElementById("presence-status-pill").className = pres.enabled ? "badge-pill ok" : "badge-pill";
+        document.getElementById("presence-detail").textContent = pres.last_detail || "Desligado por padrao.";
+        const presChk = document.getElementById("presence-toggle");
+        if (document.activeElement !== presChk) presChk.checked = Boolean(pres.enabled);
+
+        document.getElementById("pc-sunshine").textContent = d.sunshine_instalado
+          ? (d.sunshine_rodando ? "Instalado e rodando" : "Instalado (parado)")
+          : "Nao instalado";
+        document.getElementById("pc-sunshine-sub").textContent = d.sunshine_instalado
+          ? "NVENC 1080p60 • Rede privada/Tailscale"
+          : "Aguardando instalacao";
+
+        document.getElementById("pc-media").textContent = (midia.active && (midia.title || midia.artist))
+          ? ([midia.title, midia.artist].filter(Boolean).join(" — "))
+          : "Nenhuma sessao ativa";
+        document.getElementById("pc-media-sub").textContent = midia.active
+          ? ((midia.app || "Windows") + " • " + (midia.status || ""))
+          : "Spotify / midia do Windows";
+
+        if (d.online_desde) {
+          uptimeSub.textContent = "El Chulapito • No ar desde " + d.online_desde;
+          document.getElementById("health-since-text").textContent = "No ar desde: " + d.online_desde;
+          document.getElementById("pc-online").textContent = d.online_desde;
+          document.getElementById("pc-uptime").textContent = "Tempo no ar: " + formatDuration(d.uptime_segundos);
+        }
+
+        const mons = d.monitores || [];
+        document.getElementById("pc-mon-count").textContent = mons.length + " ativo(s)";
+        const mList = document.getElementById("pc-monitors-list");
+        mList.innerHTML = "";
+        mons.forEach(function (m) {
+          const row = document.createElement("div");
+          row.className = "mon-item";
+          const left = document.createElement("strong");
+          left.textContent = (m.primary ? "Principal" : "2o monitor") + " (" + m.device + ")";
+          const right = document.createElement("span");
+          right.className = "brand-sub";
+          right.textContent = m.resolution + " • escala " + m.scale_pct + "%";
+          row.appendChild(left); row.appendChild(right); mList.appendChild(row);
+        });
+      }
+
+      async function fetchLiveState() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden") || stateFetchInFlight) return;
+        stateFetchInFlight = true;
+        try {
+          const resp = await fetch("/estado", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          if (resp.status === 401) { showAuthScreen("Token recusado pela ponte (401)."); return; }
+          if (resp.ok) renderLiveState(await resp.json());
+        } catch (e) {}
+        finally { stateFetchInFlight = false; }
+      }
+
+      function scheduleStateRefresh() {
+        if (stateDebounceTimer) clearTimeout(stateDebounceTimer);
+        stateDebounceTimer = setTimeout(function () { stateDebounceTimer = null; fetchLiveState(); }, 380);
+      }
+
+      /* --- 2. JOGOS DA STEAM (GET /jogos + CAPA AUTENTICADA + abrir_jogo_steam) --- */
+      async function loadAuthenticatedCover(gameId, imgEl, fallbackEl) {
+        if (coverBlobUrls[gameId]) {
+          imgEl.src = coverBlobUrls[gameId];
+          imgEl.classList.remove("hidden");
+          fallbackEl.classList.add("hidden");
+          return;
+        }
+        const token = getToken();
+        if (!token) return;
+        try {
+          const resp = await fetch("/steam-capa/" + encodeURIComponent(gameId), {
+            headers: { "X-Chulapito-Token": token }
+          });
+          if (!resp.ok) return;
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          coverBlobUrls[gameId] = url;
+          imgEl.src = url;
+          imgEl.classList.remove("hidden");
+          fallbackEl.classList.add("hidden");
+        } catch (e) {}
+      }
+
+      function renderSteamGames(data) {
+        const grid = document.getElementById("games-grid");
+        const sum = document.getElementById("games-summary");
+        const notice = document.getElementById("games-notice");
+        grid.innerHTML = "";
+        const jogos = (data && Array.isArray(data.jogos)) ? data.jogos : [];
+        cachedSteamGames = jogos;
+
+        if (!data || !data.steam_instalada || !jogos.length) {
+          sum.textContent = "0 jogos instalados encontrados";
+          notice.textContent = (data && data.aviso) || "Nenhum jogo instalado encontrado na Steam.";
+          notice.classList.remove("hidden");
+          return;
+        }
+        notice.classList.add("hidden");
+        sum.textContent = jogos.length + " jogo(s) instalado(s) • toca para abrir no monitor principal";
+
+        jogos.forEach(function (g) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "game-card";
+          card.setAttribute("data-game-id", g.id);
+
+          const tag = document.createElement("span");
+          tag.className = "btn-state-tag";
+          card.appendChild(tag);
+
+          const coverWrap = document.createElement("div");
+          coverWrap.className = "game-cover-wrap";
+          const img = document.createElement("img");
+          img.alt = g.nome;
+          img.className = "hidden";
+          const fb = document.createElement("div");
+          fb.className = "game-cover-fallback";
+          fb.textContent = g.nome;
+          coverWrap.appendChild(img);
+          coverWrap.appendChild(fb);
+          if (g.tem_capa_local) loadAuthenticatedCover(g.id, img, fb);
+
+          const body = document.createElement("div");
+          body.className = "game-body";
+          const title = document.createElement("div");
+          title.className = "game-title";
+          title.textContent = g.nome;
+          const meta = document.createElement("div");
+          meta.className = "game-meta";
+          const sizeSpan = document.createElement("span");
+          sizeSpan.textContent = g.tamanho ? ("Steam • " + g.tamanho) : "Steam instalado";
+          meta.appendChild(sizeSpan);
+          if (g.atualizacao_pendente) {
+            const b = document.createElement("span");
+            b.className = "badge-pill";
+            b.textContent = "Atualizacao";
+            meta.appendChild(b);
+          }
+          body.appendChild(title);
+          body.appendChild(meta);
+          card.appendChild(coverWrap);
+          card.appendChild(body);
+
+          card.addEventListener("click", function () {
+            haptic(14);
+            sendCommand("abrir_jogo_steam", { id: g.id }, card);
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      async function fetchSteamGames() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden") || gamesFetchInFlight) return;
+        gamesFetchInFlight = true;
+        try {
+          const resp = await fetch("/jogos", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          if (resp.status === 401) { showAuthScreen("Token recusado (401)."); return; }
+          if (resp.ok) renderSteamGames(await resp.json());
+        } catch (e) {
+          document.getElementById("games-summary").textContent = "Falha ao ler /jogos.";
+        } finally { gamesFetchInFlight = false; }
+      }
+      document.getElementById("refresh-games-btn").addEventListener("click", fetchSteamGames);
+
+      /* --- 4. AVISOS INTELIGENTES (GET /avisos + avisos_configurar) --- */
+      function renderAlertRows(targetEl, items, emptyMsg) {
+        targetEl.innerHTML = "";
+        if (!items || !items.length) {
+          const d = document.createElement("div");
+          d.className = "brand-sub";
+          d.textContent = emptyMsg;
+          targetEl.appendChild(d);
+          return;
+        }
+        items.forEach(function (a) {
+          const row = document.createElement("div");
+          row.className = "alert-row";
+          const info = document.createElement("div");
+          info.className = "open-app-info";
+          const txt = document.createElement("div");
+          txt.style.fontSize = "0.84rem";
+          txt.style.fontWeight = "600";
+          txt.textContent = a.message;
+          const meta = document.createElement("div");
+          meta.className = "open-app-meta";
+          meta.textContent = a.date + " " + a.time + " • " + a.type;
+          info.appendChild(txt);
+          info.appendChild(meta);
+          row.appendChild(info);
+          targetEl.appendChild(row);
+        });
+      }
+
+      function renderAlertToggles(cfg, labels) {
+        const box = document.getElementById("alert-toggles-box");
+        box.innerHTML = "";
+        Object.keys(cfg || {}).forEach(function (key) {
+          const lbl = document.createElement("label");
+          lbl.className = "check-label";
+          const chk = document.createElement("input");
+          chk.type = "checkbox";
+          chk.checked = Boolean(cfg[key]);
+          chk.setAttribute("data-alert-key", key);
+          const sp = document.createElement("span");
+          sp.textContent = (labels && labels[key]) || key;
+          lbl.appendChild(chk);
+          lbl.appendChild(sp);
+          box.appendChild(lbl);
+        });
+      }
+
+      async function fetchAlerts(includeRecent) {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const qs = includeRecent ? "?recentes=1" : "";
+          const resp = await fetch("/avisos" + qs, { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          if (resp.status === 401) { showAuthScreen("Token recusado (401)."); return; }
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const list = data.recentes || data.avisos || [];
+          renderAlertRows(document.getElementById("home-alerts-list"), list.slice(0, 5), "Nenhum aviso inteligente recente.");
+          renderAlertRows(document.getElementById("sys-alerts-list"), list.slice(0, 15), "Nenhum aviso inteligente registrado.");
+          if (data.config) renderAlertToggles(data.config, data.labels);
+        } catch (e) {}
+      }
+
+      document.getElementById("home-refresh-alerts").addEventListener("click", function () { fetchAlerts(true); });
+      document.getElementById("sys-refresh-alerts").addEventListener("click", function () { fetchAlerts(true); });
+      document.getElementById("save-alerts-cfg-btn").addEventListener("click", function () {
+        const tipos = {};
+        document.querySelectorAll("[data-alert-key]").forEach(function (chk) {
+          tipos[chk.getAttribute("data-alert-key")] = chk.checked;
+        });
+        sendCommand("avisos_configurar", { tipos: tipos }, null, { skipRefresh: true });
+      });
+
+      /* --- 5. ROTINAS POR HORARIO (GET /rotinas + rotina_salvar/alternar/excluir) --- */
+      const rotCenaSel = document.getElementById("rot-cena");
+      const rotMinDormir = document.getElementById("rot-min-dormir");
+      rotCenaSel.addEventListener("change", function () {
+        rotMinDormir.classList.toggle("hidden", rotCenaSel.value !== "modo_dormir");
+      });
+
+      document.querySelectorAll("#rot-days-group .day-pill").forEach(function (pill) {
+        pill.addEventListener("click", function () { pill.classList.toggle("selected"); });
+      });
+
+      function renderRoutines(data) {
+        const box = document.getElementById("routines-list");
+        box.innerHTML = "";
+        const list = (data && Array.isArray(data.rotinas)) ? data.rotinas : [];
+        if (!list.length) {
+          const empty = document.createElement("div");
+          empty.className = "brand-sub";
+          empty.textContent = "Nenhuma rotina criada ainda. Rotinas novas nascem pausadas.";
+          box.appendChild(empty);
+          return;
+        }
+        list.forEach(function (r) {
+          const row = document.createElement("div");
+          row.className = "routine-row";
+
+          const info = document.createElement("div");
+          info.className = "open-app-info";
+          const head = document.createElement("div");
+          head.className = "open-app-head";
+          const nameEl = document.createElement("span");
+          nameEl.className = "open-app-name";
+          nameEl.textContent = r.nome;
+          const badge = document.createElement("span");
+          badge.className = "badge-pill " + (r.ativa ? "ok" : "muted");
+          badge.textContent = r.ativa ? "Ativa" : "Pausada";
+          head.appendChild(nameEl);
+          head.appendChild(badge);
+
+          const detail = document.createElement("div");
+          detail.className = "open-app-title";
+          detail.textContent = (SCENE_NAMES[r.cena] || r.cena) + " • " + r.dias_texto + " as " + r.horario;
+
+          const meta = document.createElement("div");
+          meta.className = "open-app-meta";
+          meta.textContent = "Proxima: " + r.proxima_execucao + (r.ultima_execucao ? (" • Ultima: " + r.ultima_execucao) : "");
+
+          info.appendChild(head);
+          info.appendChild(detail);
+          info.appendChild(meta);
+          row.appendChild(info);
+
+          const actions = document.createElement("div");
+          actions.className = "chip-row";
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "chip-btn " + (r.ativa ? "" : "straw");
+          toggleBtn.textContent = r.ativa ? "Pausar" : "Ativar";
+          toggleBtn.addEventListener("click", async function () {
+            const res = await sendCommand("rotina_alternar", { id: r.id, ativa: !r.ativa }, null);
+            if (res && res.ok) fetchRoutines();
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "chip-btn danger";
+          delBtn.textContent = "Excluir";
+          delBtn.addEventListener("click", async function () {
+            const res = await sendCommand("rotina_excluir", { id: r.id }, null);
+            if (res && res.ok) fetchRoutines();
+          });
+          actions.appendChild(toggleBtn);
+          actions.appendChild(delBtn);
+          row.appendChild(actions);
+          box.appendChild(row);
+        });
+      }
+
+      async function fetchRoutines() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const resp = await fetch("/rotinas", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          if (resp.status === 401) { showAuthScreen("Token recusado (401)."); return; }
+          if (resp.ok) renderRoutines(await resp.json());
+        } catch (e) {}
+      }
+
+      document.getElementById("refresh-routines-btn").addEventListener("click", fetchRoutines);
+      document.getElementById("imminent-routine-pause").addEventListener("click", async function () {
+        if (!imminentRoutineId) return;
+        const res = await sendCommand("rotina_alternar", { id: imminentRoutineId, ativa: false }, null);
+        if (res && res.ok) { fetchRoutines(); fetchLiveState(); }
+      });
+
+      document.getElementById("routine-form").addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const dias = [];
+        document.querySelectorAll("#rot-days-group .day-pill.selected").forEach(function (p) {
+          dias.push(parseInt(p.getAttribute("data-day"), 10));
+        });
+        if (!dias.length) { setResult("err", "Rotina", "Escolha pelo menos um dia da semana."); return; }
+        const horario = document.getElementById("rot-horario").value;
+        const cena = rotCenaSel.value;
+        const nome = document.getElementById("rot-nome").value.trim();
+        const minutosDormir = parseInt(rotMinDormir.value, 10) || 30;
+        const res = await sendCommand("rotina_salvar", {
+          nome: nome, dias: dias, horario: horario, cena: cena, minutos_dormir: minutosDormir, ativa: false
+        }, null);
+        if (res && res.ok) {
+          document.getElementById("rot-nome").value = "";
+          fetchRoutines();
+        }
+      });
+
+      /* --- APPS ABERTOS (GET /apps + fechar_janela) --- */
+      function renderOpenApps(data) {
+        const box = document.getElementById("open-apps-list");
+        const sum = document.getElementById("open-apps-summary");
+        box.innerHTML = "";
+        const apps = (data && Array.isArray(data.apps)) ? data.apps : [];
+        sum.textContent = apps.length + " janela(s) • " + (data.fechaveis || 0) + " fechaveis • " + (data.protegidos || 0) + " protegidos";
+        if (!apps.length) {
+          const empty = document.createElement("div");
+          empty.className = "brand-sub"; empty.textContent = "Nenhuma janela aberta detectada."; box.appendChild(empty); return;
+        }
+        apps.forEach(function (app) {
+          const row = document.createElement("div");
+          row.className = "open-app-row" + (app.protegido ? " is-protected" : "");
+          const info = document.createElement("div");
+          info.className = "open-app-info";
+          const head = document.createElement("div");
+          head.className = "open-app-head";
+          const nameEl = document.createElement("span");
+          nameEl.className = "open-app-name"; nameEl.textContent = app.nome;
+          head.appendChild(nameEl);
+          if (app.protegido) {
+            const pBadge = document.createElement("span");
+            pBadge.className = "badge-pill blue";
+            pBadge.textContent = "Protegido" + (app.motivo_protecao ? " • " + app.motivo_protecao : "");
+            head.appendChild(pBadge);
+          } else if (app.trabalho_possivel) {
+            const wBadge = document.createElement("span");
+            wBadge.className = "badge-pill"; wBadge.textContent = "Confirmacao";
+            head.appendChild(wBadge);
+          }
+          const titleEl = document.createElement("div");
+          titleEl.className = "open-app-title"; titleEl.textContent = app.titulo;
+          const meta = document.createElement("div");
+          meta.className = "open-app-meta";
+          meta.textContent = app.monitor + " • " + app.processo + (app.minimizado ? " • Minimizado" : "");
+          info.appendChild(head); info.appendChild(titleEl); info.appendChild(meta);
+          row.appendChild(info);
+
+          if (!app.protegido && app.id) {
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button"; closeBtn.className = "chip-btn danger"; closeBtn.textContent = "Fechar";
+            closeBtn.addEventListener("click", function () {
+              const doClose = async function () {
+                closeBtn.disabled = true; closeBtn.textContent = "...";
+                const res = await sendCommand("fechar_janela", { id: app.id }, null);
+                closeBtn.disabled = false; closeBtn.textContent = "Fechar";
+                if (res && res.ok) setTimeout(fetchOpenApps, 450);
+              };
+              if (app.trabalho_possivel) {
+                openModal({
+                  variant: "warn", title: "Fechar " + app.nome + "?",
+                  desc: "Este aplicativo pode conter abas ou trabalho nao salvo. A ponte enviara um pedido educado de fechamento primeiro.",
+                  listHtml: "<div><strong>Janela:</strong> " + escapeHtml(app.titulo) + "</div><div style='margin-top:4px'><strong>Monitor:</strong> " + escapeHtml(app.monitor) + "</div>",
+                  confirmText: "Sim, fechar janela", onConfirm: doClose
+                });
+              } else { doClose(); }
+            });
+            row.appendChild(closeBtn);
+          }
+          box.appendChild(row);
+        });
+      }
+
+      async function fetchOpenApps() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden") || appsFetchInFlight) return;
+        appsFetchInFlight = true;
+        document.getElementById("open-apps-summary").textContent = "Atualizando apps abertos...";
+        try {
+          const resp = await fetch("/apps", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          if (resp.status === 401) { showAuthScreen("Token recusado (401)."); return; }
+          const data = await resp.json();
+          if (resp.ok && data.ok) renderOpenApps(data);
+        } catch (e) { document.getElementById("open-apps-summary").textContent = "Falha ao consultar /apps."; }
+        finally { appsFetchInFlight = false; }
+      }
+      document.getElementById("refresh-apps-btn").addEventListener("click", fetchOpenApps);
+      document.getElementById("refresh-pc-btn").addEventListener("click", fetchLiveState);
+
+      /* --- AUTH --- */
+      async function verifyToken(token) {
+        const resp = await fetch("/commands", { method: "GET", cache: "no-store", headers: { "X-Chulapito-Token": token } });
+        return resp.status;
+      }
+      async function initAuth() {
+        const tok = getToken();
+        if (!tok) { showAuthScreen(""); return; }
+        showMainDeck();
+        try { const st = await verifyToken(tok); if (st === 401) showAuthScreen("Token salvo recusado (401)."); } catch (e) {}
+      }
+
+      toggleVisBtn.addEventListener("click", function () {
+        const isPwd = tokenInput.type === "password";
+        tokenInput.type = isPwd ? "text" : "password";
+        toggleVisBtn.textContent = isPwd ? "Ocultar" : "Ver";
+      });
+      tokenManageBtn.addEventListener("click", function () {
+        if (authScreen.classList.contains("hidden")) { showAuthScreen(""); tokenInput.focus(); }
+        else if (getToken()) showMainDeck();
+      });
+      document.getElementById("sys-change-token-btn").addEventListener("click", function () { showAuthScreen(""); tokenInput.focus(); });
+      document.getElementById("sys-forget-token-btn").addEventListener("click", function () {
+        clearToken(); tokenInput.value = ""; showAuthScreen("Token esquecido neste navegador.");
+      });
+      authForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const val = tokenInput.value.trim();
+        if (!val) { showAuthScreen("Cole o token antes de salvar."); return; }
+        saveTokenBtn.disabled = true; saveTokenBtn.textContent = "Validando...";
+        try {
+          const st = await verifyToken(val);
+          if (st === 200) {
+            saveToken(val); tokenInput.value = ""; tokenInput.type = "password"; toggleVisBtn.textContent = "Ver";
+            showMainDeck(); setResult("ok", "Autenticado", "Token validado e salvo apenas neste navegador.");
+          } else if (st === 401) showAuthScreen("Token incorreto (401). Confira token.txt e tente novamente.");
+          else showAuthScreen("A ponte respondeu HTTP " + st + ".");
+        } catch (e) { showAuthScreen("Nao foi possivel conectar a ponte."); }
+        finally { saveTokenBtn.disabled = false; saveTokenBtn.textContent = "Salvar neste navegador"; }
+      });
+      forgetTokenBtn.addEventListener("click", function () {
+        clearToken(); tokenInput.value = ""; showAuthScreen("Token esquecido neste navegador.");
+      });
+
+      /* --- SEND COMMAND --- */
+      async function sendCommand(command, extraBody, triggerBtn, options) {
+        const opts = options || {};
+        const token = getToken();
+        if (!token) { showAuthScreen("Informe o token para executar comandos."); return { ok: false, status: 401 }; }
+        const payload = Object.assign({ command: command }, extraBody || {});
+        if (!opts.silent) {
+          setButtonState(triggerBtn, "loading", "...");
+          setResult("busy", "Executando: " + command, "Enviando comando ao notebook...");
+        }
+        try {
+          const resp = await fetch("/command", {
+            method: "POST", cache: "no-store",
+            headers: { "Content-Type": "application/json", "X-Chulapito-Token": token },
+            body: JSON.stringify(payload)
+          });
+          let data = {};
+          try { data = await resp.json(); } catch (e) { data = { ok: false, error: "HTTP " + resp.status }; }
+          if (resp.status === 401) {
+            setButtonState(triggerBtn, "err", "401");
+            showAuthScreen("Token recusado pela ponte (401).");
+            return { ok: false, status: 401 };
+          }
+          if (resp.ok && data.ok !== false) {
+            if (!opts.silent) {
+              setButtonState(triggerBtn, "ok", "OK");
+              let msg = data.message || "Comando concluido.";
+              if (data.aviso_nitrosense) msg += " — " + data.aviso_nitrosense;
+              setResult("ok", "Sucesso: " + command, msg);
+              if (command === "desligar" || command === "reiniciar") cancelShutdownQuick.classList.remove("hidden");
+              else if (command === "cancelar_desligar") cancelShutdownQuick.classList.add("hidden");
+              if (!opts.skipRefresh) scheduleStateRefresh();
+            }
+            return { ok: true, status: resp.status, data: data };
+          } else {
+            setButtonState(triggerBtn, "err", resp.status === 501 ? "INDISP." : "ERRO");
+            setResult("err", "Aviso (" + resp.status + "): " + command, data.error || data.message || ("HTTP " + resp.status));
+            return { ok: false, status: resp.status, data: data };
+          }
+        } catch (err) {
+          setButtonState(triggerBtn, "err", "OFF");
+          setResult("err", "Falha de conexao: " + command, "Nao foi possivel alcancar o notebook.");
+          return { ok: false, status: 0 };
+        }
+      }
+
+      /* --- REPEAT ON HOLD & HAPTIC --- */
+      let activeRepeat = null;
+      function stopRepeat() {
+        if (!activeRepeat) return;
+        activeRepeat.stopped = true;
+        if (activeRepeat.timer) clearTimeout(activeRepeat.timer);
+        if (activeRepeat.btn) activeRepeat.btn.classList.remove("is-holding");
+        activeRepeat = null;
+      }
+      function startRepeat(btn, cmd) {
+        stopRepeat();
+        const state = { btn: btn, cmd: cmd, stopped: false, timer: null };
+        activeRepeat = state;
+        btn.classList.add("is-holding");
+        async function step(isFirst) {
+          if (state.stopped) return;
+          const res = await sendCommand(cmd, null, btn, { skipRefresh: true });
+          if (state.stopped || !res || !res.ok) { stopRepeat(); return; }
+          state.timer = setTimeout(function () { step(false); }, isFirst ? 360 : 140);
+        }
+        step(true);
+      }
+      window.addEventListener("blur", stopRepeat);
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) { stopRepeat(); stopPcPolling(); }
+        else { checkHealth(); fetchLiveState(); syncPcPolling(); }
+      });
+
+      document.querySelectorAll("[data-cmd]").forEach(function (btn) {
+        const cmd = btn.getAttribute("data-cmd");
+        const hap = parseInt(btn.getAttribute("data-haptic") || "0", 10);
+        if (btn.getAttribute("data-repeat") === "true") {
+          btn.addEventListener("pointerdown", function (ev) {
+            if (ev.button && ev.button !== 0) return;
+            ev.preventDefault();
+            if (hap > 0) haptic(hap);
+            try { btn.setPointerCapture(ev.pointerId); } catch (e) {}
+            startRepeat(btn, cmd);
+          });
+          btn.addEventListener("pointerup", stopRepeat);
+          btn.addEventListener("pointercancel", stopRepeat);
+          btn.addEventListener("lostpointercapture", stopRepeat);
+        } else {
+          btn.addEventListener("click", function () {
+            if (hap > 0) haptic(hap);
+            sendCommand(cmd, null, btn);
+          });
+        }
+      });
+
+      /* --- TOUCHPAD GRANDE COM VIBRACAO --- */
+      (function () {
+        const pad = document.getElementById("touchpad");
+        const deltaLabel = document.getElementById("touchpad-delta");
+        const MAX_STEP = 60, SENS = 1.45;
+        let tracking = false, pid = null, lx = 0, ly = 0, sx = 0, sy = 0, st = 0, travel = 0, px = 0, py = 0, sending = false;
+        async function flush() {
+          if (sending) return;
+          const dx = Math.max(-MAX_STEP, Math.min(MAX_STEP, Math.trunc(px)));
+          const dy = Math.max(-MAX_STEP, Math.min(MAX_STEP, Math.trunc(py)));
+          if (!dx && !dy) return;
+          px -= dx; py -= dy; sending = true;
+          deltaLabel.textContent = "dx " + dx + ", dy " + dy;
+          try {
+            const res = await sendCommand("mouse_mover", { dx: dx, dy: dy }, null, { silent: true });
+            if (!res || !res.ok) { px = py = 0; tracking = false; pad.classList.remove("active"); deltaLabel.textContent = "Erro"; return; }
+          } finally { sending = false; }
+          if (Math.abs(px) >= 1 || Math.abs(py) >= 1) setTimeout(flush, 25);
+        }
+        pad.addEventListener("pointerdown", function (ev) {
+          if (ev.button && ev.button !== 0) return;
+          ev.preventDefault(); tracking = true; pid = ev.pointerId;
+          lx = sx = ev.clientX; ly = sy = ev.clientY; st = Date.now(); travel = px = py = 0;
+          pad.classList.add("active"); try { pad.setPointerCapture(ev.pointerId); } catch (e) {}
+        });
+        pad.addEventListener("pointermove", function (ev) {
+          if (!tracking || ev.pointerId !== pid) return;
+          ev.preventDefault();
+          const rdx = ev.clientX - lx, rdy = ev.clientY - ly; lx = ev.clientX; ly = ev.clientY;
+          travel += Math.hypot(rdx, rdy); px += rdx * SENS; py += rdy * SENS;
+          if (Math.abs(px) >= 1 || Math.abs(py) >= 1) flush();
+        });
+        function end(ev, tapOk) {
+          if (!tracking || ev.pointerId !== pid) return;
+          tracking = false; pid = null; pad.classList.remove("active");
+          if (tapOk && travel < 8 && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8 && (Date.now() - st) < 280) {
+            px = py = 0; haptic(12); pad.classList.add("clicked"); deltaLabel.textContent = "Clique";
+            setTimeout(function () { pad.classList.remove("clicked"); deltaLabel.textContent = "Pronto"; }, 300);
+            sendCommand("mouse_clique", null, null, { skipRefresh: true });
+          } else { flush(); setTimeout(function () { if (!tracking) deltaLabel.textContent = "Pronto"; }, 450); }
+        }
+        pad.addEventListener("pointerup", function (ev) { end(ev, true); });
+        pad.addEventListener("pointercancel", function (ev) { end(ev, false); });
+      })();
+
+      /* --- TECLADO VIRTUAL (PAGINA MOUSE) --- */
+      const mouseKbdText = document.getElementById("mouse-kbd-text");
+      mouseKbdText.addEventListener("input", function () {
+        document.getElementById("mouse-kbd-count").textContent = mouseKbdText.value.length + " / 2000";
+      });
+      document.getElementById("mouse-kbd-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const texto = mouseKbdText.value;
+        const enter = document.getElementById("mouse-kbd-enter").checked;
+        if (!texto) { setResult("err", "Teclado virtual", "Digite algo para enviar ao PC."); return; }
+        sendCommand("digitar_texto", { texto: texto, enviar_enter: enter }, null, { skipRefresh: true });
+      });
+      document.getElementById("mouse-paste-btn").addEventListener("click", function () {
+        const texto = mouseKbdText.value;
+        if (!texto) { setResult("err", "Colar texto", "Digite ou cole um texto no campo primeiro."); return; }
+        sendCommand("enviar_texto", { texto: texto, colar: true }, null, { skipRefresh: true });
+      });
+
+      /* --- PULAR ABERTURA & CANVAS --- */
+      document.getElementById("btn-skip-intro").addEventListener("click", function () {
+        haptic(14);
+        const seg = parseInt(document.getElementById("skip-seconds").value, 10) || 85;
+        sendCommand("pular_abertura", { segundos: seg }, null, { skipRefresh: true });
+      });
+      document.getElementById("btn-open-canvas").addEventListener("click", function () {
+        if (configuredCanvasUrl) sendCommand("enviar_link", { url: configuredCanvasUrl, monitor: "principal" }, this); else sendCommand("modo_estudo", null, this);
+      });
+
+      /* --- MODO CINEMA & MODO DORMIR --- */
+      document.getElementById("btn-modo-cinema").addEventListener("click", function () {
+        const stVal = document.getElementById("cinema-streaming-sel").value;
+        sendCommand("modo_cinema", stVal ? { streaming: stVal } : {}, this);
+      });
+      document.querySelectorAll(".sleep-min-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".sleep-min-btn").forEach(function (x) { x.classList.remove("active"); });
+          b.classList.add("active");
+          selectedSleepMin = parseInt(b.getAttribute("data-min"), 10);
+        });
+      });
+      document.getElementById("btn-start-sleep").addEventListener("click", function () {
+        const acao = document.getElementById("sleep-action-sel").value;
+        if (acao === "desligar") {
+          openModal({
+            variant: "danger", title: "Ativar timer para desligar?",
+            desc: "Ao fim de " + selectedSleepMin + " minutos, o volume sera reduzido, a midia pausada, o brilho restaurado e o notebook desligado.",
+            confirmText: "Sim, ativar timer",
+            onConfirm: function () { sendCommand("modo_dormir", { minutos: selectedSleepMin, acao_final: acao }, null); }
+          });
+        } else {
+          sendCommand("modo_dormir", { minutos: selectedSleepMin, acao_final: acao }, null);
+        }
+      });
+
+      /* --- CONTINUAR ASSISTINDO & FILA DA NOITE --- */
+      function loadList(key) { try { const v = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+      function saveList(key, arr) { try { localStorage.setItem(key, JSON.stringify(arr.slice(0, 20))); } catch (e) {} }
+      function recordContinue(item) {
+        let cur = loadList(CONTINUE_KEY).filter(function (x) { return x.url !== item.url; });
+        cur.unshift({ title: item.title, service: item.service, url: item.url });
+        saveList(CONTINUE_KEY, cur.slice(0, 8)); renderWatchLists();
+      }
+      function renderWatchLists() {
+        function fill(elId, storageKey, emptyText, recordOnPlay) {
+          const el = document.getElementById(elId);
+          const list = loadList(storageKey);
+          el.innerHTML = "";
+          if (!list.length) {
+            const p = document.createElement("div"); p.className = "brand-sub"; p.textContent = emptyText; el.appendChild(p); return;
+          }
+          list.forEach(function (item, idx) {
+            const row = document.createElement("div"); row.className = "queue-item";
+            const openBtn = document.createElement("button"); openBtn.className = "queue-open"; openBtn.type = "button";
+            const t = document.createElement("strong"); t.textContent = item.title;
+            const s = document.createElement("span"); s.textContent = item.service + " • " + item.url;
+            openBtn.appendChild(t); openBtn.appendChild(s);
+            openBtn.addEventListener("click", async function () {
+              const res = await sendCommand("abrir_video", { url: item.url }, null);
+              if (res && res.ok && recordOnPlay) recordContinue(item);
+            });
+            const del = document.createElement("button"); del.className = "queue-del"; del.type = "button"; del.textContent = "×";
+            del.addEventListener("click", function () {
+              const cur = loadList(storageKey); cur.splice(idx, 1); saveList(storageKey, cur); renderWatchLists();
+            });
+            row.appendChild(openBtn); row.appendChild(del); el.appendChild(row);
+          });
+        }
+        fill("continue-list", CONTINUE_KEY, "Nenhum titulo recente ainda. Os itens abertos pela fila aparecem aqui.", false);
+        fill("queue-list", QUEUE_KEY, "Fila vazia. Adicione um titulo com link https:// do YouTube, Prime Video ou Crunchyroll.", true);
+      }
+
+      document.getElementById("queue-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const title = document.getElementById("queue-title").value.trim();
+        const service = document.getElementById("queue-service").value;
+        const url = document.getElementById("queue-url").value.trim();
+        if (!title || !url) { setResult("err", "Fila da noite", "Informe titulo e link https://."); return; }
+        if (!/^https:\/\/(www\.)?(youtube\.com|primevideo\.com|crunchyroll\.com)(\/|$)/i.test(url)) {
+          setResult("err", "Dominio nao permitido", "Use apenas links https:// de youtube.com, primevideo.com ou crunchyroll.com."); return;
+        }
+        const q = loadList(QUEUE_KEY); q.push({ title: title, service: service, url: url }); saveList(QUEUE_KEY, q);
+        document.getElementById("queue-title").value = ""; document.getElementById("queue-url").value = "";
+        renderWatchLists(); setResult("ok", "Fila da noite", "Adicionado: " + title);
+      });
+
+      /* --- PAGINA ENVIAR --- */
+      document.getElementById("send-link-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const url = document.getElementById("send-link-url").value.trim();
+        const mon = document.getElementById("send-link-mon").value;
+        if (!url) { setResult("err", "Link vazio", "Cole uma URL https://."); return; }
+        sendCommand("enviar_link", { url: url, monitor: mon }, null);
+      });
+      const sendTextVal = document.getElementById("send-text-val");
+      sendTextVal.addEventListener("input", function () { document.getElementById("send-text-count").textContent = sendTextVal.value.length + " / 2000"; });
+      document.getElementById("send-text-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const texto = sendTextVal.value;
+        const colar = document.getElementById("send-text-paste").checked;
+        if (!texto) { setResult("err", "Texto vazio", "Digite algum texto para enviar."); return; }
+        sendCommand("enviar_texto", { texto: texto, colar: colar }, null, { skipRefresh: true });
+      });
+      const kbdTextVal = document.getElementById("kbd-text-val");
+      kbdTextVal.addEventListener("input", function () { document.getElementById("kbd-text-count").textContent = kbdTextVal.value.length + " / 2000"; });
+      document.getElementById("send-kbd-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const texto = kbdTextVal.value;
+        const enter = document.getElementById("kbd-enter-chk").checked;
+        if (!texto) { setResult("err", "Teclado vazio", "Digite algo para enviar ao app em foco."); return; }
+        sendCommand("digitar_texto", { texto: texto, enviar_enter: enter }, null, { skipRefresh: true });
+      });
+      document.getElementById("send-file-form").addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const input = document.getElementById("send-file-input");
+        const file = input.files && input.files[0];
+        if (!file) { setResult("err", "Nenhum arquivo", "Escolha um arquivo antes de enviar."); return; }
+        const token = getToken();
+        if (!token) { showAuthScreen("Informe o token para enviar arquivo."); return; }
+        const btn = document.getElementById("send-file-btn");
+        btn.disabled = true; setResult("busy", "Enviando arquivo", "Transferindo " + file.name + "...");
+        try {
+          const resp = await fetch("/enviar-arquivo", {
+            method: "POST", cache: "no-store",
+            headers: { "X-Chulapito-Token": token, "X-File-Name": encodeURIComponent(file.name) },
+            body: file
+          });
+          const data = await resp.json();
+          if (resp.status === 401) { showAuthScreen("Token recusado (401)."); return; }
+          if (resp.ok && data.ok) { input.value = ""; setResult("ok", "Arquivo salvo", data.message); }
+          else setResult("err", "Envio bloqueado (" + resp.status + ")", data.error || "Falha ao enviar arquivo");
+        } catch (e) { setResult("err", "Falha no envio", "Nao foi possivel transferir o arquivo."); }
+        finally { btn.disabled = false; }
+      });
+
+      /* --- PRESENCA & HISTORICO --- */
+      document.getElementById("presence-save-btn").addEventListener("click", function () {
+        const ativo = document.getElementById("presence-toggle").checked;
+        const tol = parseInt(document.getElementById("presence-tol").value, 10) || 5;
+        sendCommand("presenca_configurar", { ativo: ativo, tolerancia_minutos: tol }, null);
+      });
+      document.getElementById("load-history-btn").addEventListener("click", async function () {
+        const token = getToken();
+        if (!token) { showAuthScreen("Informe o token."); return; }
+        const box = document.getElementById("history-list");
+        try {
+          const resp = await fetch("/historico", { cache: "no-store", headers: { "X-Chulapito-Token": token } });
+          if (resp.status === 401) { showAuthScreen("Token recusado (401)."); return; }
+          const data = await resp.json();
+          box.innerHTML = "";
+          (data.items || []).slice(0, 25).forEach(function (it) {
+            const row = document.createElement("div"); row.className = "hist-row";
+            const left = document.createElement("span"); left.textContent = it.time + " • " + it.command + " — " + it.result;
+            const right = document.createElement("span"); right.className = it.ok ? "ok-tag" : "err-tag"; right.textContent = it.ok ? "OK" : "ERRO";
+            row.appendChild(left); row.appendChild(right); box.appendChild(row);
+          });
+          box.classList.remove("hidden");
+        } catch (e) { setResult("err", "Historico", "Nao foi possivel carregar o historico."); }
+      });
+      cancelShutdownQuick.addEventListener("click", function () { sendCommand("cancelar_desligar", null, null); });
+
+      /* --- MODAIS DE CONFIRMACAO --- */
+      function openModal(opts) {
+        modalBox.className = "modal " + (opts.variant || "danger");
+        modalTitle.textContent = opts.title; modalDesc.textContent = opts.desc;
+        if (opts.listHtml) { modalList.innerHTML = opts.listHtml; modalList.classList.remove("hidden"); }
+        else modalList.classList.add("hidden");
+        modalConfirm.textContent = opts.confirmText || "Confirmar";
+        modalConfirm.className = opts.variant === "warn" ? "btn-confirm-blue" : "btn-confirm-danger";
+        pendingAction = opts.onConfirm; confirmModal.classList.remove("hidden");
+      }
+      function closeModal() { confirmModal.classList.add("hidden"); pendingAction = null; }
+
+      function confirmModoJogo(btn) {
+        openModal({
+          variant: "warn", title: "Ativar Modo Jogo?",
+          desc: "A ponte vai fechar streamings e apps de trabalho (educadamente primeiro) e abrir seus apps de jogo.",
+          listHtml: "<div><strong>Vai fechar:</strong> Streamings + Chrome, VS Code, Teams, Word, Excel, PowerPoint e Outlook.</div><div style='margin-top:6px'><strong>Vai abrir:</strong> Discord, Steam, Spotify e NitroSense.</div>",
+          confirmText: "Sim, ativar Modo Jogo",
+          onConfirm: function () { sendCommand("modo_jogo", null, btn); }
+        });
+      }
+      function confirmDesligar(btn) {
+        openModal({
+          variant: "danger", title: "Desligar o notebook?",
+          desc: "Isso vai restaurar o brilho interno e agendar o desligamento do Windows em 30 segundos (pode cancelar em seguida).",
+          confirmText: "Sim, desligar agora",
+          onConfirm: function () { sendCommand("desligar", null, btn); }
+        });
+      }
+      function confirmReiniciar(btn) {
+        openModal({
+          variant: "danger", title: "Reiniciar o notebook?",
+          desc: "Isso vai restaurar o brilho interno e agendar o reinicio do Windows em 30 segundos (pode cancelar em seguida).",
+          confirmText: "Sim, reiniciar agora",
+          onConfirm: function () { sendCommand("reiniciar", null, btn); }
+        });
+      }
+
+      document.getElementById("btn-modo-jogo").addEventListener("click", function () { confirmModoJogo(this); });
+      document.getElementById("games-modo-jogo-btn").addEventListener("click", function () { confirmModoJogo(this); });
+      document.getElementById("btn-desligar").addEventListener("click", function () { confirmDesligar(this); });
+      document.getElementById("btn-reiniciar").addEventListener("click", function () { confirmReiniciar(this); });
+      modalCancel.addEventListener("click", closeModal);
+      confirmModal.addEventListener("click", function (ev) { if (ev.target === confirmModal) closeModal(); });
+      modalConfirm.addEventListener("click", function () { const fn = pendingAction; closeModal(); if (fn) fn(); });
+
+      /* --- PWA --- */
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {}); });
+      }
+      window.addEventListener("beforeinstallprompt", function (ev) { ev.preventDefault(); deferredInstallPrompt = ev; installBtn.classList.remove("hidden"); });
+      window.addEventListener("appinstalled", function () { deferredInstallPrompt = null; installBtn.classList.add("hidden"); });
+      installBtn.addEventListener("click", async function () {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch (e) {}
+        deferredInstallPrompt = null; installBtn.classList.add("hidden");
+      });
+
+      renderWatchLists();
+      checkHealth();
+      healthTimer = setInterval(function () { if (!document.hidden) checkHealth(); }, HEALTH_INTERVAL_MS);
+      sleepTickTimer = setInterval(function () {
+        if (sleepRemSec > 0) {
+          sleepRemSec -= 1;
+          const cdEl = document.getElementById("sleep-countdown");
+          if (!cdEl.classList.contains("hidden")) {
+            const suf = cdEl.textContent.split(" ").slice(1).join(" ");
+            cdEl.textContent = formatMMSS(sleepRemSec) + (suf ? " " + suf : "");
+          }
+        }
+      }, 1000);
+      initAuth();
+    })();
+  </script>
+</body>
+</html>
