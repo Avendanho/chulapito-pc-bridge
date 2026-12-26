@@ -17,6 +17,7 @@ from pathlib import Path
 import win_audio
 import win_system
 import bridge_features
+import youtube_search
 
 BRIDGE_DIR = Path(__file__).resolve().parent
 BASE = BRIDGE_DIR.parent
@@ -1042,6 +1043,35 @@ def move_window_to_secondary_and_fullscreen(hwnd, target_monitor):
     }
 
 
+def request_video_player_fullscreen(hwnd, timeout_seconds=3.5):
+    transitional_titles = (
+        "",
+        "sem título",
+        "sem titulo",
+        "untitled",
+        "nova guia",
+        "new tab",
+        "youtube - google chrome",
+        "carregando",
+    )
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        if not user32.IsWindow(hwnd):
+            return False
+        cur_title = get_window_title(hwnd).strip().lower()
+        if cur_title and cur_title not in transitional_titles and not cur_title.startswith(("sem título", "sem titulo", "untitled")):
+            break
+        time.sleep(0.25)
+    if not user32.IsWindow(hwnd):
+        return False
+    time.sleep(0.6)
+    if not focus_window_safely(hwnd):
+        return False
+    send_virtual_key(VK_F)
+    time.sleep(0.25)
+    return True
+
+
 def wait_for_streaming_window(proc_names, before_hwnds, title_hints=None, timeout_seconds=9.0, allow_existing_match=False):
     hints = [h.lower() for h in (title_hints or []) if h]
     start = time.monotonic()
@@ -1854,7 +1884,7 @@ def safe_history_summary(cmd_name, payload_res):
             modo = payload_res.get("modo_abertura") or "ok"
             svc = payload_res.get("servico") or "streaming"
             return f"{modo} ({svc})"
-        return f"recusado ({str(payload_res.get('error', 'erro'))[:60]})"
+        return "recusado"
     if cmd_name in ("enviar_link", "abrir_video"):
         return f"link processado ({payload_res.get('streaming_aberto') or payload_res.get('monitor_solicitado') or 'ok'})"
     return payload_res.get("message") or payload_res.get("error") or ("ok" if payload_res.get("ok") else "erro")
@@ -2631,25 +2661,23 @@ def open_named_command(cmd_name):
 
 
 def _apply_youtube_timestamp(url, seconds):
-    """Adiciona ou atualiza o parametro de tempo ?t=<seg>s em links de video do YouTube."""
-    if not isinstance(seconds, int) or seconds <= 0:
-        return url, False
-    parsed = urllib.parse.urlsplit(url)
-    host = (parsed.hostname or "").lower()
-    path_low = (parsed.path or "").lower()
-    is_video_url = (
-        (host == "youtu.be" and len(parsed.path.strip("/")) >= 4)
-        or (host in ("youtube.com", "www.youtube.com", "m.youtube.com") and (
-            path_low.startswith("/watch") or path_low.startswith("/live/") or path_low.startswith("/shorts/")
-        ))
-    )
-    if not is_video_url:
-        return url, False
-    q_items = [(k, v) for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True) if k.lower() != "t"]
-    q_items.append(("t", f"{seconds}s"))
-    new_query = urllib.parse.urlencode(q_items)
-    rebuilt = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, new_query, parsed.fragment))
-    return rebuilt, True
+    """Adiciona ou substitui o tempo em um link direto de video do YouTube."""
+    return youtube_search.apply_youtube_timestamp(url, seconds)
+
+
+def _format_video_position(seconds):
+    if seconds is None:
+        return "posicao nao informada"
+    hours, remainder = divmod(seconds, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    parts = []
+    if hours:
+        parts.append(f"{hours} hora" if hours == 1 else f"{hours} horas")
+    if minutes:
+        parts.append(f"{minutes} minuto" if minutes == 1 else f"{minutes} minutos")
+    if seconds or not parts:
+        parts.append(f"{seconds} segundo" if seconds == 1 else f"{seconds} segundos")
+    return " e ".join(parts)
 
 
 def run_command(name, payload_data=None):
@@ -2897,8 +2925,10 @@ def run_command(name, payload_data=None):
                 "command": name,
             }
 
-        # 5) Resolver modo_abertura (link_exato vs busca) e URL final
+        # 5) Resolver modo_abertura (link_exato, video resolvido ou busca de fallback)
         posicao_usada = None
+        video_resolvido = None
+        estado_busca = None
         if valid_url:
             detected_svc = detect_streaming_service_from_url(valid_url)
             if not detected_svc:
@@ -2912,20 +2942,23 @@ def run_command(name, payload_data=None):
             target_svc = detected_svc
             modo_abertura = "link_exato"
             final_url = valid_url
-            if posicao is not None and posicao > 0:
+            if posicao is not None:
                 if target_svc == "youtube":
                     final_url, applied = _apply_youtube_timestamp(valid_url, posicao)
                     if applied:
                         posicao_usada = posicao
-                        posicao_status = f"aplicada no link ({posicao}s)"
+                        posicao_status = f"aplicada no link ({_format_video_position(posicao)})"
                     else:
                         posicao_status = "ignorada (link do YouTube sem rota de video direta para parametro de tempo)"
                 else:
                     posicao_status = f"ignorada ({STREAMING_SERVICES[target_svc]['label']} nao suporta parametro de tempo por link)"
-            elif posicao == 0:
-                posicao_status = "0s (inicio do video)"
             else:
-                posicao_status = "nao informada"
+                posicao_usada = youtube_search.youtube_timestamp_seconds(valid_url) if target_svc == "youtube" else None
+                posicao_status = (
+                    f"mantida do link ({_format_video_position(posicao_usada)})"
+                    if posicao_usada is not None
+                    else "nao informada"
+                )
         else:
             if not servico:
                 return 400, {
@@ -2934,19 +2967,39 @@ def run_command(name, payload_data=None):
                     "command": name,
                 }
             target_svc = servico
-            modo_abertura = "busca"
             termo = f"{titulo} {canal}".strip() if canal else titulo
             if target_svc == "youtube":
-                final_url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": termo})
+                video_resolvido, estado_busca = youtube_search.resolve_youtube_video(titulo, canal)
+                if video_resolvido:
+                    final_url = youtube_search.build_video_url(video_resolvido["video_id"], posicao)
+                    modo_abertura = "video_resolvido"
+                    posicao_usada = posicao
+                    posicao_status = (
+                        f"aplicada no link ({_format_video_position(posicao)})"
+                        if posicao is not None
+                        else "nao informada"
+                    )
+                else:
+                    modo_abertura = "busca_fallback"
+                    final_url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": termo})
+                    posicao_status = (
+                        f"nao aplicada na busca ({_format_video_position(posicao)})"
+                        if posicao is not None
+                        else "nao informada"
+                    )
             elif target_svc == "prime_video":
+                modo_abertura = "busca"
                 final_url = "https://www.primevideo.com/search?" + urllib.parse.urlencode({"phrase": termo})
             else:
+                modo_abertura = "busca"
                 final_url = "https://www.crunchyroll.com/search?" + urllib.parse.urlencode({"q": termo})
-
-            if posicao is not None and posicao > 0:
-                posicao_status = f"ignorada na busca ({posicao}s; escolha o video com o controle remoto)"
-            else:
-                posicao_status = "nao aplicada (modo busca)"
+            if target_svc != "youtube":
+                if posicao is not None:
+                    posicao_status = (
+                        f"nao aplicada na busca ({_format_video_position(posicao)}; escolha o video)"
+                    )
+                else:
+                    posicao_status = "nao informada"
 
         # 6) Fechar streamings anteriores (sem tocar em abas de trabalho) e abrir no 2o monitor em tela cheia
         close_info = close_all_streamings()
@@ -2959,28 +3012,59 @@ def run_command(name, payload_data=None):
         all_warnings = list(close_info["avisos"]) + list(placed.get("warnings", []))
         if placed.get("window_hwnd"):
             register_streaming_window(target_svc, placed["window_hwnd"], surface="chrome")
+        player_fullscreen_requested = False
+        if modo_abertura in ("link_exato", "video_resolvido") and placed.get("window_hwnd"):
+            player_fullscreen_requested = request_video_player_fullscreen(placed["window_hwnd"])
+            if not player_fullscreen_requested:
+                all_warnings.append("nao foi possivel focar o player para solicitar tela cheia")
         LAST_STREAMING_SERVICE = target_svc
 
         svc_label = STREAMING_SERVICES[target_svc]["label"]
         fechados = close_info["fechados"]
-        acao_lbl = f"Link exato aberto no {svc_label}" if modo_abertura == "link_exato" else f"Busca aberta no {svc_label} (escolha o video com o controle remoto)"
-        partes = [acao_lbl]
-        if titulo:
-            partes.append(f"titulo: {titulo}")
-        if canal:
-            partes.append(f"canal: {canal}")
-        partes.append(f"posicao: {posicao_status}")
-        if placed.get("on_secondary_monitor"):
-            mon_txt = f"2o monitor ({placed.get('monitor', '')})"
-            mon_txt += " em tela cheia" if placed.get("fullscreen") else " maximizado"
-            partes.append(mon_txt)
-        partes.append(
-            f"outros streamings fechados: {', '.join(fechados)}"
-            if fechados
-            else "nenhum outro streaming estava aberto"
+        monitor_txt = (
+            "segundo monitor"
+            if placed.get("on_secondary_monitor")
+            else f"monitor {placed.get('monitor') or 'principal'}"
         )
+        tela_txt = "em tela cheia" if placed.get("fullscreen") else "maximizado (tela cheia nao confirmada)"
+        if modo_abertura in ("link_exato", "video_resolvido"):
+            if posicao_usada is not None and posicao_usada > 0:
+                mensagem = (
+                    f"Video aberto no {monitor_txt} ({svc_label}), "
+                    f"a partir de {_format_video_position(posicao_usada)}, {tela_txt}."
+                )
+            elif posicao_usada == 0:
+                mensagem = f"Video aberto no {monitor_txt} ({svc_label}), do inicio, {tela_txt}."
+            else:
+                mensagem = f"Video aberto no {monitor_txt} ({svc_label}), {tela_txt}."
+                if posicao is not None:
+                    mensagem += (
+                        f" O tempo informado nao foi aplicado porque o {svc_label} nao suporta tempo pelo link."
+                    )
+            if video_resolvido:
+                titulo_canal = video_resolvido["title"] + (
+                    f" — {video_resolvido['channel']}" if video_resolvido["channel"] else ""
+                )
+                if video_resolvido["uncertain"]:
+                    mensagem += f" Havia resultados parecidos; abri o mais provavel: {titulo_canal}."
+                else:
+                    mensagem += f" Video: {titulo_canal}."
+        elif modo_abertura == "busca_fallback":
+            motivo = (
+                "a consulta ao YouTube demorou ou falhou"
+                if estado_busca == "indisponivel"
+                else "nao encontrei o video exato"
+            )
+            mensagem = (
+                f"Como {motivo}, abri a busca do {svc_label} no {monitor_txt}, "
+                f"{tela_txt}, para voce escolher."
+            )
+        else:
+            mensagem = f"Busca do {svc_label} aberta no {monitor_txt}, {tela_txt}, para voce escolher o video."
+        if fechados:
+            mensagem += f" Streaming anterior fechado: {', '.join(fechados)}."
         if all_warnings:
-            partes.append(f"avisos: {'; '.join(all_warnings)}")
+            mensagem += f" Aviso: {'; '.join(all_warnings)}."
 
         res = {
             "ok": True,
@@ -2990,12 +3074,15 @@ def run_command(name, payload_data=None):
             "streaming_aberto": svc_label,
             "titulo_recebido": titulo or None,
             "canal_recebido": canal or None,
+            "titulo_aberto": video_resolvido["title"] if video_resolvido else None,
+            "canal_aberto": video_resolvido["channel"] if video_resolvido else None,
             "posicao_recebida": posicao,
             "posicao_usada": posicao_usada,
             "posicao_status": posicao_status,
             "streamings_fechados": fechados,
+            "player_fullscreen_requested": player_fullscreen_requested,
             "warnings": all_warnings,
-            "message": " | ".join(partes),
+            "message": mensagem,
         }
         res.update(placed)
         return 200, res

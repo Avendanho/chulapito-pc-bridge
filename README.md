@@ -86,6 +86,7 @@ ChulapitoPCBridge/
 ├── config.example.json          # Modelo genérico de configuração (copie para config.json)
 ├── bridge/
 │   ├── server.py                # Servidor HTTP local, validação e Win32/ctypes
+│   ├── youtube_search.py        # Resolve título + canal em vídeo direto, sem baixar mídia
 │   ├── win_audio.py             # Controle de volume via Core Audio COM (ctypes)
 │   ├── win_system.py            # Brilho interno WMI, SMTC, telemetria, presença, backup
 │   └── bridge_features.py       # Jogos Steam locais, avisos inteligentes, rotinas e Discord
@@ -103,7 +104,9 @@ ChulapitoPCBridge/
 │   ├── build.sh                    # Compila o APK localmente (chave gerada só no seu PC)
 │   └── app/src/main/               # Código-fonte Java, Manifesto e recursos do app Android
 ├── tests/
-│   └── test_bridge.py              # Testes automatizados de segurança, validação e API
+│   ├── test_bridge.py                   # Testes automatizados de segurança, validação e API
+│   ├── test_youtube_search.py           # Resolução do vídeo, tempo no link e domínio seguro
+│   └── test_video_player_fullscreen.py  # Foco e atalho de tela cheia do player
 ├── .github/workflows/
 │   └── tests.yml                   # CI no GitHub Actions (windows-latest)
 └── docs/
@@ -230,8 +233,8 @@ Confirme que aparece **`(tailnet only)`** — nunca use `tailscale funnel`.
 
 A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver no PC** (Java puro, sem bibliotecas de terceiros e sem analytics), criado para mandar o vídeo que você está assistindo no celular direto para o segundo monitor do notebook em tela cheia por meio do comando fixo **`abrir_video_do_celular`**:
 
-- **Alvo de Compartilhamento (`Compartilhar → Ver no PC`):** envia o link `https://` exato de YouTube (`youtube.com`, `youtu.be`), Prime Video (`primevideo.com`) ou Crunchyroll (`crunchyroll.com`) para `abrir_video_do_celular`. A ponte fecha outros streamings abertos, abre o link exato no segundo monitor em tela cheia e, no YouTube, aplica o parâmetro `?t=<segundos>s` quando `posicao_segundos` é informada.
-- **Botão nos Controles Rápidos (Quick Settings Tile):** lê a sessão de mídia ativa (serviço, título, canal e posição) e envia para `abrir_video_do_celular`. Quando não há URL, a ponte abre a busca do serviço (ex.: busca no YouTube com `titulo + canal`) no segundo monitor em tela cheia, fechando outros streamings, para você escolher o vídeo exato com o controle remoto — sem clicar em resultados no chute.
+- **Alvo de Compartilhamento (`Compartilhar → Ver no PC`):** envia o link `https://` exato de YouTube (`youtube.com`, `youtu.be`), Prime Video (`primevideo.com`) ou Crunchyroll (`crunchyroll.com`) para `abrir_video_do_celular`. A ponte fecha streamings reconhecidos sem tocar em abas de trabalho, abre uma janela separada no segundo monitor e aplica `?t=<segundos>s` no YouTube. Sem link, o YouTube é consultado por até 4 segundos e o vídeo mais compatível com título + canal é aberto diretamente; resultados ambíguos são informados e a busca só abre se nenhum vídeo for encontrado. A consulta lê apenas metadados públicos, não baixa mídia e o histórico guarda somente modo e serviço, nunca título, canal ou URL.
+- **Botão nos Controles Rápidos (Quick Settings Tile):** lê a sessão de mídia ativa (serviço, título, canal e posição) e envia para `abrir_video_do_celular`. No YouTube sem link, a ponte resolve o vídeo exato por título + canal em até 4 segundos (somente metadados públicos, sem baixar mídia) e abre direto com `?t=<segundos>s` em tela cheia no segundo monitor, avisando se houver resultados parecidos e abrindo a busca apenas como último recurso quando nenhum vídeo é encontrado.
 - **Privacidade e validação:** `abrir_video_do_celular` exige `X-Chulapito-Token`, aceita apenas os campos `servico`, `titulo`, `canal`, `posicao_segundos` e `url` (com limites de tamanho, inteiro `>= 0` e lista fechada de domínios) e grava no histórico apenas o comando, o modo resumido (`link_exato`/`busca`) e o serviço — nunca o título ou a URL assistida.
 - **Segurança no aparelho:** o token é digitado no app e guardado criptografado com AES-GCM no `AndroidKeyStore` (`TokenStore.java`), nunca no código; o cliente (`BridgeClient.java`) só aceita `HTTPS` para o host configurado, sem redirecionamentos e sem registrar o token em log.
 - **Compilação local:** consulte [`android/README.md`](android/README.md), troque o host de exemplo `seu-pc.sua-rede.ts.net` em `BridgeClient.java` pelo endereço privado do seu PC na Tailscale e compile com `android/setup-tools.sh` e `android/build.sh` (gerando sua própria chave de assinatura local, nunca versionada).

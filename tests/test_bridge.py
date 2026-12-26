@@ -287,7 +287,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         # 5) Historico nao deve vazar titulo/url detalhados mesmo apos rejeicoes
         st_h, d_h = self._req("GET", "/historico")
         self.assertEqual(st_h, 200)
-        hist_text = json.dumps(d_h.get("historico", []), ensure_ascii=False)
+        hist_text = json.dumps(d_h.get("items", []), ensure_ascii=False)
         self.assertNotIn("evil.example.com", hist_text)
         self.assertNotIn("Video sem servico", hist_text)
 

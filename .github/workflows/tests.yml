@@ -20,7 +20,7 @@ jobs:
           python-version: "3.12"
 
       - name: Verificar sintaxe Python
-        run: python -m py_compile bridge/server.py bridge/win_audio.py bridge/win_system.py bridge/bridge_features.py tests/test_bridge.py
+        run: python -m py_compile bridge/server.py bridge/win_audio.py bridge/win_system.py bridge/bridge_features.py bridge/youtube_search.py tests/test_bridge.py tests/test_youtube_search.py tests/test_video_player_fullscreen.py
 
       - name: Executar testes automatizados
         run: python -m unittest discover -s tests -v

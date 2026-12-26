@@ -3470,7 +3470,8 @@
         } else if (cmd === "abrir_video_do_celular") {
           const svcM = raw.match(/\((youtube|prime_video|crunchyroll)\)/i);
           const svc = svcM ? (STREAM_LABELS[svcM[1].toLowerCase()] || svcM[1]) : "streaming";
-          if (ok && rawLow.includes("busca")) sentence = "Você mandou um vídeo do celular e a busca do " + svc + " abriu no segundo monitor.";
+          if (ok && rawLow.includes("video_resolvido")) sentence = "Você mandou um vídeo do celular e ele abriu direto no " + svc + " no segundo monitor.";
+          else if (ok && rawLow.includes("busca")) sentence = "Você mandou um vídeo do celular e a busca do " + svc + " abriu no segundo monitor.";
           else if (ok) sentence = "Você mandou um vídeo do celular e o link abriu no " + svc + " no segundo monitor.";
           else sentence = "O vídeo enviado pelo celular foi recusado porque faltavam dados ou o link não era permitido.";
         } else if (cmd === "abrir_jogo_steam") {
