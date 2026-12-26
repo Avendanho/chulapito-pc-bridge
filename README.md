@@ -207,7 +207,7 @@ Confirme que aparece **`(tailnet only)`** — nunca use `tailscale funnel`.
 | Categoria | Comandos fixos (`config.json`) |
 | --- | --- |
 | **Cenas e modos** | `modo_cinema`, `sair_modo_cinema`, `modo_dormir`, `cancelar_modo_dormir`, `modo_jogo`, `modo_jogo_celular`, `modo_estudo`, `desfazer_ultimo_modo` |
-| **Streaming (2º monitor)** | `abrir_youtube`, `abrir_prime_video_app`, `abrir_prime_video`, `abrir_crunchyroll`, `abrir_video` (somente `youtube.com`, `primevideo.com`, `crunchyroll.com` em `https://`) |
+| **Streaming (2º monitor)** | `abrir_youtube`, `abrir_prime_video_app`, `abrir_prime_video`, `abrir_crunchyroll`, `abrir_video`, `abrir_video_do_celular` (somente `youtube.com`, `youtu.be`, `primevideo.com`, `crunchyroll.com` em `https://`) |
 | **Controle remoto** | `tecla_seta_cima`, `tecla_seta_baixo`, `tecla_seta_esquerda`, `tecla_seta_direita`, `tecla_ok`, `tecla_voltar`, `tecla_voltar_navegador`, `tela_cheia_alternar`, `voltar_10s`, `avancar_10s`, `pular_abertura`, `midia_play_pause`, `midia_proxima`, `midia_anterior` |
 | **Volume e brilho** | `volume_definir` (`0`–`100`), `volume_mais`, `volume_menos`, `volume_mudo`, `brilho_minimo`, `brilho_restaurar` |
 | **Mouse e teclado** | `mouse_mover` (`dx`/`dy` entre `-60` e `60`), `mouse_cima`, `mouse_baixo`, `mouse_esquerda`, `mouse_direita`, `mouse_clique`, `mouse_clique_direito`, `rolagem_cima`, `rolagem_baixo`, `digitar_texto`, `tecla_esc`, `tecla_enter`, `tecla_espaco`, `tecla_tab`, `tecla_f5` |
@@ -227,10 +227,11 @@ Confirme que aparece **`(tailnet only)`** — nunca use `tailscale funnel`.
 
 ## App Android companheiro — Ver no PC (`android/`)
 
-A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver no PC** (Java puro, sem bibliotecas de terceiros e sem analytics), criado para mandar o vídeo que você está assistindo no celular direto para o segundo monitor do notebook em tela cheia:
+A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver no PC** (Java puro, sem bibliotecas de terceiros e sem analytics), criado para mandar o vídeo que você está assistindo no celular direto para o segundo monitor do notebook em tela cheia por meio do comando fixo **`abrir_video_do_celular`**:
 
-- **Botão nos Controles Rápidos (Quick Settings Tile):** adiciona o atalho **Ver no PC** na central rápida do Android para ler a sessão de mídia ativa (título, canal e posição) e enviar ao notebook.
-- **Alvo de Compartilhamento (`Compartilhar → Ver no PC`):** envia o link `https://` exato de YouTube, Prime Video ou Crunchyroll para abrir no segundo monitor.
+- **Alvo de Compartilhamento (`Compartilhar → Ver no PC`):** envia o link `https://` exato de YouTube (`youtube.com`, `youtu.be`), Prime Video (`primevideo.com`) ou Crunchyroll (`crunchyroll.com`) para `abrir_video_do_celular`. A ponte fecha outros streamings abertos, abre o link exato no segundo monitor em tela cheia e, no YouTube, aplica o parâmetro `?t=<segundos>s` quando `posicao_segundos` é informada.
+- **Botão nos Controles Rápidos (Quick Settings Tile):** lê a sessão de mídia ativa (serviço, título, canal e posição) e envia para `abrir_video_do_celular`. Quando não há URL, a ponte abre a busca do serviço (ex.: busca no YouTube com `titulo + canal`) no segundo monitor em tela cheia, fechando outros streamings, para você escolher o vídeo exato com o controle remoto — sem clicar em resultados no chute.
+- **Privacidade e validação:** `abrir_video_do_celular` exige `X-Chulapito-Token`, aceita apenas os campos `servico`, `titulo`, `canal`, `posicao_segundos` e `url` (com limites de tamanho, inteiro `>= 0` e lista fechada de domínios) e grava no histórico apenas o comando, o modo resumido (`link_exato`/`busca`) e o serviço — nunca o título ou a URL assistida.
 - **Segurança no aparelho:** o token é digitado no app e guardado criptografado com AES-GCM no `AndroidKeyStore` (`TokenStore.java`), nunca no código; o cliente (`BridgeClient.java`) só aceita `HTTPS` para o host configurado, sem redirecionamentos e sem registrar o token em log.
 - **Compilação local:** consulte [`android/README.md`](android/README.md), troque o host de exemplo `seu-pc.sua-rede.ts.net` em `BridgeClient.java` pelo endereço privado do seu PC na Tailscale e compile com `android/setup-tools.sh` e `android/build.sh` (gerando sua própria chave de assinatura local, nunca versionada).
 

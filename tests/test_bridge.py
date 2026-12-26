@@ -215,6 +215,82 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         st_rdel, _ = self._req("POST", "/command", {"command": "rotina_excluir", "id": rot["id"]})
         self.assertEqual(st_rdel, 200)
 
+    def test_abrir_video_do_celular_security_and_validation(self):
+        # 1) Comando deve estar na lista fechada /commands
+        st_cmds, d_cmds = self._req("GET", "/commands")
+        self.assertEqual(st_cmds, 200)
+        self.assertIn("abrir_video_do_celular", d_cmds.get("commands", []))
+
+        # 2) Sem token ou com token errado deve retornar 401
+        payload_ok_shape = {
+            "command": "abrir_video_do_celular",
+            "servico": "youtube",
+            "url": "https://youtu.be/aqz-KE-bpKQ",
+        }
+        st_no, _ = self._req("POST", "/command", payload_ok_shape, token=None)
+        self.assertEqual(st_no, 401)
+        st_wrong, _ = self._req("POST", "/command", payload_ok_shape, token="token-errado")
+        self.assertEqual(st_wrong, 401)
+
+        # 3) Dominios fora da lista permitida ou esquemas invalidos -> 400
+        bad_urls = [
+            "https://evil.example.com/watch?v=123",
+            "http://youtu.be/aqz-KE-bpKQ",
+            "http://www.youtube.com/watch?v=aqz-KE-bpKQ",
+            "https://www.youtube.com:8443/watch?v=aqz-KE-bpKQ",
+            "javascript:alert(1)",
+            "texto solto sem url",
+        ]
+        for bad_url in bad_urls:
+            st, data = self._req(
+                "POST",
+                "/command",
+                {"command": "abrir_video_do_celular", "servico": "youtube", "url": bad_url},
+            )
+            self.assertEqual(st, 400, f"url={bad_url!r} deveria retornar 400")
+            self.assertFalse(data.get("ok"))
+
+        # 4) Campos invalidos, faltantes ou extras -> 400
+        invalid_payloads = [
+            # falta titulo e url
+            {"command": "abrir_video_do_celular", "servico": "youtube"},
+            # servico fora da lista fechada
+            {"command": "abrir_video_do_celular", "servico": "netflix", "titulo": "Teste"},
+            {"command": "abrir_video_do_celular", "servico": 123, "titulo": "Teste"},
+            # sem url e sem servico
+            {"command": "abrir_video_do_celular", "titulo": "Video sem servico"},
+            # servico divergente do dominio da url
+            {
+                "command": "abrir_video_do_celular",
+                "servico": "crunchyroll",
+                "url": "https://youtu.be/aqz-KE-bpKQ",
+            },
+            # posicao_segundos invalida (negativa, booleana, texto, acima do limite)
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": "Teste", "posicao_segundos": -5},
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": "Teste", "posicao_segundos": True},
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": "Teste", "posicao_segundos": "45"},
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": "Teste", "posicao_segundos": 999999},
+            # titulo e canal fora de tipo/limite ou com controle
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": 999},
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": "A" * 205},
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": "Linha1\nLinha2"},
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": "Ok", "canal": "C" * 125},
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": "Ok", "canal": "Bad\x00Chan"},
+            # campo extra nao permitido
+            {"command": "abrir_video_do_celular", "servico": "youtube", "titulo": "Ok", "shell_cmd": "calc"},
+        ]
+        for body in invalid_payloads:
+            st, data = self._req("POST", "/command", body)
+            self.assertEqual(st, 400, f"payload={body!r} deveria retornar 400")
+            self.assertFalse(data.get("ok"))
+
+        # 5) Historico nao deve vazar titulo/url detalhados mesmo apos rejeicoes
+        st_h, d_h = self._req("GET", "/historico")
+        self.assertEqual(st_h, 200)
+        hist_text = json.dumps(d_h.get("historico", []), ensure_ascii=False)
+        self.assertNotIn("evil.example.com", hist_text)
+        self.assertNotIn("Video sem servico", hist_text)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

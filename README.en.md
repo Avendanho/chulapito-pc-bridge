@@ -39,7 +39,7 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
 - **Live PC telemetry (`GET /estado`)**: active scene, focused app & monitor, active stream, volume/mute, currently playing media (Windows SMTC/Spotify), CPU + thermal zone temperature, RAM, NVIDIA GPU usage/VRAM/temperature, battery/AC status, internal brightness, detected monitors, presence, and uptime.
 - **Touchpad, virtual keyboard & Open Apps**: relative touchpad (`mouse_mover` capped to `-60..60`), virtual keyboard, quick keys, and `GET /apps` + `fechar_janela` (polite `WM_CLOSE` first, confirmation for possible unsaved work, strict protection of OS/bridge/Tailscale/Sunshine processes).
 - **Phone-to-PC transfer, Smart Alerts & Scheduled Routines**: HTTPS link opener, clipboard/paste text (max `2000` chars), sanitized file uploads (executables/scripts blocked), anti-spam `GET /avisos` cursor, and scheduled routines (disabled by default, never shutting down directly).
-- **Android companion app (`android/` — *Ver no PC*)**: pure-Java Android app with a Quick Settings tile and Share target to cast the current video straight to the secondary monitor, storing the bridge token encrypted via `AndroidKeyStore`.
+- **Android companion app (`android/` — *Ver no PC*)**: pure-Java Android app with a Quick Settings tile and Share target backed by the fixed `abrir_video_do_celular` bridge command — casts exact allowed `https://` links (YouTube/youtu.be with `?t=` timestamp, Prime Video, Crunchyroll) or opens a title+channel search fullscreen on the secondary monitor (closing other streaming windows, never clicking results blindly, and logging only summarized mode + service in history), with the token encrypted via `AndroidKeyStore`.
 
 ---
 

@@ -24,7 +24,7 @@ Este documento resume as rotas HTTP, os limites de validação e o modelo de exp
 
 - **Zero `shell=True`**: todos os processos são abertos com `subprocess.Popen(argv, shell=False)`.
 - **Sem caminho livre da rede**: `abrir_jogo_steam` aceita somente `steam_<appid>` presente na varredura ao vivo da Steam; `fechar_janela` aceita somente ID temporário opaco com revalidação de HWND, PID e lista de proteção.
-- **Limites validados no servidor**: `mouse_mover` (`-60..60`), `volume_definir` (`0..100`), `enviar_texto`/`digitar_texto` (máx. `2000` caracteres, nunca executados como comando), `enviar_link` (somente `https://`, sem credenciais ou porta arbitrária), upload (`15 MB`, extensões executáveis bloqueadas).
+- **Limites validados no servidor**: `mouse_mover` (`-60..60`), `volume_definir` (`0..100`), `enviar_texto`/`digitar_texto` (máx. `2000` caracteres, nunca executados como comando), `enviar_link` (somente `https://`, sem credenciais ou porta arbitrária), `abrir_video_do_celular` (somente campos `servico`, `titulo`, `canal`, `posicao_segundos` inteiro `>= 0` e `url` em domínios permitidos de YouTube/youtu.be/Prime Video/Crunchyroll, gravando no histórico apenas modo e serviço sem guardar o que foi assistido), upload (`15 MB`, extensões executáveis bloqueadas).
 - **Acesso remoto somente privado**:
   - Ponte vinculada a `127.0.0.1:8765`.
   - Publicação via `tailscale serve --bg --https=443 http://127.0.0.1:8765` (`tailnet only`, ex.: `https://seu-pc.sua-rede.ts.net`).

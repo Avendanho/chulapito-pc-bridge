@@ -334,7 +334,7 @@ STREAMING_SERVICES = {
         "label": "YouTube",
         "chrome_keywords": ("youtube",),
         "store_keywords": (),
-        "domains": ("youtube.com", "www.youtube.com"),
+        "domains": ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"),
     },
     "prime_video": {
         "label": "Prime Video",
@@ -1849,6 +1849,12 @@ def safe_history_summary(cmd_name, payload_res):
     if cmd_name in SENSITIVE_HISTORY_COMMANDS:
         chars = payload_res.get("chars")
         return f"texto processado ({chars} chars)" if chars is not None else "texto processado"
+    if cmd_name == "abrir_video_do_celular":
+        if payload_res.get("ok"):
+            modo = payload_res.get("modo_abertura") or "ok"
+            svc = payload_res.get("servico") or "streaming"
+            return f"{modo} ({svc})"
+        return f"recusado ({str(payload_res.get('error', 'erro'))[:60]})"
     if cmd_name in ("enviar_link", "abrir_video"):
         return f"link processado ({payload_res.get('streaming_aberto') or payload_res.get('monitor_solicitado') or 'ok'})"
     return payload_res.get("message") or payload_res.get("error") or ("ok" if payload_res.get("ok") else "erro")
@@ -2624,6 +2630,28 @@ def open_named_command(cmd_name):
     return False, f"acao de {cmd_name} nao suportada em lote"
 
 
+def _apply_youtube_timestamp(url, seconds):
+    """Adiciona ou atualiza o parametro de tempo ?t=<seg>s em links de video do YouTube."""
+    if not isinstance(seconds, int) or seconds <= 0:
+        return url, False
+    parsed = urllib.parse.urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    path_low = (parsed.path or "").lower()
+    is_video_url = (
+        (host == "youtu.be" and len(parsed.path.strip("/")) >= 4)
+        or (host in ("youtube.com", "www.youtube.com", "m.youtube.com") and (
+            path_low.startswith("/watch") or path_low.startswith("/live/") or path_low.startswith("/shorts/")
+        ))
+    )
+    if not is_video_url:
+        return url, False
+    q_items = [(k, v) for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True) if k.lower() != "t"]
+    q_items.append(("t", f"{seconds}s"))
+    new_query = urllib.parse.urlencode(q_items)
+    rebuilt = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, new_query, parsed.fragment))
+    return rebuilt, True
+
+
 def run_command(name, payload_data=None):
     global ACTIVE_SCENE, LAST_STREAMING_SERVICE
     payload_data = payload_data or {}
@@ -2768,6 +2796,208 @@ def run_command(name, payload_data=None):
         elif placed and all_warnings:
             res["warnings"] = all_warnings
             res["message"] = f"{msg} | aviso: {'; '.join(all_warnings)}"
+        return 200, res
+
+    if action == "abrir_video_do_celular":
+        allowed_keys = {"command", "servico", "titulo", "canal", "posicao_segundos", "url"}
+        extra = set(payload_data.keys()) - allowed_keys
+        if extra:
+            return 400, {
+                "ok": False,
+                "error": f"campos nao permitidos em {name}: {', '.join(sorted(extra))}",
+                "command": name,
+            }
+
+        allowed_domains = spec.get(
+            "allowed_domains",
+            [
+                "youtube.com",
+                "www.youtube.com",
+                "m.youtube.com",
+                "youtu.be",
+                "primevideo.com",
+                "www.primevideo.com",
+                "crunchyroll.com",
+                "www.crunchyroll.com",
+            ],
+        )
+        max_title = int(spec.get("max_title_chars", 200))
+        max_channel = int(spec.get("max_channel_chars", 120))
+        max_pos = int(spec.get("max_position_seconds", 86400))
+
+        # 1) Validar servico (quando informado)
+        raw_servico = payload_data.get("servico")
+        servico = None
+        if raw_servico is not None:
+            if not isinstance(raw_servico, str) or raw_servico.strip().lower() not in STREAMING_SERVICES:
+                return 400, {
+                    "ok": False,
+                    "error": "servico invalido: use youtube, prime_video ou crunchyroll",
+                    "command": name,
+                }
+            servico = raw_servico.strip().lower()
+
+        # 2) Validar titulo e canal (tipos, caracteres de controle e tamanho)
+        raw_titulo = payload_data.get("titulo")
+        titulo = ""
+        if raw_titulo is not None:
+            if not isinstance(raw_titulo, str):
+                return 400, {"ok": False, "error": "campo titulo deve ser texto", "command": name}
+            if any(ord(c) < 32 and c not in ("\t", " ") for c in raw_titulo):
+                return 400, {"ok": False, "error": "campo titulo contem caracteres invalidos", "command": name}
+            titulo = " ".join(raw_titulo.split())
+            if len(titulo) > max_title:
+                return 400, {
+                    "ok": False,
+                    "error": f"titulo excede o limite de {max_title} caracteres",
+                    "command": name,
+                }
+
+        raw_canal = payload_data.get("canal")
+        canal = ""
+        if raw_canal is not None:
+            if not isinstance(raw_canal, str):
+                return 400, {"ok": False, "error": "campo canal deve ser texto", "command": name}
+            if any(ord(c) < 32 and c not in ("\t", " ") for c in raw_canal):
+                return 400, {"ok": False, "error": "campo canal contem caracteres invalidos", "command": name}
+            canal = " ".join(raw_canal.split())
+            if len(canal) > max_channel:
+                return 400, {
+                    "ok": False,
+                    "error": f"canal excede o limite de {max_channel} caracteres",
+                    "command": name,
+                }
+
+        # 3) Validar posicao_segundos (inteiro >= 0, nunca booleano)
+        raw_pos = payload_data.get("posicao_segundos")
+        posicao = None
+        if raw_pos is not None:
+            if not isinstance(raw_pos, int) or isinstance(raw_pos, bool) or raw_pos < 0 or raw_pos > max_pos:
+                return 400, {
+                    "ok": False,
+                    "error": f"posicao_segundos deve ser inteiro entre 0 e {max_pos}",
+                    "command": name,
+                }
+            posicao = raw_pos
+
+        # 4) Validar url (se informada)
+        raw_url = payload_data.get("url")
+        valid_url = None
+        if raw_url is not None and raw_url != "":
+            if not isinstance(raw_url, str):
+                return 400, {"ok": False, "error": "campo url deve ser texto https://", "command": name}
+            valid_url, err = validate_https_url(raw_url, allowed_domains=allowed_domains)
+            if err:
+                return 400, {"ok": False, "error": err, "command": name}
+
+        if not valid_url and not titulo:
+            return 400, {
+                "ok": False,
+                "error": "informe uma url permitida ou o titulo do video",
+                "command": name,
+            }
+
+        # 5) Resolver modo_abertura (link_exato vs busca) e URL final
+        posicao_usada = None
+        if valid_url:
+            detected_svc = detect_streaming_service_from_url(valid_url)
+            if not detected_svc:
+                return 400, {"ok": False, "error": "dominio da url nao corresponde a um streaming permitido", "command": name}
+            if servico and servico != detected_svc:
+                return 400, {
+                    "ok": False,
+                    "error": f"servico informado ({servico}) nao combina com o dominio da url ({detected_svc})",
+                    "command": name,
+                }
+            target_svc = detected_svc
+            modo_abertura = "link_exato"
+            final_url = valid_url
+            if posicao is not None and posicao > 0:
+                if target_svc == "youtube":
+                    final_url, applied = _apply_youtube_timestamp(valid_url, posicao)
+                    if applied:
+                        posicao_usada = posicao
+                        posicao_status = f"aplicada no link ({posicao}s)"
+                    else:
+                        posicao_status = "ignorada (link do YouTube sem rota de video direta para parametro de tempo)"
+                else:
+                    posicao_status = f"ignorada ({STREAMING_SERVICES[target_svc]['label']} nao suporta parametro de tempo por link)"
+            elif posicao == 0:
+                posicao_status = "0s (inicio do video)"
+            else:
+                posicao_status = "nao informada"
+        else:
+            if not servico:
+                return 400, {
+                    "ok": False,
+                    "error": "campo servico obrigatorio quando nao ha url (youtube, prime_video ou crunchyroll)",
+                    "command": name,
+                }
+            target_svc = servico
+            modo_abertura = "busca"
+            termo = f"{titulo} {canal}".strip() if canal else titulo
+            if target_svc == "youtube":
+                final_url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": termo})
+            elif target_svc == "prime_video":
+                final_url = "https://www.primevideo.com/search?" + urllib.parse.urlencode({"phrase": termo})
+            else:
+                final_url = "https://www.crunchyroll.com/search?" + urllib.parse.urlencode({"q": termo})
+
+            if posicao is not None and posicao > 0:
+                posicao_status = f"ignorada na busca ({posicao}s; escolha o video com o controle remoto)"
+            else:
+                posicao_status = "nao aplicada (modo busca)"
+
+        # 6) Fechar streamings anteriores (sem tocar em abas de trabalho) e abrir no 2o monitor em tela cheia
+        close_info = close_all_streamings()
+        before_hwnds = set(list_visible_windows_for_processes({"chrome.exe"}).keys())
+        ok, msg = open_url_in_chrome(final_url, new_window=True)
+        if not ok:
+            return 500, {"ok": False, "error": msg, "command": name, "servico": target_svc}
+
+        placed = place_streaming_window({"chrome.exe"}, before_hwnds, allow_existing_match=False)
+        all_warnings = list(close_info["avisos"]) + list(placed.get("warnings", []))
+        if placed.get("window_hwnd"):
+            register_streaming_window(target_svc, placed["window_hwnd"], surface="chrome")
+        LAST_STREAMING_SERVICE = target_svc
+
+        svc_label = STREAMING_SERVICES[target_svc]["label"]
+        fechados = close_info["fechados"]
+        acao_lbl = f"Link exato aberto no {svc_label}" if modo_abertura == "link_exato" else f"Busca aberta no {svc_label} (escolha o video com o controle remoto)"
+        partes = [acao_lbl]
+        if titulo:
+            partes.append(f"titulo: {titulo}")
+        if canal:
+            partes.append(f"canal: {canal}")
+        partes.append(f"posicao: {posicao_status}")
+        if placed.get("on_secondary_monitor"):
+            mon_txt = f"2o monitor ({placed.get('monitor', '')})"
+            mon_txt += " em tela cheia" if placed.get("fullscreen") else " maximizado"
+            partes.append(mon_txt)
+        partes.append(
+            f"outros streamings fechados: {', '.join(fechados)}"
+            if fechados
+            else "nenhum outro streaming estava aberto"
+        )
+        if all_warnings:
+            partes.append(f"avisos: {'; '.join(all_warnings)}")
+
+        res = {
+            "ok": True,
+            "command": name,
+            "modo_abertura": modo_abertura,
+            "servico": target_svc,
+            "streaming_aberto": svc_label,
+            "titulo_recebido": titulo or None,
+            "canal_recebido": canal or None,
+            "posicao_recebida": posicao,
+            "posicao_usada": posicao_usada,
+            "posicao_status": posicao_status,
+            "streamings_fechados": fechados,
+            "warnings": all_warnings,
+            "message": " | ".join(partes),
+        }
+        res.update(placed)
         return 200, res
 
     if action == "toggle_fullscreen":

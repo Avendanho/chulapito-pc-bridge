@@ -115,6 +115,22 @@
         "www.crunchyroll.com"
       ]
     },
+    "abrir_video_do_celular": {
+      "action": "abrir_video_do_celular",
+      "allowed_domains": [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtu.be",
+        "primevideo.com",
+        "www.primevideo.com",
+        "crunchyroll.com",
+        "www.crunchyroll.com"
+      ],
+      "max_title_chars": 200,
+      "max_channel_chars": 120,
+      "max_position_seconds": 86400
+    },
     "abrir_vscode": {
       "action": "open_path",
       "target": "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe"
