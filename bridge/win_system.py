@@ -727,3 +727,21 @@ def get_history(limit=40):
             return list(reversed(loaded[-max(1, min(int(limit), MAX_HISTORY_ITEMS)):]))
         except Exception:
             return []
+
+
+def clear_history():
+    """Limpa somente historico.json sem tocar em configuracoes, token, rotinas ou backups."""
+    with _HISTORY_LOCK:
+        prev_count = 0
+        if HISTORY_PATH.exists():
+            try:
+                loaded = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+                if isinstance(loaded, list):
+                    prev_count = len(loaded)
+            except Exception:
+                prev_count = 0
+        try:
+            HISTORY_PATH.write_text("[]", encoding="utf-8")
+        except Exception as exc:
+            return {"ok": False, "error": str(exc), "cleared_count": 0}
+        return {"ok": True, "cleared_count": prev_count}

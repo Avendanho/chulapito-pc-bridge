@@ -217,6 +217,9 @@
     "fechar_janela": {
       "action": "fechar_janela"
     },
+    "historico_limpar": {
+      "action": "historico_limpar"
+    },
     "ligar_notebook": {
       "action": "ligar_notebook",
       "hardware_ready": false

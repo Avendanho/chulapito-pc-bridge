@@ -41,7 +41,8 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 
 ## Principais funções
 
-- **Painel PWA multipágina (8 páginas)** com barra lateral no desktop, barra inferior fixa no celular (responsivo em `390px` sem rolagem horizontal), troca de aba sem recarregar, suporte ao botão **Voltar**, tema **Chapéu de Palha** (escuro e claro) e vibração curta configurável.
+- **Painel PWA multipágina (8 páginas)** com barra lateral no desktop, barra inferior confortável de 5 abas + gaveta **Mais** no celular (responsivo em `384px`, `390px` e `412px`, retrato e paisagem, sem rolagem horizontal e sem texto cortado), troca de aba sem recarregar, suporte ao botão **Voltar**, tema **Chapéu de Palha** (escuro e claro), vibração curta configurável e atualização automática do Service Worker sem precisar limpar cache manualmente.
+- **Avisos em linguagem simples**: sucessos, avisos e erros explicam em português claro o que aconteceu e o que fazer agora, sem exibir códigos HTTP crus, JSON ou nomes internos de comando; erros e avisos importantes ficam visíveis até o usuário fechar ou tentar de novo.
 - **Busca global de comandos**: filtra comandos, páginas e jogos instalados da Steam pelo nome e só executa ao tocar.
 - **Controle remoto de streaming + Modo só controle**: cruz direcional com `OK`, Voltar, Pág. anterior, Tela cheia, `-10s` / `+10s`, Play/Pause, **Pular abertura** configurável, slider de volume com mudo, **Continuar assistindo**, **Fila da noite** e modo tela cheia sem distrações.
 - **Regra inteligente de streaming em 2 monitores**: YouTube, Prime Video e Crunchyroll abrem no monitor secundário em tela cheia e fecham o streaming anterior automaticamente (mantendo apenas um streaming aberto por vez, sem fechar abas de trabalho).
@@ -53,7 +54,7 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 - **Enviar do celular para o PC**: abrir links `https://` escolhendo o monitor, enviar texto para a área de transferência/colar (limite de `2000` caracteres) e enviar arquivos saneados para `%USERPROFILE%\Downloads\Chulapito` (limite `15 MB`, sem abrir automaticamente e bloqueando executáveis/scripts).
 - **Avisos inteligentes (`GET /avisos`)**: cursor de somente eventos novos desde a última leitura, trava anti-spam e toggles individuais (bateria baixa, bateria cheia opcional, fim de download da Steam, GPU/CPU quente por tempo sustentado, reinício da ponte, modo dormir e presença iminentes).
 - **Rotinas por horário (`GET /rotinas`)**: desligadas por padrão, com dias da semana, horário, próxima execução, pausar/excluir e aviso prévio; **rotinas nunca desligam o PC diretamente**.
-- **Saúde e backups**: backup datado automático/manual da configuração (excluindo `token.txt`) e histórico resumido sem segredos nem conteúdo de textos/arquivos.
+- **Saúde, backups e histórico legível**: backup datado automático/manual da configuração (excluindo `token.txt`) e histórico agrupado por dia em frases simples, com ícones por tipo (`Sucesso`, `Aviso`, `Erro`, `Informação`), filtros (`Tudo`, `Só erros`, `Só avisos`) e botão **Limpar histórico** com confirmação (`historico_limpar`) sem tocar em configurações ou backups — nunca gravando token, texto enviado ou títulos assistidos.
 
 ---
 
@@ -214,7 +215,7 @@ Confirme que aparece **`(tailnet only)`** — nunca use `tailscale funnel`.
 | **Apps e jogos** | `abrir_discord`, `abrir_steam`, `abrir_spotify`, `abrir_nitrosense`, `abrir_chrome`, `abrir_vscode`, `abrir_antigravity`, `abrir_jogo_steam`, `fechar_janela` |
 | **Discord** | `discord_mudo`, `discord_ensurdecer`, `discord_sair_call` *(marcados como indisponíveis sem atalhos globais/OAuth2)* |
 | **Enviar ao PC** | `enviar_link`, `enviar_texto` (e upload via `POST /enviar-arquivo`) |
-| **Sistema, avisos e rotinas** | `status`, `bloquear`, `desligar`, `cancelar_desligar`, `reiniciar`, `ligar_notebook`, `presenca_configurar`, `backup_criar`, `avisos_configurar`, `rotina_salvar`, `rotina_alternar`, `rotina_excluir` |
+| **Sistema, avisos e rotinas** | `status`, `bloquear`, `desligar`, `cancelar_desligar`, `reiniciar`, `ligar_notebook`, `presenca_configurar`, `backup_criar`, `historico_limpar`, `avisos_configurar`, `rotina_salvar`, `rotina_alternar`, `rotina_excluir` |
 
 ---
 

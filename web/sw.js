@@ -1,4 +1,4 @@
-const SHELL_CACHE = "chulapito-shell-v8";
+const SHELL_CACHE = "chulapito-shell-v9";
 const SHELL_ASSETS = [
   "/painel",
   "/manifest.webmanifest",
@@ -11,7 +11,15 @@ const SHELL_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS))
+    caches.open(SHELL_CACHE).then((cache) =>
+      Promise.all(
+        SHELL_ASSETS.map((asset) =>
+          fetch(new Request(asset, { cache: "reload" }))
+            .then((resp) => (resp && resp.ok ? cache.put(asset, resp) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -24,9 +32,8 @@ self.addEventListener("activate", (event) => {
           .filter((key) => key !== SHELL_CACHE)
           .map((key) => caches.delete(key))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
@@ -55,9 +62,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first apenas para a casca visual estatica; fallback offline se preciso.
+  // Network-first com revalidacao para entregar atualizacoes do painel sem limpar cache na mao.
+  const fetchReq = normalizedPath === "/painel"
+    ? new Request(req.url, { cache: "no-cache" })
+    : req;
+
   event.respondWith(
-    fetch(req)
+    fetch(fetchReq)
       .then((networkResp) => {
         if (networkResp && networkResp.ok && networkResp.type === "basic") {
           const copy = networkResp.clone();

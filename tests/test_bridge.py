@@ -291,6 +291,32 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         self.assertNotIn("evil.example.com", hist_text)
         self.assertNotIn("Video sem servico", hist_text)
 
+    def test_historico_limpar_security_and_behavior(self):
+        # 1) Exige token
+        st_no, _ = self._req("POST", "/command", {"command": "historico_limpar"}, token=None)
+        self.assertEqual(st_no, 401)
+
+        # 2) Rejeita campos extras
+        st_extra, _ = self._req("POST", "/command", {"command": "historico_limpar", "force": True})
+        self.assertEqual(st_extra, 400)
+
+        # 3) Gera um item no historico e limpa mantendo config.json e token.txt intactos
+        st_s, _ = self._req("POST", "/command", {"command": "status"})
+        self.assertEqual(st_s, 200)
+        st_before, d_before = self._req("GET", "/historico")
+        self.assertEqual(st_before, 200)
+        self.assertGreaterEqual(len(d_before.get("items", [])), 1)
+
+        st_clr, d_clr = self._req("POST", "/command", {"command": "historico_limpar"})
+        self.assertEqual(st_clr, 200)
+        self.assertTrue(d_clr.get("ok"))
+
+        st_after, d_after = self._req("GET", "/historico")
+        self.assertEqual(st_after, 200)
+        self.assertEqual(d_after.get("items"), [])
+        self.assertTrue((self.work_dir / "config.json").exists())
+        self.assertTrue((self.work_dir / "token.txt").exists())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

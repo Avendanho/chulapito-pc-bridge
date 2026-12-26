@@ -38,7 +38,7 @@ STATIC_PWA_FILES = {
     "/sw.js": (
         WEB_DIR / "sw.js",
         "application/javascript; charset=utf-8",
-        "no-cache",
+        "no-cache, no-store, must-revalidate",
         "/",
     ),
     "/favicon.ico": (
@@ -3552,6 +3552,20 @@ def run_command(name, payload_data=None):
             return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
         return close_window_by_temp_id(payload_data.get("id"))
 
+    if action == "historico_limpar":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        res = win_system.clear_history()
+        if not res.get("ok"):
+            return 500, {"ok": False, "error": res.get("error", "falha ao limpar historico"), "command": name}
+        return 200, {
+            "ok": True,
+            "command": name,
+            "cleared_count": res.get("cleared_count", 0),
+            "message": "Historico limpo com sucesso. Suas configuracoes e backups continuam intactos.",
+        }
+
     if action == "abrir_jogo_steam":
         extra = set(payload_data.keys()) - {"command", "id"}
         if extra:
@@ -3997,7 +4011,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.authorized():
                 self.send_json(401, {"ok": False, "error": "token invalido"})
                 return
-            self.send_json(200, {"ok": True, "online_desde": SERVER_STARTED_AT, "items": win_system.get_history(40)})
+            self.send_json(200, {"ok": True, "online_desde": SERVER_STARTED_AT, "items": win_system.get_history(80)})
             return
         self.send_json(404, {"ok": False, "error": "rota nao encontrada"})
 
@@ -4056,7 +4070,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         name = raw_name.strip()
         status, payload = run_command(name, payload_data=data)
-        if name != "mouse_mover":
+        if name not in ("mouse_mover", "historico_limpar"):
             win_system.record_history(name, status < 400 and payload.get("ok", False), safe_history_summary(name, payload))
         self.send_json(status, payload)
 
