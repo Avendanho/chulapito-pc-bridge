@@ -38,7 +38,8 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# --- Android / Gradle / Builds (caso o app companheiro seja adicionado) ---
+# --- Android / Gradle / Builds ---
+android/tools/
 android/.gradle/
 android/build/
 android/app/build/

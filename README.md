@@ -61,6 +61,11 @@ ChulapitoPCBridge/
 ├── scripts/
 │   ├── instalar-inicializacao.ps1  # Cria tarefa agendada no logon do Windows
 │   └── testar-local.ps1            # Teste rápido local de /health, /commands e status
+├── android/
+│   ├── README.md                   # Instruções do app companheiro "Ver no PC"
+│   ├── setup-tools.sh              # Baixa JDK/Android SDK localmente para compilação
+│   ├── build.sh                    # Compila o APK localmente (chave gerada só no seu PC)
+│   └── app/src/main/               # Código-fonte Java, Manifesto e recursos do app Android
 └── docs/
     └── arquitetura-e-seguranca.md  # Referência de rotas, permissões e rede privada
 ```
@@ -180,11 +185,14 @@ Confirme que aparece **`(tailnet only)`** — nunca use `tailscale funnel`.
 
 ---
 
-## App Android companheiro
+## App Android companheiro — Ver no PC (`android/`)
 
-O ecossistema do **Chulapito PC Bridge** foi pensado para funcionar tanto pelo **painel PWA** no navegador quanto por um **app Android companheiro** conectado aos mesmos endpoints HTTPS privados (`GET /estado`, `GET /avisos`, `GET /jogos`, `GET /apps`, `POST /command` com cabeçalho `X-Chulapito-Token`).
+A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver no PC** (Java puro, sem bibliotecas de terceiros e sem analytics), criado para mandar o vídeo que você está assistindo no celular direto para o segundo monitor do notebook em tela cheia:
 
-> **Nota:** o código-fonte do app Android ainda não está incluído neste repositório. Quando for integrado, ficará em uma pasta dedicada `android/` (sempre sem `debug.keystore`, chaves de assinatura ou tokens).
+- **Botão nos Controles Rápidos (Quick Settings Tile):** adiciona o atalho **Ver no PC** na central rápida do Android para ler a sessão de mídia ativa (título, canal e posição) e enviar ao notebook.
+- **Alvo de Compartilhamento (`Compartilhar → Ver no PC`):** envia o link `https://` exato de YouTube, Prime Video ou Crunchyroll para abrir no segundo monitor.
+- **Segurança no aparelho:** o token é digitado no app e guardado criptografado com AES-GCM no `AndroidKeyStore` (`TokenStore.java`), nunca no código; o cliente (`BridgeClient.java`) só aceita `HTTPS` para o host configurado, sem redirecionamentos e sem registrar o token em log.
+- **Compilação local:** consulte [`android/README.md`](android/README.md), troque o host de exemplo `seu-pc.sua-rede.ts.net` em `BridgeClient.java` pelo endereço privado do seu PC na Tailscale e compile com `android/setup-tools.sh` e `android/build.sh` (gerando sua própria chave de assinatura local, nunca versionada).
 
 ---
 
@@ -201,10 +209,10 @@ O ecossistema do **Chulapito PC Bridge** foi pensado para funcionar tanto pelo *
 
 ## Roteiro futuro
 
-- [ ] Integrar o código-fonte do app Android companheiro em `android/`.
 - [ ] Integração opcional com tomada inteligente / Wake-on-LAN para ativar `ligar_notebook`.
 - [ ] Suporte opcional a atalhos globais configurados pelo usuário para o Discord.
 - [ ] Suíte de testes automatizados (unitários e de contrato HTTP) para CI.
+- [ ] Sincronização direta de comandos adicionais entre a ponte e o app **Ver no PC** (`android/`).
 
 ---
 
