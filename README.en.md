@@ -15,11 +15,9 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
 
 > All screenshots below use **synthetic demo data** (no real network hostnames, tokens, or personal files).
 
-<p align="center">
-  <img src="docs/imagens/demo-painel.gif" alt="Animated mobile demo switching between Home, Remote, Remote-only mode, Steam Games, and Live PC" width="320">
-</p>
+### Desktop (fixed sidebar — Tactile Console design)
 
-| Home (Scenes, Volume & Search) | Streaming Remote Control |
+| Home (Scenes, Volume & Timer) | Streaming Remote Control |
 | :---: | :---: |
 | ![Desktop Home](docs/imagens/inicio-desktop.png) | ![Desktop Remote](docs/imagens/controle-desktop.png) |
 
@@ -27,11 +25,19 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
 | :---: | :---: |
 | ![Desktop Steam Games](docs/imagens/jogos-desktop.png) | ![Desktop Live PC](docs/imagens/pc-desktop.png) |
 
+### Mobile (dark/light themes, `>= 48px` targets & landscape remote)
+
+| Home (Dark) | Home (Light) | Remote | Games |
+| :---: | :---: | :---: | :---: |
+| ![Mobile Home Dark](docs/imagens/inicio-celular.png) | ![Mobile Home Light](docs/imagens/inicio-celular-claro.png) | ![Mobile Remote](docs/imagens/controle-celular.png) | ![Mobile Games](docs/imagens/jogos-celular.png) |
+
+![Landscape Streaming Remote](docs/imagens/controle-paisagem.png)
+
 ---
 
 ## Key features
 
-- **Multi-page installable PWA (8 pages)**: fixed sidebar on desktop, comfortable 5-tab bottom bar + **More** drawer on narrow phones (portrait & landscape, zero horizontal scroll, clean multi-line wrapping for long titles), plain-language alerts without raw HTTP/internal jargon, day-grouped human-readable history with filters & confirmed clear (`historico_limpar`), dark/light themes, optional haptic feedback, automatic Service Worker updates, and a distraction-free **Remote-only mode**.
+- **Redesigned multi-page PWA (Tactile Console — 8 pages)**: hardware-inspired UI (matte graphite dark and matte aluminum light themes meeting WCAG 2.1 AA contrast, `1px` hairlines, beveled keys, physical status LEDs, grooved volume fader, `tabular-nums`, uniform geometric SVG icons, zero emojis/gradients/`backdrop-filter`). Fixed sidebar on desktop, 5-tab bottom bar + **More** sheet on narrow phones (`>= 48px` tap targets), 8-tab single-row bar in landscape, 3-tab **System** page, overlay command search (`Ctrl+K`), lazy Steam cover loading, optional haptics, automatic Service Worker updates (`chulapito-shell-v15`), and a distraction-free **Remote-only mode**.
 - **Global command search**: filters commands, pages, and installed Steam games across the panel; never triggers on typing — only on tap.
 - **Dual-monitor streaming remote**: D-pad + OK, Back, Fullscreen toggle, `-10s`/`+10s`, Play/Pause, configurable **Skip Intro**, volume slider + mute, Continue Watching, and Night Queue. Opening YouTube, Prime Video, or Crunchyroll places it fullscreen on the secondary monitor and politely closes other tracked streaming apps (only one streaming app open at a time, never touching work tabs).
 - **Local Steam library (`GET /jogos`)**: lists only locally installed Steam games with cached local cover artwork (zero external downloads) and launches directly on the primary monitor via `steam.exe -applaunch <appid>` (`shell=False`) alongside Discord/Spotify. Integrates with **Sunshine / Moonlight** for mobile game streaming.

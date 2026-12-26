@@ -15,15 +15,9 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 
 > Todas as capturas abaixo foram geradas com **dados sintéticos de demonstração** (nenhum endereço real de rede, token ou arquivo pessoal).
 
-### Navegação rápida no celular (troca de páginas e Modo só controle)
+### Desktop (menu lateral fixo — estilo Console Tátil)
 
-<p align="center">
-  <img src="docs/imagens/demo-painel.gif" alt="Demonstração animada do painel no celular trocando entre Início, Controle, Modo só controle, Jogos e PC ao vivo" width="320">
-</p>
-
-### Desktop (menu lateral fixo)
-
-| Início (cenas, volume e busca) | Controle remoto de streaming |
+| Início (cenas, volume e timer) | Controle remoto de streaming |
 | :---: | :---: |
 | ![Painel Início no desktop](docs/imagens/inicio-desktop.png) | ![Controle remoto no desktop](docs/imagens/controle-desktop.png) |
 
@@ -31,17 +25,25 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 | :---: | :---: |
 | ![Jogos da Steam no desktop](docs/imagens/jogos-desktop.png) | ![PC ao vivo no desktop](docs/imagens/pc-desktop.png) |
 
-### Celular (`390px`, barra inferior fixa e zero rolagem horizontal)
+### Celular (barra inferior fixa, temas escuro/claro e paisagem)
 
-| Início | Controle | Jogos | PC ao vivo |
+| Início (escuro) | Início (claro) | Controle | Jogos |
 | :---: | :---: | :---: | :---: |
-| ![Início no celular](docs/imagens/inicio-celular.png) | ![Controle no celular](docs/imagens/controle-celular.png) | ![Jogos no celular](docs/imagens/jogos-celular.png) | ![PC ao vivo no celular](docs/imagens/pc-celular.png) |
+| ![Início no celular escuro](docs/imagens/inicio-celular.png) | ![Início no celular claro](docs/imagens/inicio-celular-claro.png) | ![Controle no celular](docs/imagens/controle-celular.png) | ![Jogos no celular](docs/imagens/jogos-celular.png) |
+
+| Mouse e teclado | PC ao vivo | Sistema (3 sub-abas) |
+| :---: | :---: | :---: |
+| ![Mouse e teclado no celular](docs/imagens/mouse-celular.png) | ![PC ao vivo no celular](docs/imagens/pc-celular.png) | ![Sistema no celular](docs/imagens/sistema-celular.png) |
+
+#### Controle remoto em modo paisagem (`915×412` — 8 abas na barra inferior)
+
+![Controle remoto em paisagem no celular](docs/imagens/controle-paisagem.png)
 
 ---
 
 ## Principais funções
 
-- **Painel PWA multipágina (8 páginas)** com barra lateral no desktop, barra inferior confortável de 5 abas + gaveta **Mais** no celular (responsivo em `384px`, `390px` e `412px`, retrato e paisagem, sem rolagem horizontal e sem texto cortado), troca de aba sem recarregar, suporte ao botão **Voltar**, tema **Chapéu de Palha** (escuro e claro), vibração curta configurável e atualização automática do Service Worker sem precisar limpar cache manualmente.
+- **Painel PWA multipágina redesenhado (estilo Console Tátil — 8 páginas)**: visual limpo inspirado em hardware físico (grafite fosco no escuro e alumínio fosco no claro com contraste WCAG 2.1 AA, hairlines `1px`, teclas chanfradas, LEDs de estado, fader retangular de volume, `tabular-nums`, ícones SVG geométricos uniformes e zero emojis/gradientes/`backdrop-filter`). Barra lateral no desktop, barra inferior de 5 abas + gaveta **Mais** no celular retrato (alvos `>= 48px`), 8 abas em linha em paisagem (`915×412`), `Sistema` em 3 sub-abas (`Energia`, `Automações`, `Registros`), busca global em overlay (`Ctrl+K`), carregamento preguiçoso das capas da Steam, vibração curta configurável e atualização automática do Service Worker (`chulapito-shell-v15`).
 - **Avisos em linguagem simples**: sucessos, avisos e erros explicam em português claro o que aconteceu e o que fazer agora, sem exibir códigos HTTP crus, JSON ou nomes internos de comando; erros e avisos importantes ficam visíveis até o usuário fechar ou tentar de novo.
 - **Busca global de comandos**: filtra comandos, páginas e jogos instalados da Steam pelo nome e só executa ao tocar.
 - **Controle remoto de streaming + Modo só controle**: cruz direcional com `OK`, Voltar, Pág. anterior, Tela cheia, `-10s` / `+10s`, Play/Pause, **Pular abertura** configurável, slider de volume com mudo, **Continuar assistindo**, **Fila da noite** e modo tela cheia sem distrações.
@@ -112,7 +114,7 @@ ChulapitoPCBridge/
 │   └── tests.yml                   # CI no GitHub Actions (windows-latest)
 └── docs/
     ├── arquitetura-e-seguranca.md  # Referência de rotas, permissões e rede privada
-    └── imagens/                    # Capturas limpas e GIF de demonstração do painel
+    └── imagens/                    # Capturas limpas do painel (desktop, celular e paisagem)
 ```
 
 ---

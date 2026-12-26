@@ -1,74 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Chapeu de palha El Chulapito">
-  <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="55%" stop-color="#090d16"/>
-      <stop offset="100%" stop-color="#171126"/>
-    </linearGradient>
-    <radialGradient id="blueGlow" cx="25%" cy="22%" r="60%">
-      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="redGlow" cx="78%" cy="80%" r="55%">
-      <stop offset="0%" stop-color="#dc2626" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="strawCrown" x1="20%" y1="0%" x2="85%" y2="100%">
-      <stop offset="0%" stop-color="#fde047"/>
-      <stop offset="52%" stop-color="#eab308"/>
-      <stop offset="100%" stop-color="#b45309"/>
-    </linearGradient>
-    <linearGradient id="strawBrim" x1="15%" y1="0%" x2="85%" y2="100%">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="48%" stop-color="#facc15"/>
-      <stop offset="100%" stop-color="#ca8a04"/>
-    </linearGradient>
-    <linearGradient id="redBand" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#991b1b"/>
-      <stop offset="35%" stop-color="#ef4444"/>
-      <stop offset="70%" stop-color="#dc2626"/>
-      <stop offset="100%" stop-color="#7f1d1d"/>
-    </linearGradient>
-    <linearGradient id="ringStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="50%" stop-color="#2563eb"/>
-      <stop offset="100%" stop-color="#ef4444"/>
-    </linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="El Chulapito">
+  <!-- Chassi grafite fosco (Direcao B) -->
+  <rect width="512" height="512" rx="96" fill="#191B1E"/>
+  <rect x="10" y="10" width="492" height="492" rx="86" fill="none" stroke="#2E323A" stroke-width="10"/>
 
-  <!-- Fundo escuro gamer -->
-  <rect width="512" height="512" rx="108" fill="url(#bgGrad)"/>
-  <rect width="512" height="512" rx="108" fill="url(#blueGlow)"/>
-  <rect width="512" height="512" rx="108" fill="url(#redGlow)"/>
-  <rect x="18" y="18" width="476" height="476" rx="92" fill="none" stroke="url(#ringStroke)" stroke-width="6" stroke-opacity="0.7"/>
-
-  <!-- Sombra sob o chapeu -->
-  <ellipse cx="256" cy="346" rx="154" ry="26" fill="#020617" opacity="0.65"/>
+  <!-- Sombra sutil de base -->
+  <ellipse cx="256" cy="348" rx="146" ry="20" fill="#0E0F11" opacity="0.55"/>
 
   <!-- Aba do chapeu de palha -->
-  <path d="M 64 304 C 82 254, 168 232, 256 232 C 344 232, 430 254, 448 304 C 454 322, 424 342, 366 350 C 316 357, 196 357, 146 350 C 88 342, 58 322, 64 304 Z"
-        fill="url(#strawBrim)" stroke="#78350f" stroke-width="8" stroke-linejoin="round"/>
-
-  <!-- Detalhe de curva/trama na aba -->
-  <path d="M 90 310 C 145 332, 367 332, 422 310" fill="none" stroke="#a16207" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
-  <path d="M 118 292 C 175 309, 337 309, 394 292" fill="none" stroke="#fef9c3" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+  <path d="M 68 308 C 90 258, 170 238, 256 238 C 342 238, 422 258, 444 308 C 450 326, 418 345, 362 352 C 314 358, 198 358, 150 352 C 94 345, 62 326, 68 308 Z"
+        fill="#E3B341" stroke="#8A6112" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M 102 314 C 154 334, 358 334, 410 314" fill="none" stroke="#B8841B" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
 
   <!-- Copa do chapeu -->
-  <path d="M 142 276 C 144 178, 186 130, 256 130 C 326 130, 368 178, 370 276 C 324 296, 188 296, 142 276 Z"
-        fill="url(#strawCrown)" stroke="#78350f" stroke-width="8" stroke-linejoin="round"/>
-
-  <!-- Linhas sutis da trama de palha na copa -->
-  <path d="M 188 164 C 218 152, 294 152, 324 164" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
-  <path d="M 164 198 C 210 186, 302 186, 348 198" fill="none" stroke="#b45309" stroke-width="4" stroke-linecap="round" opacity="0.42"/>
-  <path d="M 218 138 L 204 238 M 256 132 L 256 242 M 294 138 L 308 238" fill="none" stroke="#92400e" stroke-width="3.5" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 142 282 C 145 182, 186 134, 256 134 C 326 134, 367 182, 370 282 C 324 302, 188 302, 142 282 Z"
+        fill="#E3B341" stroke="#8A6112" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M 192 168 C 222 158, 290 158, 320 168" fill="none" stroke="#F0CC6E" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <path d="M 168 202 C 212 192, 300 192, 344 202" fill="none" stroke="#B8841B" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
 
   <!-- Faixa vermelha classica -->
-  <path d="M 143 242 C 194 260, 318 260, 369 242 L 370 276 C 320 296, 192 296, 142 276 Z"
-        fill="url(#redBand)" stroke="#450a0a" stroke-width="6" stroke-linejoin="round"/>
-  <!-- Brilho sutil na faixa -->
-  <path d="M 176 258 C 224 268, 288 268, 336 258" fill="none" stroke="#fca5a5" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
-
-  <!-- Pequeno brilho gamer azul/vermelho no canto superior -->
-  <circle cx="382" cy="128" r="7" fill="#38bdf8" opacity="0.85"/>
-  <circle cx="404" cy="144" r="4" fill="#ef4444" opacity="0.85"/>
+  <path d="M 143 246 C 194 264, 318 264, 369 246 L 370 282 C 320 302, 192 302, 142 282 Z"
+        fill="#D94338" stroke="#6E1813" stroke-width="6" stroke-linejoin="round"/>
 </svg>

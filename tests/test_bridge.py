@@ -1,6 +1,7 @@
 """Testes automatizados da ponte Chulapito PC Bridge em ambiente isolado (sem token real e sem tocar no PC)."""
 
 import json
+import os
 import pathlib
 import shutil
 import socket
@@ -40,12 +41,16 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         (cls.work_dir / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
         (cls.work_dir / "token.txt").write_text(TEST_TOKEN, encoding="utf-8")
 
+        cls._stderr_path = cls.work_dir / "server_stderr.log"
+        cls._stderr_file = open(cls._stderr_path, "w", encoding="utf-8")
+        proc_env = os.environ.copy()
+        proc_env["CHULAPITO_DISABLE_WAKE_HOOKS"] = "1"
         cls.proc = subprocess.Popen(
             [sys.executable, str(cls.work_dir / "bridge" / "server.py")],
             cwd=str(cls.work_dir),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
+            stdout=subprocess.DEVNULL,
+            stderr=cls._stderr_file,
+            env=proc_env,
         )
 
         ready = False
@@ -61,7 +66,8 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
                 time.sleep(0.2)
 
         if not ready:
-            stderr = cls.proc.stderr.read() if cls.proc.stderr else ""
+            cls._stderr_file.close()
+            stderr = cls._stderr_path.read_text(encoding="utf-8", errors="replace") if cls._stderr_path.exists() else ""
             raise RuntimeError(f"Servidor de teste nao subiu na porta {cls.port}: {stderr}")
 
     @classmethod
@@ -72,10 +78,11 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
                 cls.proc.wait(timeout=5)
             except Exception:
                 cls.proc.kill()
-            if cls.proc.stdout:
-                cls.proc.stdout.close()
-            if cls.proc.stderr:
-                cls.proc.stderr.close()
+        if getattr(cls, "_stderr_file", None) is not None:
+            try:
+                cls._stderr_file.close()
+            except Exception:
+                pass
         if getattr(cls, "tmp_obj", None) is not None:
             cls.tmp_obj.cleanup()
 
@@ -320,6 +327,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
     def test_offline_shell_and_sw_timeout_security(self):
         st_sw, sw_text = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
+        self.assertIn("chulapito-shell-v15", sw_text)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
         self.assertIn("noCachePrefixes", sw_text)
         self.assertIn("/despertares", sw_text)
@@ -329,6 +337,8 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
 
         st_p, html = self._req("GET", "/painel", token=None)
         self.assertEqual(st_p, 200)
+        self.assertIn("#121315", html)
+        self.assertNotIn("backdrop-filter:", html)
         self.assertIn('id="offline-screen"', html)
         self.assertIn("Acorde ele no botão de energia ou confira o Tailscale no celular", html)
         self.assertIn("fetchWithTimeout", html)
