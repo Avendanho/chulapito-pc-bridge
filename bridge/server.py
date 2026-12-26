@@ -305,6 +305,9 @@ SWP_NOZORDER = 0x0004
 SWP_SHOWWINDOW = 0x0040
 VK_F11 = 0x7A
 VK_F = 0x46
+VK_ESCAPE = 0x1B
+VK_F6 = 0x75
+YOUTUBE_HOSTS = frozenset({"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"})
 STREAMING_BROWSERS = frozenset({
     "chrome.exe",
     "msedge.exe",
@@ -535,10 +538,34 @@ def send_virtual_key(vk_code):
         raise OSError(f"SendInput enviou {sent}/2 eventos (WinError {err})")
 
 
-def send_virtual_key_combo(vk_codes):
+def send_virtual_key_combo(vk_codes, hold_seconds=0.0):
     if not isinstance(vk_codes, list) or not (1 <= len(vk_codes) <= 4):
         raise ValueError("combinacao de teclas invalida no config.json")
     validated = [_validate_vk(vk) for vk in vk_codes]
+    if hold_seconds and hold_seconds > 0:
+        downs = (INPUT * len(validated))()
+        ups = (INPUT * len(validated))()
+        for idx, vk in enumerate(validated):
+            scan = user32.MapVirtualKeyW(vk, 0)
+            downs[idx].type = INPUT_KEYBOARD
+            downs[idx].union.ki = KEYBDINPUT(
+                wVk=vk, wScan=scan, dwFlags=_key_flags(vk, False), time=0, dwExtraInfo=0
+            )
+        for idx, vk in enumerate(reversed(validated)):
+            scan = user32.MapVirtualKeyW(vk, 0)
+            ups[idx].type = INPUT_KEYBOARD
+            ups[idx].union.ki = KEYBDINPUT(
+                wVk=vk, wScan=scan, dwFlags=_key_flags(vk, True), time=0, dwExtraInfo=0
+            )
+        sent_down = user32.SendInput(len(validated), downs, ctypes.sizeof(INPUT))
+        try:
+            time.sleep(hold_seconds)
+        finally:
+            sent_up = user32.SendInput(len(validated), ups, ctypes.sizeof(INPUT))
+        if sent_down != len(validated) or sent_up != len(validated):
+            err = ctypes.get_last_error()
+            raise OSError(f"SendInput enviou {sent_down}+{sent_up}/{len(validated) * 2} eventos (WinError {err})")
+        return
     total = len(validated) * 2
     inputs = (INPUT * total)()
     idx = 0
@@ -975,7 +1002,53 @@ def focus_window_safely(hwnd):
     return user32.GetForegroundWindow() == hwnd
 
 
-def move_window_to_secondary_and_fullscreen(hwnd, target_monitor):
+def _is_youtube_video_url(url):
+    try:
+        parsed = urllib.parse.urlsplit(str(url or ""))
+        host = (parsed.hostname or "").lower()
+        path = (parsed.path or "").lower()
+        if host == "youtu.be":
+            return len(path.strip("/")) >= 6
+        if host in YOUTUBE_HOSTS:
+            if path.startswith("/watch"):
+                qs = urllib.parse.parse_qs(parsed.query)
+                return bool(qs.get("v"))
+            return path.startswith(("/shorts/", "/live/", "/embed/"))
+    except Exception:
+        return False
+    return False
+
+
+def _is_youtube_window_title(title):
+    return "youtube" in str(title or "").lower()
+
+
+def _is_youtube_video_window_title(title):
+    t = " ".join(str(title or "").strip().lower().split())
+    if "youtube" not in t:
+        return False
+    non_video_titles = {
+        "youtube",
+        "youtube - google chrome",
+        "youtube - microsoft edge",
+        "youtube - brave",
+        "youtube - opera",
+        "nova guia",
+        "new tab",
+        "sem título",
+        "sem titulo",
+        "untitled",
+        "carregando",
+        "loading",
+    }
+    if t in non_video_titles:
+        return False
+    if t.startswith(("sem título", "sem titulo", "untitled", "https://www.youtube.com", "www.youtube.com")):
+        return False
+    return True
+
+
+def move_window_to_secondary_and_fullscreen(hwnd, target_monitor, use_f11=True):
     warnings = []
     cur_mon = get_window_monitor(hwnd)
 
@@ -1016,23 +1089,24 @@ def move_window_to_secondary_and_fullscreen(hwnd, target_monitor):
     time.sleep(0.2)
 
     focused = focus_window_safely(hwnd)
-    if not focused:
-        warnings.append("janela movida mas o Windows nao liberou o foco imediato para enviar F11")
-    else:
-        time.sleep(0.15)
-        if not is_window_fullscreen(hwnd):
-            send_virtual_key(VK_F11)
-            deadline = time.monotonic() + 1.6
-            while time.monotonic() < deadline:
-                if is_window_fullscreen(hwnd):
-                    break
-                time.sleep(0.15)
+    if use_f11:
+        if not focused:
+            warnings.append("janela movida mas o Windows nao liberou o foco imediato para enviar F11")
+        else:
+            time.sleep(0.15)
+            if not is_window_fullscreen(hwnd):
+                send_virtual_key(VK_F11)
+                deadline = time.monotonic() + 1.6
+                while time.monotonic() < deadline:
+                    if is_window_fullscreen(hwnd):
+                        break
+                    time.sleep(0.15)
 
     final_mon = get_window_monitor(hwnd)
     final_fs = is_window_fullscreen(hwnd)
     if not final_mon or final_mon["device"] != target_monitor["device"]:
         warnings.append("nao foi possivel confirmar a janela no monitor secundario")
-    if not final_fs:
+    if use_f11 and not final_fs:
         warnings.append("janela aberta e maximizada, mas nao confirmou tela cheia automatica (use o botao Tela cheia)")
 
     return {
@@ -1044,33 +1118,61 @@ def move_window_to_secondary_and_fullscreen(hwnd, target_monitor):
     }
 
 
-def request_video_player_fullscreen(hwnd, timeout_seconds=3.5):
-    transitional_titles = (
-        "",
-        "sem título",
-        "sem titulo",
-        "untitled",
-        "nova guia",
-        "new tab",
-        "youtube - google chrome",
-        "carregando",
-    )
+def _poll_fullscreen_state(hwnd, expected, timeout_seconds=0.9):
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
         if not user32.IsWindow(hwnd):
             return False
-        cur_title = get_window_title(hwnd).strip().lower()
-        if cur_title and cur_title not in transitional_titles and not cur_title.startswith(("sem título", "sem titulo", "untitled")):
+        if is_window_fullscreen(hwnd) == expected:
+            return True
+        time.sleep(0.1)
+    return user32.IsWindow(hwnd) and (is_window_fullscreen(hwnd) == expected)
+
+
+def _send_youtube_fullscreen_key_attempts(hwnd):
+    """Tenta entrar em tela cheia do player do YouTube usando apenas F (e F6 apenas como ultimo recurso, sem clicar no video)."""
+    # Tentativa 1: F direto com a janela em foco (sem mover foco com F6 para nao sair do documento).
+    if focus_window_safely(hwnd):
+        send_virtual_key(VK_F)
+        if _poll_fullscreen_state(hwnd, True, 1.0):
+            return True, "F"
+    # Tentativa 2: aguarda o player HTML5 terminar de montar o listener JS e tenta F novamente.
+    time.sleep(1.0)
+    if user32.IsWindow(hwnd) and focus_window_safely(hwnd):
+        send_virtual_key(VK_F)
+        if _poll_fullscreen_state(hwnd, True, 1.0):
+            return True, "F"
+    # Tentativa 3 (ultimo recurso): F6 para trazer foco da barra de endereco para o documento + F.
+    time.sleep(0.5)
+    if user32.IsWindow(hwnd) and focus_window_safely(hwnd):
+        send_virtual_key(VK_F6)
+        time.sleep(0.15)
+        send_virtual_key(VK_F)
+        if _poll_fullscreen_state(hwnd, True, 1.0):
+            return True, "F"
+    return bool(user32.IsWindow(hwnd) and is_window_fullscreen(hwnd)), "F"
+
+
+def request_video_player_fullscreen(hwnd, timeout_seconds=7.0):
+    wait_limit = min(max(2.0, float(timeout_seconds)), 6.0)
+    deadline = time.monotonic() + wait_limit
+    while time.monotonic() < deadline:
+        if not user32.IsWindow(hwnd):
+            return False
+        cur_title = get_window_title(hwnd)
+        if _is_youtube_video_window_title(cur_title):
             break
         time.sleep(0.25)
     if not user32.IsWindow(hwnd):
         return False
-    time.sleep(0.6)
-    if not focus_window_safely(hwnd):
-        return False
-    send_virtual_key(VK_F)
-    time.sleep(0.25)
-    return True
+    if is_window_fullscreen(hwnd):
+        return True
+    # Aguarda o player HTML5 do YouTube registrar o atalho F (o titulo muda antes do JS do player terminar).
+    time.sleep(2.0)
+    if is_window_fullscreen(hwnd):
+        return True
+    ok_fs, _ = _send_youtube_fullscreen_key_attempts(hwnd)
+    return ok_fs
 
 
 def wait_for_streaming_window(proc_names, before_hwnds, title_hints=None, timeout_seconds=9.0, allow_existing_match=False):
@@ -1103,7 +1205,7 @@ def wait_for_streaming_window(proc_names, before_hwnds, title_hints=None, timeou
     return None
 
 
-def place_streaming_window(proc_names, before_hwnds, title_hints=None, allow_existing_match=False):
+def place_streaming_window(proc_names, before_hwnds, title_hints=None, allow_existing_match=False, use_f11=True):
     sec_mon, all_mons = get_secondary_monitor()
     win = wait_for_streaming_window(
         proc_names,
@@ -1136,7 +1238,7 @@ def place_streaming_window(proc_names, before_hwnds, title_hints=None, allow_exi
             ],
         }
 
-    placed = move_window_to_secondary_and_fullscreen(win["hwnd"], sec_mon)
+    placed = move_window_to_secondary_and_fullscreen(win["hwnd"], sec_mon, use_f11=use_f11)
     placed["window_found"] = True
     placed["window_hwnd"] = win["hwnd"]
     placed["window_title"] = get_window_title(win["hwnd"]) or win["title"]
@@ -1729,6 +1831,7 @@ def build_live_state():
             "saved_percent": win_system.get_saved_brightness(),
         },
         "monitores": monitors_compact,
+        "mouse_cursor": win_system.get_cursor_size(),
         "pode_desfazer": bool(undo_info),
         "cena_anterior": undo_info.get("scene") if undo_info else None,
         "presenca": get_presence_public_state(),
@@ -1736,7 +1839,6 @@ def build_live_state():
         "avisos_novos": ALERT_MANAGER.get_unread_count(),
         "ultimo_despertar": WAKE_MONITOR.get_latest_summary(),
         "rotina_iminente": ROUTINE_MANAGER.get_imminent_routine(),
-        "canvas_url": COMMANDS.get("modo_estudo", {}).get("canvas_url", ""),
         "sunshine_instalado": is_sunshine_installed(),
         "sunshine_rodando": is_sunshine_running(),
         "online_desde": SERVER_STARTED_AT,
@@ -1764,7 +1866,7 @@ SENSITIVE_HISTORY_COMMANDS = frozenset({"enviar_texto", "digitar_texto"})
 
 
 def is_sunshine_installed():
-    return Path(os.path.expandvars(r"%PROGRAMFILES%\Sunshine\sunshine.exe")).exists() or bool(
+    return Path(r"C:\Program Files\Sunshine\sunshine.exe").exists() or bool(
         win_system.shutil.which("sunshine")
     )
 
@@ -1901,6 +2003,27 @@ def _restore_brightness_if_dimmed():
 
 def toggle_fullscreen_foreground():
     hwnd = user32.GetForegroundWindow()
+    class_buf = ctypes.create_unicode_buffer(128)
+    fg_class = ""
+    if hwnd:
+        user32.GetClassNameW(hwnd, class_buf, 128)
+        fg_class = class_buf.value
+
+    # Se o foco caiu na area de trabalho ou barra de tarefas, traz o streaming ativo para frente.
+    if (not hwnd or not user32.IsWindowVisible(hwnd) or fg_class in ("Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Progman", "WorkerW")):
+        fallback_hwnd = None
+        for svc_key in reversed(list(ACTIVE_STREAMING_WINDOWS.keys())):
+            for cand in ACTIVE_STREAMING_WINDOWS.get(svc_key, []):
+                ch = cand.get("hwnd")
+                if ch and user32.IsWindow(ch) and user32.IsWindowVisible(ch):
+                    fallback_hwnd = ch
+                    break
+            if fallback_hwnd:
+                break
+        if fallback_hwnd:
+            focus_window_safely(fallback_hwnd)
+            hwnd = fallback_hwnd
+
     if not hwnd or not user32.IsWindowVisible(hwnd):
         return 400, {"ok": False, "error": "nenhuma janela visivel em foco para alternar tela cheia"}
 
@@ -1917,35 +2040,79 @@ def toggle_fullscreen_foreground():
     was_fs = is_window_fullscreen(hwnd)
     mon = get_window_monitor(hwnd)
 
-    # Em Chrome, Edge e apps PWA da Microsoft Store (Prime Video / Crunchyroll), F11 alterna tela cheia da janela
-    # e tambem sai da tela cheia do player HTML5. Se F11 nao alterar o estado, tenta F como fallback seguro.
-    method_used = "F11"
-    send_virtual_key(VK_F11)
-    now_fs = was_fs
-    deadline = time.monotonic() + 0.8
-    while time.monotonic() < deadline:
-        now_fs = is_window_fullscreen(hwnd)
-        if now_fs != was_fs:
-            break
-        time.sleep(0.1)
-
-    if now_fs == was_fs and proc_name in STREAMING_BROWSERS:
-        method_used = "F"
-        send_virtual_key(VK_F)
-        deadline = time.monotonic() + 0.7
+    is_yt = proc_name in STREAMING_BROWSERS and _is_youtube_window_title(title)
+    if is_yt:
+        if not was_fs:
+            if _is_youtube_video_window_title(title):
+                now_fs, method_used = _send_youtube_fullscreen_key_attempts(hwnd)
+                changed = now_fs != was_fs
+                msg = (
+                    "YouTube entrou em tela cheia pelo atalho F."
+                    if changed
+                    else "Enviei a tecla F ao YouTube, mas o player nao entrou em tela cheia (confira se ha um video aberto)."
+                )
+            else:
+                method_used = "F11"
+                send_virtual_key(VK_F11)
+                changed = _poll_fullscreen_state(hwnd, True, 0.8)
+                now_fs = is_window_fullscreen(hwnd)
+                msg = (
+                    "Janela do YouTube em tela cheia (F11). Ao abrir um video, toque de novo para tela cheia do player."
+                    if changed
+                    else "Enviei F11 ao YouTube, mas a janela nao mudou de estado."
+                )
+        else:
+            # Saindo da tela cheia do YouTube: F primeiro (nao pausa o video), depois Esc, depois F11 se for tela cheia do navegador.
+            method_used = "F"
+            send_virtual_key(VK_F)
+            if _poll_fullscreen_state(hwnd, False, 0.6):
+                now_fs = False
+            else:
+                method_used = "Esc"
+                send_virtual_key(VK_ESCAPE)
+                if _poll_fullscreen_state(hwnd, False, 0.5):
+                    now_fs = False
+                else:
+                    method_used = "F11"
+                    send_virtual_key(VK_F11)
+                    now_fs = not _poll_fullscreen_state(hwnd, False, 0.6)
+            changed = now_fs != was_fs
+            msg = (
+                f"Saiu da tela cheia do YouTube ({method_used})."
+                if changed
+                else "Tentei sair da tela cheia do YouTube, mas a janela continuou em tela cheia."
+            )
+    else:
+        # Em Prime Video / Crunchyroll (apps Edge PWA) e outros navegadores, F11 alterna tela cheia;
+        # se F11 nao alterar o estado, tenta F como fallback seguro.
+        method_used = "F11"
+        send_virtual_key(VK_F11)
+        now_fs = was_fs
+        deadline = time.monotonic() + 0.8
         while time.monotonic() < deadline:
             now_fs = is_window_fullscreen(hwnd)
             if now_fs != was_fs:
                 break
             time.sleep(0.1)
 
-    changed = now_fs != was_fs
-    estado = "em tela cheia" if now_fs else "fora da tela cheia"
-    msg = (
-        f"tela cheia alternada ({method_used}) em {proc_name}: agora {estado}"
-        if changed
-        else f"enviei {method_used} para {proc_name}, mas o estado visual continuou {estado}"
-    )
+        if now_fs == was_fs and proc_name in STREAMING_BROWSERS:
+            method_used = "F"
+            send_virtual_key(VK_F)
+            deadline = time.monotonic() + 0.7
+            while time.monotonic() < deadline:
+                now_fs = is_window_fullscreen(hwnd)
+                if now_fs != was_fs:
+                    break
+                time.sleep(0.1)
+
+        changed = now_fs != was_fs
+        estado = "em tela cheia" if now_fs else "fora da tela cheia"
+        msg = (
+            f"tela cheia alternada ({method_used}) em {proc_name}: agora {estado}"
+            if changed
+            else f"enviei {method_used} para {proc_name}, mas o estado visual continuou {estado}"
+        )
+
     return 200, {
         "ok": True,
         "command": "tela_cheia_alternar",
@@ -2821,10 +2988,21 @@ def run_command(name, payload_data=None):
         all_warnings = list(close_info["avisos"])
         placed = None
         if secondary_fs:
+            use_f11 = streaming_svc != "youtube"
             placed = place_streaming_window(
-                {"chrome.exe"}, before_hwnds, title_hints=spec.get("window_title_hints", []), allow_existing_match=False
+                {"chrome.exe"},
+                before_hwnds,
+                title_hints=spec.get("window_title_hints", []),
+                allow_existing_match=False,
+                use_f11=use_f11,
             )
             all_warnings.extend(placed.get("warnings", []))
+            if streaming_svc == "youtube" and _is_youtube_video_url(valid_url) and placed.get("window_hwnd"):
+                player_fs = request_video_player_fullscreen(placed["window_hwnd"])
+                placed["fullscreen"] = bool(player_fs)
+                res["player_fullscreen_requested"] = bool(player_fs)
+                if not player_fs:
+                    all_warnings.append("video aberto no 2o monitor, mas o player nao entrou em tela cheia pelo atalho F")
             res.update(placed)
             if streaming_svc and placed.get("window_hwnd"):
                 register_streaming_window(streaming_svc, placed["window_hwnd"], surface="chrome")
@@ -2864,8 +3042,18 @@ def run_command(name, payload_data=None):
         all_warnings = list(close_info["avisos"])
         placed = None
         if secondary_fs:
-            placed = place_streaming_window({"chrome.exe"}, before_hwnds, allow_existing_match=False)
+            is_yt_video = streaming_svc == "youtube" and _is_youtube_video_url(valid_url)
+            use_f11 = streaming_svc != "youtube"
+            placed = place_streaming_window(
+                {"chrome.exe"}, before_hwnds, allow_existing_match=False, use_f11=use_f11
+            )
             all_warnings.extend(placed.get("warnings", []))
+            if is_yt_video and placed.get("window_hwnd"):
+                player_fs = request_video_player_fullscreen(placed["window_hwnd"])
+                placed["fullscreen"] = bool(player_fs)
+                res["player_fullscreen_requested"] = bool(player_fs)
+                if not player_fs:
+                    all_warnings.append("video aberto no 2o monitor, mas o player nao entrou em tela cheia pelo atalho F")
             res.update(placed)
             if streaming_svc and placed.get("window_hwnd"):
                 register_streaming_window(streaming_svc, placed["window_hwnd"], surface="chrome")
@@ -3065,15 +3253,19 @@ def run_command(name, payload_data=None):
         if not ok:
             return 500, {"ok": False, "error": msg, "command": name, "servico": target_svc}
 
-        placed = place_streaming_window({"chrome.exe"}, before_hwnds, allow_existing_match=False)
+        use_f11 = target_svc != "youtube"
+        placed = place_streaming_window(
+            {"chrome.exe"}, before_hwnds, allow_existing_match=False, use_f11=use_f11
+        )
         all_warnings = list(close_info["avisos"]) + list(placed.get("warnings", []))
         if placed.get("window_hwnd"):
             register_streaming_window(target_svc, placed["window_hwnd"], surface="chrome")
         player_fullscreen_requested = False
-        if modo_abertura in ("link_exato", "video_resolvido") and placed.get("window_hwnd"):
+        if modo_abertura in ("link_exato", "video_resolvido") and target_svc == "youtube" and placed.get("window_hwnd"):
             player_fullscreen_requested = request_video_player_fullscreen(placed["window_hwnd"])
+            placed["fullscreen"] = bool(player_fullscreen_requested)
             if not player_fullscreen_requested:
-                all_warnings.append("nao foi possivel focar o player para solicitar tela cheia")
+                all_warnings.append("nao foi possivel confirmar tela cheia do player do YouTube pelo atalho F")
         LAST_STREAMING_SERVICE = target_svc
 
         svc_label = STREAMING_SERVICES[target_svc]["label"]
@@ -3162,6 +3354,43 @@ def run_command(name, payload_data=None):
         except Exception as exc:
             return 500, {"ok": False, "error": str(exc), "command": name}
         return 200, {"ok": True, "command": name, "message": f"atalho enviado ({name})"}
+
+    if action == "mouse_tamanho_definir":
+        extra_keys = set(payload_data.keys()) - {"command", "tamanho"}
+        if extra_keys:
+            return 400, {
+                "ok": False,
+                "error": f"campos nao permitidos em {name}: {', '.join(sorted(extra_keys))}",
+                "command": name,
+            }
+        tamanho = payload_data.get("tamanho")
+        min_lvl = int(spec.get("min_level", win_system.CURSOR_MIN_LEVEL))
+        max_lvl = int(spec.get("max_level", win_system.CURSOR_MAX_LEVEL))
+        if (
+            not isinstance(tamanho, int)
+            or isinstance(tamanho, bool)
+            or not (min_lvl <= tamanho <= max_lvl)
+        ):
+            return 400, {
+                "ok": False,
+                "error": f"tamanho deve ser numero inteiro entre {min_lvl} e {max_lvl}",
+                "command": name,
+            }
+        try:
+            res = win_system.set_cursor_size(tamanho)
+        except Exception as exc:
+            return 500, {"ok": False, "error": str(exc), "command": name}
+        return 200, {
+            "ok": True,
+            "command": name,
+            "tamanho": res["level"],
+            "px": res["px"],
+            "label": res["label"],
+            "is_default": res["is_default"],
+            "applied_immediately": res["applied_immediately"],
+            "restarted_service": res["restarted_service"],
+            "message": res["message"],
+        }
 
     if action == "mouse_move_fixed":
         dx = spec.get("dx", 0)
@@ -3792,12 +4021,63 @@ def run_command(name, payload_data=None):
         }
 
     if action == "discord_control":
-        return 501, {
-            "ok": False,
-            "disponivel": False,
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {
+                "ok": False,
+                "error": f"campos nao permitidos em {name}: {', '.join(sorted(extra))}",
+                "command": name,
+            }
+        vk_codes = spec.get("vks")
+        shortcut_label = str(spec.get("shortcut_label", "")).strip()
+        control = str(spec.get("control", "")).strip()
+        if not isinstance(vk_codes, list) or not vk_codes:
+            return 501, {
+                "ok": False,
+                "disponivel": False,
+                "command": name,
+                "short_reason": bridge_features.DISCORD_SHORT_REASON,
+                "error": bridge_features.DISCORD_UNAVAILABLE_REASON,
+            }
+        if not snapshot_processes().get("discord.exe"):
+            return 409, {
+                "ok": False,
+                "disponivel": True,
+                "discord_running": False,
+                "command": name,
+                "error": "Discord nao esta aberto no notebook. Abra o Discord e entre em uma call antes de usar o controle.",
+            }
+        fg_before = user32.GetForegroundWindow()
+        try:
+            send_virtual_key_combo(vk_codes, hold_seconds=0.06)
+        except Exception as exc:
+            return 500, {"ok": False, "command": name, "error": str(exc)}
+        fg_after = user32.GetForegroundWindow()
+        focus_preserved = fg_before == fg_after
+        if control == "mute":
+            msg = (
+                f"Atalho global de mudo ({shortcut_label}) enviado ao Discord sem tirar o foco da sua tela. "
+                "Como o painel nao le o estado do Discord, confira o microfone se precisar."
+            )
+        elif control == "deafen":
+            msg = (
+                f"Atalho global de ensurdecer ({shortcut_label}) enviado ao Discord sem tirar o foco da sua tela. "
+                "Como o painel nao le o estado do Discord, confira o audio se precisar."
+            )
+        elif control == "disconnect":
+            msg = f"Atalho global para sair da call ({shortcut_label}) enviado ao Discord sem tirar o foco da sua tela."
+        else:
+            msg = f"Atalho global ({shortcut_label}) enviado ao Discord."
+        return 200, {
+            "ok": True,
             "command": name,
-            "short_reason": bridge_features.DISCORD_SHORT_REASON,
-            "error": bridge_features.DISCORD_UNAVAILABLE_REASON,
+            "control": control,
+            "disponivel": True,
+            "discord_running": True,
+            "state_confirmed": False,
+            "focus_preserved": focus_preserved,
+            "shortcut_label": shortcut_label,
+            "message": msg,
         }
 
     if action == "avisos_configurar":
@@ -3837,7 +4117,7 @@ def run_command(name, payload_data=None):
         close_stream = close_all_streamings()
         abertos = []
         erros = list(close_stream.get("avisos", []))
-        canvas_url, err = validate_https_url(spec.get("canvas_url", ""))
+        canvas_url, err = validate_https_url(spec.get("canvas_url", "https://canvas.exemplo.edu.br"))
         chrome_profile = str(spec.get("chrome_profile", "Default")).strip() or "Default"
         canvas_status = "desconhecido"
         canvas_titulo = ""
@@ -3872,6 +4152,7 @@ def run_command(name, payload_data=None):
                         "loading",
                         "redirecionando",
                         "redirecting",
+                        "canvas.exemplo.edu.br",
                         "sso.canvaslms.com",
                     )
                     poll_end = time.monotonic() + 6.5

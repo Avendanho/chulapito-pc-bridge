@@ -327,7 +327,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
     def test_offline_shell_and_sw_timeout_security(self):
         st_sw, sw_text = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v15", sw_text)
+        self.assertIn("chulapito-shell-v16", sw_text)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
         self.assertIn("noCachePrefixes", sw_text)
         self.assertIn("/despertares", sw_text)
@@ -371,6 +371,37 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         self.assertEqual(st_av, 200)
         self.assertIn("despertar_inesperado", d_av.get("config", {}))
         self.assertIn("despertar_inesperado", d_av.get("labels", {}))
+
+    def test_mouse_cursor_size_validation_and_prime_chrome_removed(self):
+        # 1) abrir_prime_video (Chrome) foi removido; apenas o app permanece
+        st_cmds, d_cmds = self._req("GET", "/commands")
+        self.assertEqual(st_cmds, 200)
+        cmds = d_cmds.get("commands", [])
+        self.assertNotIn("abrir_prime_video", cmds)
+        self.assertIn("abrir_prime_video_app", cmds)
+        self.assertIn("mouse_tamanho_definir", cmds)
+
+        st_pv, _ = self._req("POST", "/command", {"command": "abrir_prime_video"})
+        self.assertEqual(st_pv, 404)
+
+        # 2) mouse_tamanho_definir exige token e valida faixa 1..15 e campos extras
+        st_no, _ = self._req("POST", "/command", {"command": "mouse_tamanho_definir", "tamanho": 2}, token=None)
+        self.assertEqual(st_no, 401)
+        for bad in (
+            {"command": "mouse_tamanho_definir", "tamanho": 0},
+            {"command": "mouse_tamanho_definir", "tamanho": 16},
+            {"command": "mouse_tamanho_definir", "tamanho": "grande"},
+            {"command": "mouse_tamanho_definir", "tamanho": True},
+            {"command": "mouse_tamanho_definir", "tamanho": 2, "extra": 1},
+        ):
+            st_b, _ = self._req("POST", "/command", bad)
+            self.assertEqual(st_b, 400, f"payload invalido deveria retornar 400: {bad!r}")
+
+        # 3) GET /estado expoe mouse_cursor
+        st_est, est = self._req("GET", "/estado")
+        self.assertEqual(st_est, 200)
+        self.assertIn("mouse_cursor", est)
+        self.assertIn("level", est["mouse_cursor"])
 
 
 if __name__ == "__main__":

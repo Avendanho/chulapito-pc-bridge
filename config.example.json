@@ -72,16 +72,6 @@
       "action": "open_path",
       "target": "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\NitroSense.exe"
     },
-    "abrir_prime_video": {
-      "action": "open_url",
-      "url": "https://www.primevideo.com/",
-      "streaming_service": "prime_video",
-      "secondary_fullscreen": true,
-      "window_title_hints": [
-        "prime video",
-        "chrome"
-      ]
-    },
     "abrir_prime_video_app": {
       "action": "open_store_app",
       "aumid": "AmazonVideo.PrimeVideo_pwbj9vvecjh7j!PWA",
@@ -298,6 +288,11 @@
       "action": "mouse_move_relative",
       "max_delta": 60
     },
+    "mouse_tamanho_definir": {
+      "action": "mouse_tamanho_definir",
+      "min_level": 1,
+      "max_level": 15
+    },
     "presenca_configurar": {
       "action": "presenca_configurar",
       "peer_hint": "MeuCelular",
@@ -408,6 +403,11 @@
     "tela_cheia_alternar": {
       "action": "toggle_fullscreen"
     },
+    "voltar_10s": {
+      "action": "seek_seconds",
+      "direction": "backward",
+      "seconds": 10
+    },
     "volume_definir": {
       "action": "volume_definir"
     },
@@ -422,11 +422,6 @@
     "volume_mudo": {
       "action": "send_key",
       "vk": 173
-    },
-    "voltar_10s": {
-      "action": "seek_seconds",
-      "direction": "backward",
-      "seconds": 10
     }
   }
 }

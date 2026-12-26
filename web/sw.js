@@ -1,4 +1,4 @@
-const SHELL_CACHE = "chulapito-shell-v15";
+const SHELL_CACHE = "chulapito-shell-v16";
 const PANEL_NETWORK_TIMEOUT_MS = 1800;
 const ASSET_NETWORK_TIMEOUT_MS = 2500;
 const SHELL_ASSETS = [

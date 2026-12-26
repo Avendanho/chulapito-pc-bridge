@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import threading
 import time
+import winreg
 
 BRIDGE_DIR = Path(__file__).resolve().parent
 BASE = BRIDGE_DIR.parent
@@ -93,6 +94,28 @@ user32.SetClipboardData.argtypes = (wintypes.UINT, wintypes.HANDLE)
 user32.SetClipboardData.restype = wintypes.HANDLE
 user32.CloseClipboard.argtypes = ()
 user32.CloseClipboard.restype = wintypes.BOOL
+user32.SystemParametersInfoW.argtypes = (wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT)
+user32.SystemParametersInfoW.restype = wintypes.BOOL
+user32.SendMessageTimeoutW.argtypes = (
+    wintypes.HWND,
+    wintypes.UINT,
+    wintypes.WPARAM,
+    wintypes.LPCWSTR,
+    wintypes.UINT,
+    wintypes.UINT,
+    ctypes.POINTER(ctypes.c_size_t),
+)
+user32.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+
+CURSOR_MIN_LEVEL = 1
+CURSOR_MAX_LEVEL = 15
+SPI_SETCURSORS = 0x0057
+SPI_SETCURSORSIZE = 0x2029
+SPIF_UPDATEINIFILE = 0x01
+SPIF_SENDCHANGE = 0x02
+HWND_BROADCAST = 0xFFFF
+WM_SETTINGCHANGE = 0x001A
+SMTO_ABORTIFHUNG = 0x0002
 
 _BRIGHTNESS_LOCK = threading.Lock()
 _HISTORY_LOCK = threading.Lock()
@@ -647,17 +670,17 @@ def check_phone_home_presence(peer_hint="MeuCelular"):
 
 BACKUP_FILES = (
     "config.json",
-    "bridge/server.py",
-    "bridge/wake_monitor.py",
-    "bridge/youtube_search.py",
-    "bridge/win_audio.py",
-    "bridge/win_system.py",
-    "bridge/bridge_features.py",
-    "web/painel.html",
-    "web/manifest.webmanifest",
-    "web/sw.js",
-    "scripts/instalar-inicializacao.ps1",
-    "scripts/testar-local.ps1",
+    "server.py",
+    "wake_monitor.py",
+    "youtube_search.py",
+    "win_audio.py",
+    "win_system.py",
+    "bridge_features.py",
+    "painel.html",
+    "manifest.webmanifest",
+    "sw.js",
+    "instalar-inicializacao.ps1",
+    "testar-local.ps1",
     "rotinas.json",
     "avisos_config.json",
 )
@@ -674,14 +697,12 @@ def create_safe_backup(reason="manual"):
     for fname in BACKUP_FILES:
         src = BASE / fname
         if src.exists():
-            target = dest / fname
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, target)
+            shutil.copy2(src, dest / fname)
             copied.append(fname)
-    icons_src = BASE / "web" / "icons"
+    icons_src = BASE / "icons"
     if icons_src.exists():
-        shutil.copytree(icons_src, dest / "web" / "icons", dirs_exist_ok=True)
-        copied.append("web/icons/")
+        shutil.copytree(icons_src, dest / "icons", dirs_exist_ok=True)
+        copied.append("icons/")
     # Garantia absoluta de nunca copiar token.txt
     token_copy = dest / "token.txt"
     if token_copy.exists():
@@ -747,3 +768,107 @@ def clear_history():
         except Exception as exc:
             return {"ok": False, "error": str(exc), "cleared_count": 0}
         return {"ok": True, "cleared_count": prev_count}
+
+
+# --- TAMANHO DO PONTEIRO DO MOUSE (ACESSIBILIDADE OFICIAL DO WINDOWS) ---
+
+def _cursor_size_label(level):
+    if level <= 1:
+        return "Normal"
+    if level <= 3:
+        return "Médio"
+    if level <= 6:
+        return "Grande"
+    return "Bem grande"
+
+
+def _cursor_level_to_px(level):
+    return 32 + (level - 1) * 16
+
+
+def get_cursor_size():
+    """Le o tamanho oficial do ponteiro nas configuracoes de Acessibilidade do Windows."""
+    level = None
+    base_px = None
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Accessibility", 0, winreg.KEY_READ) as k:
+            val, _ = winreg.QueryValueEx(k, "CursorSize")
+            if isinstance(val, int):
+                level = val
+    except OSError:
+        pass
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\Cursors", 0, winreg.KEY_READ) as k:
+            val, _ = winreg.QueryValueEx(k, "CursorBaseSize")
+            if isinstance(val, int):
+                base_px = val
+    except OSError:
+        pass
+
+    if level is None:
+        if base_px is not None and base_px >= 32:
+            level = max(CURSOR_MIN_LEVEL, min(CURSOR_MAX_LEVEL, round((base_px - 32) / 16) + 1))
+        else:
+            level = CURSOR_MIN_LEVEL
+    else:
+        level = max(CURSOR_MIN_LEVEL, min(CURSOR_MAX_LEVEL, int(level)))
+
+    px = int(base_px) if (base_px is not None and 32 <= base_px <= 256) else _cursor_level_to_px(level)
+    return {
+        "supported": True,
+        "level": level,
+        "px": px,
+        "label": _cursor_size_label(level),
+        "is_default": level == CURSOR_MIN_LEVEL,
+    }
+
+
+def set_cursor_size(level):
+    """Aplica e persiste o tamanho do ponteiro usando a chave oficial de Acessibilidade do Windows."""
+    if not isinstance(level, int) or isinstance(level, bool) or not (CURSOR_MIN_LEVEL <= level <= CURSOR_MAX_LEVEL):
+        raise ValueError(f"tamanho do ponteiro deve ser inteiro entre {CURSOR_MIN_LEVEL} e {CURSOR_MAX_LEVEL}")
+
+    px = _cursor_level_to_px(level)
+    with winreg.CreateKeyEx(
+        winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Accessibility", 0, winreg.KEY_SET_VALUE
+    ) as k:
+        winreg.SetValueEx(k, "CursorSize", 0, winreg.REG_DWORD, level)
+
+    with winreg.CreateKeyEx(
+        winreg.HKEY_CURRENT_USER, r"Control Panel\Cursors", 0, winreg.KEY_SET_VALUE
+    ) as k:
+        winreg.SetValueEx(k, "CursorBaseSize", 0, winreg.REG_DWORD, px)
+
+    flags = SPIF_UPDATEINIFILE | SPIF_SENDCHANGE
+    spi_size_ok = bool(user32.SystemParametersInfoW(SPI_SETCURSORSIZE, 0, ctypes.c_void_p(px), flags))
+    spi_reload_ok = bool(user32.SystemParametersInfoW(SPI_SETCURSORS, 0, None, 0))
+
+    msg_res = ctypes.c_size_t(0)
+    user32.SendMessageTimeoutW(
+        HWND_BROADCAST,
+        WM_SETTINGCHANGE,
+        0,
+        "Control Panel\\Cursors",
+        SMTO_ABORTIFHUNG,
+        1000,
+        ctypes.byref(msg_res),
+    )
+
+    label = _cursor_size_label(level)
+    applied = bool(spi_size_ok or spi_reload_ok)
+    if level == CURSOR_MIN_LEVEL:
+        msg = f"Ponteiro do mouse voltou ao tamanho normal ({px} px)."
+    else:
+        msg = f"Ponteiro do mouse ajustado para {label} (nível {level}, {px} px)."
+    return {
+        "ok": True,
+        "level": level,
+        "px": px,
+        "label": label,
+        "is_default": level == CURSOR_MIN_LEVEL,
+        "applied_immediately": applied,
+        "spi_size_ok": spi_size_ok,
+        "spi_reload_ok": spi_reload_ok,
+        "restarted_service": False,
+        "message": msg,
+    }

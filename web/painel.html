@@ -870,7 +870,8 @@
       min-height: 48px;
       margin: 2px 0 8px;
     }
-    .vol-slider {
+    .vol-slider,
+    .hw-slider {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
@@ -879,7 +880,8 @@
       cursor: pointer;
       margin: 0;
     }
-    .vol-slider::-webkit-slider-runnable-track {
+    .vol-slider::-webkit-slider-runnable-track,
+    .hw-slider::-webkit-slider-runnable-track {
       height: 6px;
       border-radius: 2px;
       border: 1px solid var(--divider);
@@ -891,7 +893,8 @@
         var(--fader-track) 100%
       );
     }
-    .vol-slider::-webkit-slider-thumb {
+    .vol-slider::-webkit-slider-thumb,
+    .hw-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
       width: 22px;
@@ -910,14 +913,17 @@
       border: 1px solid var(--divider);
       box-shadow: 0 1px 0 var(--key-bevel-bot);
     }
-    .vol-slider::-moz-range-track {
+    .vol-slider::-moz-range-track,
+    .hw-slider::-moz-range-track {
       height: 6px;
       border-radius: 2px;
       border: 1px solid var(--divider);
       background: var(--fader-track);
     }
-    .vol-slider::-moz-range-progress { height: 6px; border-radius: 2px; background: var(--accent-fill); }
-    .vol-slider::-moz-range-thumb {
+    .vol-slider::-moz-range-progress,
+    .hw-slider::-moz-range-progress { height: 6px; border-radius: 2px; background: var(--accent-fill); }
+    .vol-slider::-moz-range-thumb,
+    .hw-slider::-moz-range-thumb {
       width: 22px;
       height: 30px;
       border-radius: 3px;
@@ -1285,6 +1291,39 @@
       align-items: center;
       justify-content: center;
       padding: 0 2px;
+    }
+    .cursor-presets {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .cursor-preset-btn {
+      min-height: 54px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+    }
+    .cursor-preset-btn strong { font-size: 0.82rem; font-weight: 600; line-height: 1.15; }
+    .cursor-preset-btn span { font-family: var(--font-mono); font-size: 0.64rem; color: var(--text-muted); }
+    .cursor-preset-btn.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .cursor-preset-btn.is-selected span { color: var(--accent-text); }
+    .cursor-slider-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+    }
+    @media (max-width: 480px) {
+      .cursor-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cursor-slider-row { grid-template-columns: 1fr; }
     }
 
     /* ===== PAGE 5: PC AO VIVO ===== */
@@ -2350,7 +2389,6 @@
             <section class="module remote-secondary-card" aria-labelledby="streams-heading">
               <div class="module-head">
                 <h2 class="silk-label" id="streams-heading">Streamings / 2º monitor</h2>
-                <button class="key btn-key" data-cmd="abrir_prime_video" type="button" style="padding:0 10px">Prime no Chrome</button>
               </div>
               <div class="module-body">
                 <div class="stream-grid">
@@ -2526,6 +2564,61 @@
                 </div>
               </section>
             </div>
+
+            <section class="module" aria-labelledby="cursor-heading">
+              <div class="module-head">
+                <div class="module-head-left">
+                  <h2 class="silk-label" id="cursor-heading">Ponteiro &amp; velocidade</h2>
+                  <div class="module-sub">Ajuste oficial de acessibilidade do Windows e velocidade do touchpad</div>
+                </div>
+                <span id="cursor-size-badge" class="silk-value">Normal (1)</span>
+              </div>
+              <div class="module-body stack-gap">
+                <div class="cursor-presets" role="group" aria-label="Tamanho do ponteiro do mouse">
+                  <button class="key cursor-preset-btn" data-cursor-level="1" type="button" aria-pressed="false">
+                    <strong>Normal</strong>
+                    <span>32 px</span>
+                  </button>
+                  <button class="key cursor-preset-btn" data-cursor-level="2" type="button" aria-pressed="false">
+                    <strong>Médio</strong>
+                    <span>48 px</span>
+                  </button>
+                  <button class="key cursor-preset-btn" data-cursor-level="4" type="button" aria-pressed="false">
+                    <strong>Grande</strong>
+                    <span>80 px</span>
+                  </button>
+                  <button class="key cursor-preset-btn" data-cursor-level="7" type="button" aria-pressed="false">
+                    <strong>Bem grande</strong>
+                    <span>128 px</span>
+                  </button>
+                </div>
+                <div class="cursor-slider-row">
+                  <div style="min-width:0">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+                      <label class="field-label" for="cursor-size-slider" style="margin:0">Ajuste fino do ponteiro</label>
+                      <span id="cursor-size-readout" class="silk-value">Nível 1 · Normal</span>
+                    </div>
+                    <input id="cursor-size-slider" class="hw-slider" type="range" min="1" max="10" step="1" value="1"
+                           aria-label="Tamanho do ponteiro do mouse no Windows">
+                  </div>
+                  <button id="cursor-reset-btn" class="key btn-key" type="button" style="min-height:48px;padding:0 14px">Voltar ao normal</button>
+                </div>
+              </div>
+              <div class="module-subrow">
+                <div class="cursor-slider-row">
+                  <div style="min-width:0">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+                      <label class="field-label" for="touchpad-sens-slider" style="margin:0">Velocidade do touchpad</label>
+                      <span id="touchpad-sens-label" class="silk-value">1.5×</span>
+                    </div>
+                    <input id="touchpad-sens-slider" class="hw-slider" type="range" min="0.6" max="3.5" step="0.05" value="1.45"
+                           aria-label="Velocidade do touchpad deste celular">
+                  </div>
+                  <button id="touchpad-sens-reset" class="key btn-key" type="button" style="min-height:48px;padding:0 14px">Padrão</button>
+                </div>
+                <div class="module-sub">Salvo só neste aparelho · não muda o mouse físico.</div>
+              </div>
+            </section>
           </div>
 
           <!-- ==================== PAGINA 5: PC AO VIVO ==================== -->
@@ -2742,6 +2835,61 @@
                 </div>
               </section>
             </div>
+
+            <section class="module" aria-labelledby="cursor-heading">
+              <div class="module-head">
+                <div class="module-head-left">
+                  <h2 class="silk-label" id="cursor-heading">Ponteiro &amp; velocidade</h2>
+                  <div class="module-sub">Ajuste oficial de acessibilidade do Windows e velocidade do touchpad</div>
+                </div>
+                <span id="cursor-size-badge" class="silk-value">Normal (1)</span>
+              </div>
+              <div class="module-body stack-gap">
+                <div class="cursor-presets" role="group" aria-label="Tamanho do ponteiro do mouse">
+                  <button class="key cursor-preset-btn" data-cursor-level="1" type="button" aria-pressed="false">
+                    <strong>Normal</strong>
+                    <span>32 px</span>
+                  </button>
+                  <button class="key cursor-preset-btn" data-cursor-level="2" type="button" aria-pressed="false">
+                    <strong>Médio</strong>
+                    <span>48 px</span>
+                  </button>
+                  <button class="key cursor-preset-btn" data-cursor-level="4" type="button" aria-pressed="false">
+                    <strong>Grande</strong>
+                    <span>80 px</span>
+                  </button>
+                  <button class="key cursor-preset-btn" data-cursor-level="7" type="button" aria-pressed="false">
+                    <strong>Bem grande</strong>
+                    <span>128 px</span>
+                  </button>
+                </div>
+                <div class="cursor-slider-row">
+                  <div style="min-width:0">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+                      <label class="field-label" for="cursor-size-slider" style="margin:0">Ajuste fino do ponteiro</label>
+                      <span id="cursor-size-readout" class="silk-value">Nível 1 · Normal</span>
+                    </div>
+                    <input id="cursor-size-slider" class="hw-slider" type="range" min="1" max="10" step="1" value="1"
+                           aria-label="Tamanho do ponteiro do mouse no Windows">
+                  </div>
+                  <button id="cursor-reset-btn" class="key btn-key" type="button" style="min-height:48px;padding:0 14px">Voltar ao normal</button>
+                </div>
+              </div>
+              <div class="module-subrow">
+                <div class="cursor-slider-row">
+                  <div style="min-width:0">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+                      <label class="field-label" for="touchpad-sens-slider" style="margin:0">Velocidade do touchpad</label>
+                      <span id="touchpad-sens-label" class="silk-value">1.5×</span>
+                    </div>
+                    <input id="touchpad-sens-slider" class="hw-slider" type="range" min="0.6" max="3.5" step="0.05" value="1.45"
+                           aria-label="Velocidade do touchpad deste celular">
+                  </div>
+                  <button id="touchpad-sens-reset" class="key btn-key" type="button" style="min-height:48px;padding:0 14px">Padrão</button>
+                </div>
+                <div class="module-sub">Salvo só neste aparelho · não muda o mouse físico.</div>
+              </div>
+            </section>
           </div>
 
           <!-- ==================== PAGINA 8: SISTEMA (3 SUB-ABAS) ==================== -->
@@ -3083,6 +3231,8 @@
       const CONTINUE_KEY = "chulapito_continue_v1";
       const THEME_KEY = "chulapito_theme_v1";
       const HAPTICS_KEY = "chulapito_haptics_v1";
+      const TOUCHPAD_SENS_KEY = "chulapito_touchpad_sens_v1";
+      const DEFAULT_TOUCHPAD_SENS = 1.45;
       const HEALTH_INTERVAL_MS = 15000;
       const OFFLINE_HEALTH_INTERVAL_MS = 4000;
       const HEALTH_TIMEOUT_MS = 3000;
@@ -3296,7 +3446,8 @@
         rotina_excluir: "Excluindo a rotina...",
         discord_mudo: "Enviando atalho de mudo ao Discord...",
         discord_ensurdecer: "Enviando atalho de ensurdecer ao Discord...",
-        discord_sair_call: "Enviando atalho para sair da call no Discord..."
+        discord_sair_call: "Enviando atalho para sair da call no Discord...",
+        mouse_tamanho_definir: "Ajustando o tamanho do ponteiro no Windows..."
       };
 
       /* --- FOCUS TRAP & DIALOG HELPERS --- */
@@ -3391,7 +3542,15 @@
         if (command === "midia_play_pause") return { kind: "ok", title: "Play / Pause", msg: "Pausa ou reprodução enviada ao notebook." };
         if (command === "midia_proxima") return { kind: "ok", title: "Próxima faixa", msg: "Avancei para a próxima faixa ou vídeo." };
         if (command === "midia_anterior") return { kind: "ok", title: "Faixa anterior", msg: "Voltei para a faixa ou vídeo anterior." };
-        if (command === "tela_cheia_alternar") return { kind: "ok", title: d.is_fullscreen ? "Tela cheia ativada" : "Saiu da tela cheia", msg: d.is_fullscreen ? "O vídeo agora está em tela cheia." : "A janela saiu da tela cheia." };
+        if (command === "tela_cheia_alternar") {
+          if (d.changed === false) return { kind: "warn", title: "Tela cheia não mudou", msg: d.message || "Tente novamente com o vídeo aberto na tela." };
+          return { kind: "ok", title: d.is_fullscreen ? "Tela cheia ativada" : "Saiu da tela cheia", msg: d.message || (d.is_fullscreen ? "O vídeo agora está em tela cheia." : "A janela saiu da tela cheia.") };
+        }
+        if (command === "mouse_tamanho_definir") {
+          const lvl = typeof d.tamanho === "number" ? d.tamanho : req.tamanho;
+          const lbl = d.label || (lvl === 1 ? "Normal" : "Ajustado");
+          return { kind: "ok", title: lvl === 1 ? "Ponteiro voltou ao normal" : "Ponteiro ajustado", msg: d.message || ("Tamanho do ponteiro: " + lbl + " (nível " + lvl + ").") };
+        }
         if (command === "bloquear") return { kind: "ok", title: "Notebook bloqueado", msg: "O brilho voltou ao normal e a tela foi bloqueada." };
         if (command === "desligar") return { kind: "warn", title: "Desligamento agendado", msg: "O notebook vai desligar em 30 segundos. Toque em Cancelar desligar se mudar de ideia." };
         if (command === "reiniciar") return { kind: "warn", title: "Reinício agendado", msg: "O notebook vai reiniciar em 30 segundos. Toque em Cancelar desligar se mudar de ideia." };
@@ -3709,7 +3868,6 @@
         { title: "Diminuir volume", sub: "Volume · Abaixa o volume", kw: "volume menos abaixar diminuir som", action: "cmd", cmd: "volume_menos" },
         { title: "YouTube", sub: "Controle · 2º monitor em tela cheia", kw: "youtube yt video streaming", action: "cmd", cmd: "abrir_youtube" },
         { title: "Prime Video (app)", sub: "Controle · 2º monitor em tela cheia", kw: "prime video amazon streaming filme", action: "cmd", cmd: "abrir_prime_video_app" },
-        { title: "Prime Video (Chrome)", sub: "Controle · Navegador no 2º monitor", kw: "prime web navegador amazon", action: "cmd", cmd: "abrir_prime_video" },
         { title: "Crunchyroll", sub: "Controle · 2º monitor em tela cheia", kw: "crunchyroll crunchy anime streaming", action: "cmd", cmd: "abrir_crunchyroll" },
         { title: "Play / Pause", sub: "Controle · Pausa ou retoma vídeo ou música", kw: "play pause pausar midia video musica", action: "cmd", cmd: "midia_play_pause" },
         { title: "Tela cheia", sub: "Controle · Alterna tela cheia no vídeo", kw: "tela cheia fullscreen f11", action: "cmd", cmd: "tela_cheia_alternar" },
@@ -3728,6 +3886,8 @@
         { title: "Abrir Antigravity", sub: "Apps · Abre o Antigravity", kw: "antigravity agy", action: "cmd", cmd: "abrir_antigravity" },
         { title: "Abrir Portal de estudos", sub: "Apps · Abre no monitor principal", kw: "portal estudos faculdade", action: "canvas" },
         { title: "Mouse e teclado", sub: "Touchpad, cliques, rolagem e teclado virtual", kw: "mouse touchpad cursor clicar rolagem teclado digitar esc enter f5", action: "page", page: "mouse" },
+        { title: "Tamanho do ponteiro do mouse", sub: "Mouse e teclado · Normal, médio, grande ou bem grande", kw: "ponteiro cursor tamanho mouse grande pequeno normal acessibilidade", action: "page", page: "mouse", scrollToId: "cursor-heading" },
+        { title: "Velocidade do touchpad", sub: "Mouse e teclado · Sensibilidade salva só neste celular", kw: "velocidade sensibilidade touchpad rapido lento mouse", action: "page", page: "mouse", scrollToId: "touchpad-sens-slider" },
         { title: "PC ao vivo (CPU, RAM, GPU)", sub: "Desempenho, temperatura e monitores", kw: "pc estado cpu ram gpu temperatura bateria monitores", action: "page", page: "pc" },
         { title: "Apps abertos", sub: "Ver e fechar janelas abertas", kw: "apps abertos fechar janela processos", action: "page", page: "apps" },
         { title: "Enviar link, texto ou arquivo", sub: "Mandar do celular para o PC", kw: "enviar link texto arquivo download upload", action: "page", page: "enviar" },
@@ -4209,6 +4369,9 @@
           document.getElementById("pc-uptime").textContent = "Uptime: " + formatDuration(d.uptime_segundos);
           if (desktopPageMeta) desktopPageMeta.textContent = "No ar desde " + d.online_desde + " · " + formatDuration(d.uptime_segundos);
         }
+        if (d.mouse_cursor && typeof d.mouse_cursor.level === "number") {
+          updateCursorSizeUI(d.mouse_cursor.level, d.mouse_cursor.label, d.mouse_cursor.px);
+        }
         const mons = d.monitores || [];
         document.getElementById("pc-mon-count").textContent = mons.length + (mons.length === 1 ? " tela" : " telas");
         const mList = document.getElementById("pc-monitors-list");
@@ -4635,6 +4798,7 @@
         else if (cmd.startsWith("discord_")) s = ok ? "Você enviou um atalho ao Discord." : "Não foi possível enviar o atalho ao Discord.";
         else if (cmd === "status") s = "Você testou a conexão e o notebook respondeu.";
         else if (cmd.startsWith("abrir_")) s = ok ? ("Você abriu " + cmd.replace(/^abrir_/, "").replace(/_/g, " ") + ".") : ("Não foi possível abrir " + cmd.replace(/^abrir_/, "").replace(/_/g, " ") + ".");
+        else if (cmd === "mouse_tamanho_definir") s = ok ? "Você ajustou o tamanho do ponteiro do mouse." : "Não foi possível ajustar o tamanho do ponteiro.";
         else if (cmd.startsWith("tecla_") || cmd.startsWith("mouse_") || cmd.startsWith("rolagem_")) s = ok ? "Você usou o controle remoto ou mouse virtual." : "Não foi possível enviar o toque.";
         else s = ok ? "Uma ação foi concluída no notebook." : "Uma tentativa não foi aceita pelo notebook.";
         return { date: it.date || "", kind: kind, sentence: when + " — " + s, detailCode: cmd };
@@ -4901,11 +5065,100 @@
         }
       });
 
+      /* --- TAMANHO DO PONTEIRO (WINDOWS) & VELOCIDADE DO TOUCHPAD --- */
+      const cursorSizeBadge = document.getElementById("cursor-size-badge");
+      const cursorSizeReadout = document.getElementById("cursor-size-readout");
+      const cursorSizeSlider = document.getElementById("cursor-size-slider");
+      const cursorResetBtn = document.getElementById("cursor-reset-btn");
+      const cursorPresetBtns = Array.from(document.querySelectorAll(".cursor-preset-btn"));
+      const touchpadSensSlider = document.getElementById("touchpad-sens-slider");
+      const touchpadSensLabel = document.getElementById("touchpad-sens-label");
+      const touchpadSensReset = document.getElementById("touchpad-sens-reset");
+
+      function cursorLabelForLevel(level) {
+        if (level <= 1) return "Normal";
+        if (level <= 3) return "Médio";
+        if (level <= 6) return "Grande";
+        return "Bem grande";
+      }
+      function updateCursorSizeUI(level, label, px) {
+        const lvl = Math.max(1, Math.min(15, parseInt(level, 10) || 1));
+        const lbl = label || cursorLabelForLevel(lvl);
+        const realPx = typeof px === "number" ? px : (32 + (lvl - 1) * 16);
+        cursorSizeBadge.textContent = lbl + " (" + lvl + ")";
+        cursorSizeReadout.textContent = "Nível " + lvl + " · " + lbl + " (" + realPx + " px)";
+        if (document.activeElement !== cursorSizeSlider) {
+          cursorSizeSlider.value = String(Math.min(10, lvl));
+        }
+        const curClamped = Math.max(1, Math.min(10, lvl));
+        cursorSizeSlider.style.setProperty("--vol-pct", (((curClamped - 1) / 9) * 100).toFixed(1) + "%");
+        cursorPresetBtns.forEach(function (btn) {
+          const bLvl = parseInt(btn.getAttribute("data-cursor-level"), 10);
+          const sel = bLvl === lvl;
+          btn.classList.toggle("is-selected", sel);
+          btn.setAttribute("aria-pressed", String(sel));
+        });
+      }
+      async function applyCursorSize(level, triggerBtn) {
+        const lvl = Math.max(1, Math.min(15, parseInt(level, 10) || 1));
+        haptic(12);
+        const res = await sendCommand("mouse_tamanho_definir", { tamanho: lvl }, triggerBtn || null, { skipRefresh: false });
+        if (res && res.ok && res.data) {
+          updateCursorSizeUI(res.data.tamanho, res.data.label, res.data.px);
+        }
+      }
+      cursorPresetBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyCursorSize(btn.getAttribute("data-cursor-level"), btn);
+        });
+      });
+      cursorSizeSlider.addEventListener("input", function () {
+        const lvl = parseInt(cursorSizeSlider.value, 10) || 1;
+        cursorSizeSlider.style.setProperty("--vol-pct", (((Math.max(1, Math.min(10, lvl)) - 1) / 9) * 100).toFixed(1) + "%");
+        cursorSizeReadout.textContent = "Nível " + lvl + " · " + cursorLabelForLevel(lvl) + " (" + (32 + (lvl - 1) * 16) + " px)";
+      });
+      cursorSizeSlider.addEventListener("change", function () {
+        applyCursorSize(cursorSizeSlider.value, null);
+      });
+      cursorResetBtn.addEventListener("click", function () {
+        applyCursorSize(1, cursorResetBtn);
+      });
+
+      function loadTouchpadSens() {
+        try {
+          const v = parseFloat(localStorage.getItem(TOUCHPAD_SENS_KEY) || "");
+          if (!isNaN(v) && v >= 0.6 && v <= 3.5) return v;
+        } catch (e) {}
+        return DEFAULT_TOUCHPAD_SENS;
+      }
+      let touchpadSens = loadTouchpadSens();
+      function updateTouchpadSensUI(val) {
+        touchpadSens = Math.max(0.6, Math.min(3.5, Number(val) || DEFAULT_TOUCHPAD_SENS));
+        touchpadSensSlider.value = String(touchpadSens.toFixed(2));
+        touchpadSensSlider.style.setProperty("--vol-pct", (((touchpadSens - 0.6) / (3.5 - 0.6)) * 100).toFixed(1) + "%");
+        touchpadSensLabel.textContent = touchpadSens.toFixed(1) + "×";
+      }
+      updateTouchpadSensUI(touchpadSens);
+      touchpadSensSlider.addEventListener("input", function () {
+        updateTouchpadSensUI(parseFloat(touchpadSensSlider.value));
+      });
+      touchpadSensSlider.addEventListener("change", function () {
+        updateTouchpadSensUI(parseFloat(touchpadSensSlider.value));
+        try { localStorage.setItem(TOUCHPAD_SENS_KEY, String(touchpadSens.toFixed(2))); } catch (e) {}
+        setResult("ok", "Velocidade salva", "Touchpad ajustado para " + touchpadSens.toFixed(1) + "× só neste aparelho.");
+      });
+      touchpadSensReset.addEventListener("click", function () {
+        haptic(10);
+        updateTouchpadSensUI(DEFAULT_TOUCHPAD_SENS);
+        try { localStorage.setItem(TOUCHPAD_SENS_KEY, String(DEFAULT_TOUCHPAD_SENS.toFixed(2))); } catch (e) {}
+        setResult("ok", "Velocidade padrão", "Touchpad voltou para " + DEFAULT_TOUCHPAD_SENS.toFixed(1) + "× neste aparelho.");
+      });
+
       /* --- TOUCHPAD --- */
       (function () {
         const pad = document.getElementById("touchpad");
         const deltaLabel = document.getElementById("touchpad-delta");
-        const MAX_STEP = 60, SENS = 1.45;
+        const MAX_STEP = 60;
         let tracking = false, pid = null, lx = 0, ly = 0, sx = 0, sy = 0, st = 0, travel = 0, px = 0, py = 0, sending = false;
         async function flush() {
           if (sending) return;
@@ -4929,7 +5182,7 @@
           if (!tracking || ev.pointerId !== pid) return;
           ev.preventDefault();
           const rdx = ev.clientX - lx, rdy = ev.clientY - ly; lx = ev.clientX; ly = ev.clientY;
-          travel += Math.hypot(rdx, rdy); px += rdx * SENS; py += rdy * SENS;
+          travel += Math.hypot(rdx, rdy); px += rdx * touchpadSens; py += rdy * touchpadSens;
           if (Math.abs(px) >= 1 || Math.abs(py) >= 1) flush();
         });
         function end(ev, tapOk) {
