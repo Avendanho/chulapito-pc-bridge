@@ -38,7 +38,7 @@ class Etapa3TelaVivaTests(unittest.TestCase):
         self.assertNotIn("nao deve ser exposto", json.dumps(events))
 
     def test_ics_ssrf_and_secret_masking(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             store = etapa3_features.TelaVivaStore(pathlib.Path(tmp) / "tv.json", fetcher=lambda u: (None, "falha de rede"))
             for bad_url in (
                 "http://example.com/feed.ics",
@@ -64,7 +64,7 @@ class Etapa3TelaVivaTests(unittest.TestCase):
             self.assertNotIn(secret_url, json.dumps(pub))
 
     def test_manual_items_bounds_and_crud(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             store = etapa3_features.TelaVivaStore(pathlib.Path(tmp) / "tv.json")
             st_bad, _ = store.save_item("invalido", "abc")
             self.assertEqual(st_bad, 400)
@@ -97,7 +97,7 @@ class Etapa3GameProfileTests(unittest.TestCase):
         })
 
     def test_profile_validation_and_brightness_floor(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             store = etapa3_features.GameProfileStore(
                 pathlib.Path(tmp) / "perfis.json",
                 closable_apps_provider=lambda: self.closable,
@@ -130,7 +130,7 @@ class Etapa3GameProfileTests(unittest.TestCase):
 
 class Etapa3FocusSessionTests(unittest.TestCase):
     def test_focus_bounds_confirmation_pause_resume_and_restore(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             vol_state = {"val": 62}
             br_state = {"val": 80}
             scene_state = {"val": "normal"}

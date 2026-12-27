@@ -823,6 +823,14 @@ def get_battery_health_info():
                 ("DefaultAlert2", wintypes.DWORD),
             ]
         powrprof = ctypes.WinDLL("powrprof", use_last_error=True)
+        powrprof.CallNtPowerInformation.argtypes = (
+            wintypes.ULONG,
+            ctypes.c_void_p,
+            wintypes.ULONG,
+            ctypes.c_void_p,
+            wintypes.ULONG,
+        )
+        powrprof.CallNtPowerInformation.restype = ctypes.c_long
         st = _SYSTEM_BATTERY_STATE()
         rc = powrprof.CallNtPowerInformation(5, None, 0, ctypes.byref(st), ctypes.sizeof(st))
         if rc == 0 and st.BatteryPresent and st.MaxCapacity > 0:

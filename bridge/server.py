@@ -4821,7 +4821,10 @@ class Handler(BaseHTTPRequestHandler):
             if gst != 200 or not gsess:
                 self.send_json(gst, {"ok": False, "error": gerr})
                 return
-            aud = win_audio.get_audio_state()
+            try:
+                aud = win_audio.get_audio_state()
+            except Exception:
+                aud = {"percent": None, "muted": False}
             try:
                 mid = win_system.get_media_session(force_refresh=False)
             except Exception:

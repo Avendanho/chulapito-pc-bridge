@@ -103,7 +103,7 @@ class Etapa4SecurityTests(unittest.TestCase):
         self.assertTrue(pt.get_public_state()["chegou_recentemente"])
 
     def test_guest_session_entropy_hashing_allowlist_revoke_and_ratelimit(self):
-        with tempfile.TemporaryDirectory(prefix="chulapito_gst_") as td:
+        with tempfile.TemporaryDirectory(prefix="chulapito_gst_", ignore_cleanup_errors=True) as td:
             state_path = pathlib.Path(td) / "convidado_sessoes.json"
             gm = etapa4_features.GuestSessionManager(state_path)
 
