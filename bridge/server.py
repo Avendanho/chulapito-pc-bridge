@@ -17,6 +17,8 @@ from pathlib import Path
 import win_audio
 import win_system
 import bridge_features
+import download_manager
+import screen_capture
 import wake_monitor
 import youtube_search
 
@@ -1835,7 +1837,9 @@ def build_live_state():
         "pode_desfazer": bool(undo_info),
         "cena_anterior": undo_info.get("scene") if undo_info else None,
         "presenca": get_presence_public_state(),
-        "discord": bridge_features.get_discord_status(snapshot_processes()),
+        "discord": bridge_features.get_discord_status(snapshot_processes(), COMMANDS),
+        "downloads_ativos": DOWNLOAD_MANAGER.active_count(),
+        "gravacao_ativa": CAPTURE_MANAGER.get_recording_status(),
         "avisos_novos": ALERT_MANAGER.get_unread_count(),
         "ultimo_despertar": WAKE_MONITOR.get_latest_summary(),
         "rotina_iminente": ROUTINE_MANAGER.get_imminent_routine(),
@@ -1862,7 +1866,7 @@ PRESENCE_STATE = {
     "stop_event": None,
     "thread": None,
 }
-SENSITIVE_HISTORY_COMMANDS = frozenset({"enviar_texto", "digitar_texto"})
+SENSITIVE_HISTORY_COMMANDS = frozenset({"enviar_texto", "digitar_texto", "clipboard_ler", "clipboard_escrever"})
 
 
 def is_sunshine_installed():
@@ -1978,7 +1982,30 @@ def configure_presence(enabled, tolerance_minutes, peer_hint="MeuCelular"):
     return get_presence_public_state()
 
 
+def _friendly_app_name_for_hwnd(hwnd):
+    try:
+        pid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        snap = snapshot_processes()
+        for pname, pids in snap.items():
+            if int(pid.value) in pids:
+                return APP_FRIENDLY_NAMES.get(pname, pname.replace(".exe", ""))
+    except Exception:
+        pass
+    return "Aplicativo pessoal"
+
+
 def safe_history_summary(cmd_name, payload_res):
+    if cmd_name in ("capturar_tela", "gravacao_iniciar"):
+        if payload_res.get("needs_confirmation"):
+            return "aguardando confirmacao de privacidade"
+        cap = payload_res.get("captura") or payload_res.get("gravacao") or {}
+        return f"{cmd_name} ({cap.get('monitor_label') or 'ok'})"
+    if cmd_name == "download_iniciar":
+        if payload_res.get("requires_override_confirm"):
+            return "download bloqueado (extensao)"
+        dl = payload_res.get("download") or {}
+        return f"download ({dl.get('host') or 'ok'})"
     if cmd_name in SENSITIVE_HISTORY_COMMANDS:
         chars = payload_res.get("chars")
         return f"texto processado ({chars} chars)" if chars is not None else "texto processado"
@@ -4081,16 +4108,104 @@ def run_command(name, payload_data=None):
         }
 
     if action == "avisos_configurar":
-        extra = set(payload_data.keys()) - {"command", "tipos"}
+        extra = set(payload_data.keys()) - {"command", "tipos", "silencio_ativo", "silencio_inicio", "silencio_fim"}
         if extra:
             return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
-        ok_cfg, msg_cfg, cur_cfg = ALERT_MANAGER.set_config(payload_data.get("tipos"))
+        ok_cfg, msg_cfg, cur_cfg = ALERT_MANAGER.set_config(
+            payload_data.get("tipos"),
+            silencio_ativo=payload_data.get("silencio_ativo"),
+            silencio_inicio=payload_data.get("silencio_inicio"),
+            silencio_fim=payload_data.get("silencio_fim"),
+        )
         return (200 if ok_cfg else 400), {
             "ok": ok_cfg,
             "command": name,
             "config": cur_cfg,
+            "quiet_hours": ALERT_MANAGER.get_quiet_hours(),
             "message" if ok_cfg else "error": msg_cfg,
         }
+
+    if action == "clipboard_ler":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        try:
+            res = win_system.get_clipboard_text(CONFIG_MAX_TEXT_CHARS)
+            res["command"] = name
+            return 200, res
+        except Exception as exc:
+            return 500, {"ok": False, "command": name, "error": str(exc)}
+
+    if action == "download_iniciar":
+        extra = set(payload_data.keys()) - {"command", "url", "max_mb", "confirmar_bloqueado"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        confirmar = payload_data.get("confirmar_bloqueado", False)
+        return DOWNLOAD_MANAGER.start_download(
+            payload_data.get("url"),
+            max_mb=payload_data.get("max_mb"),
+            confirmar_bloqueado=confirmar,
+        )
+
+    if action == "download_pausar":
+        extra = set(payload_data.keys()) - {"command", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return DOWNLOAD_MANAGER.pause(payload_data.get("id"))
+
+    if action == "download_retomar":
+        extra = set(payload_data.keys()) - {"command", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return DOWNLOAD_MANAGER.resume(payload_data.get("id"))
+
+    if action == "download_cancelar":
+        extra = set(payload_data.keys()) - {"command", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return DOWNLOAD_MANAGER.cancel(payload_data.get("id"))
+
+    if action == "download_remover":
+        extra = set(payload_data.keys()) - {"command", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return DOWNLOAD_MANAGER.remove(payload_data.get("id"))
+
+    if action == "capturar_tela":
+        extra = set(payload_data.keys()) - {"command", "monitor", "confirmado"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return CAPTURE_MANAGER.capture_screenshot(
+            get_monitors(),
+            target=payload_data.get("monitor", "principal"),
+            confirmado=payload_data.get("confirmado", False),
+            friendly_name_fn=_friendly_app_name_for_hwnd,
+        )
+
+    if action == "gravacao_iniciar":
+        extra = set(payload_data.keys()) - {"command", "monitor", "duracao", "confirmado"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        default_sec = int(spec.get("default_seconds", screen_capture.DEFAULT_REC_SECONDS))
+        return CAPTURE_MANAGER.start_recording(
+            get_monitors(),
+            target=payload_data.get("monitor", "principal"),
+            duracao=payload_data.get("duracao", default_sec),
+            confirmado=payload_data.get("confirmado", False),
+            friendly_name_fn=_friendly_app_name_for_hwnd,
+        )
+
+    if action == "gravacao_parar":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return CAPTURE_MANAGER.stop_recording()
+
+    if action == "captura_excluir":
+        extra = set(payload_data.keys()) - {"command", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return CAPTURE_MANAGER.delete_capture(payload_data.get("id"))
 
     if action == "rotina_salvar":
         extra = set(payload_data.keys()) - {"command", "id", "nome", "dias", "horario", "cena", "ativa", "minutos_dormir"}
@@ -4410,7 +4525,81 @@ class Handler(BaseHTTPRequestHandler):
                 return
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             inc_recent = qs.get("recentes", ["0"])[0] in ("1", "true", "sim")
-            self.send_json(200, ALERT_MANAGER.read_new_alerts(include_recent=inc_recent))
+            since_raw = qs.get("desde", [None])[0]
+            since_id = None
+            if since_raw is not None and since_raw != "":
+                try:
+                    since_id = max(0, int(since_raw))
+                except ValueError:
+                    self.send_json(400, {"ok": False, "error": "parametro desde deve ser inteiro"})
+                    return
+            self.send_json(200, ALERT_MANAGER.read_new_alerts(include_recent=inc_recent, since_id=since_id))
+            return
+        if path == "/clipboard":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            try:
+                self.send_json(200, win_system.get_clipboard_text(CONFIG_MAX_TEXT_CHARS))
+            except Exception as exc:
+                self.send_json(500, {"ok": False, "error": str(exc)})
+            return
+        if path == "/downloads":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, DOWNLOAD_MANAGER.list_downloads())
+            return
+        if path == "/capturas":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, CAPTURE_MANAGER.list_captures())
+            return
+        if path.startswith("/captura/"):
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            cap_id = path[len("/captura/"):]
+            fpath, ctype, fname = CAPTURE_MANAGER.resolve_capture_file(cap_id)
+            if not fpath or not ctype:
+                self.send_json(404, {"ok": False, "error": "captura nao encontrada"})
+                return
+            file_size = fpath.stat().st_size
+            range_hdr = self.headers.get("Range")
+            if range_hdr and range_hdr.startswith("bytes="):
+                m_r = re.match(r"bytes=(\d*)-(\d*)", range_hdr.strip())
+                if m_r:
+                    start_s, end_s = m_r.group(1), m_r.group(2)
+                    start_b = int(start_s) if start_s else 0
+                    end_b = int(end_s) if end_s else file_size - 1
+                    end_b = min(end_b, file_size - 1)
+                    if 0 <= start_b <= end_b < file_size:
+                        chunk_len = (end_b - start_b) + 1
+                        with fpath.open("rb") as fh:
+                            fh.seek(start_b)
+                            body = fh.read(chunk_len)
+                        self.send_response(206)
+                        self.send_header("Content-Type", ctype)
+                        self.send_header("Content-Length", str(len(body)))
+                        self.send_header("Content-Range", f"bytes {start_b}-{end_b}/{file_size}")
+                        self.send_header("Accept-Ranges", "bytes")
+                        self.send_header("Cache-Control", "no-store, private")
+                        self.send_header("X-Content-Type-Options", "nosniff")
+                        self.send_header("Content-Disposition", f'inline; filename="{fname}"')
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+            body = fpath.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Cache-Control", "no-store, private")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Disposition", f'inline; filename="{fname}"')
+            self.end_headers()
+            self.wfile.write(body)
             return
         if path == "/despertares":
             if not self.authorized():
@@ -4495,6 +4684,17 @@ class Handler(BaseHTTPRequestHandler):
 
 
 ALERT_MANAGER = bridge_features.AlertManager()
+DOWNLOAD_MANAGER = download_manager.DownloadManager(
+    DOWNLOADS_DIR,
+    BLOCKED_FILE_EXTENSIONS,
+    state_path=BASE / "downloads_state.json",
+    alert_manager=ALERT_MANAGER,
+)
+CAPTURE_MANAGER = screen_capture.ScreenCaptureManager(
+    DOWNLOADS_DIR / "Capturas",
+    bridge_base_dir=BASE,
+    state_path=BASE / "capturas_index.json",
+)
 ROUTINE_MANAGER = bridge_features.RoutineManager(run_command, alert_manager=ALERT_MANAGER)
 WAKE_MONITOR = wake_monitor.WakeMonitor(
     alert_manager=ALERT_MANAGER,

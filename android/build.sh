@@ -33,8 +33,8 @@ mkdir -p "$GEN" "$CLASSES" "$DEX"
   --java "$GEN" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 3 \
-  --version-name 1.2 \
+  --version-code 4 \
+  --version-name 1.3 \
   "$OUT/res.zip"
 
 mapfile -t SOURCES < <(find "$ROOT/app/src/main/java" "$GEN" -name '*.java' | sort)

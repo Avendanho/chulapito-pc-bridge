@@ -170,6 +170,15 @@
     "cancelar_modo_dormir": {
       "action": "cancelar_modo_dormir"
     },
+    "captura_excluir": {
+      "action": "captura_excluir"
+    },
+    "capturar_tela": {
+      "action": "capturar_tela"
+    },
+    "clipboard_ler": {
+      "action": "clipboard_ler"
+    },
     "desfazer_ultimo_modo": {
       "action": "desfazer_ultimo_modo"
     },
@@ -198,6 +207,23 @@
       "action": "discord_control",
       "control": "disconnect"
     },
+    "download_cancelar": {
+      "action": "download_cancelar"
+    },
+    "download_iniciar": {
+      "action": "download_iniciar",
+      "default_max_mb": 250,
+      "hard_max_mb": 4096
+    },
+    "download_pausar": {
+      "action": "download_pausar"
+    },
+    "download_remover": {
+      "action": "download_remover"
+    },
+    "download_retomar": {
+      "action": "download_retomar"
+    },
     "enviar_link": {
       "action": "enviar_link"
     },
@@ -206,6 +232,14 @@
     },
     "fechar_janela": {
       "action": "fechar_janela"
+    },
+    "gravacao_iniciar": {
+      "action": "gravacao_iniciar",
+      "default_seconds": 15,
+      "max_seconds": 30
+    },
+    "gravacao_parar": {
+      "action": "gravacao_parar"
     },
     "historico_limpar": {
       "action": "historico_limpar"

@@ -94,6 +94,14 @@ user32.SetClipboardData.argtypes = (wintypes.UINT, wintypes.HANDLE)
 user32.SetClipboardData.restype = wintypes.HANDLE
 user32.CloseClipboard.argtypes = ()
 user32.CloseClipboard.restype = wintypes.BOOL
+user32.IsClipboardFormatAvailable.argtypes = (wintypes.UINT,)
+user32.IsClipboardFormatAvailable.restype = wintypes.BOOL
+user32.GetClipboardData.argtypes = (wintypes.UINT,)
+user32.GetClipboardData.restype = wintypes.HANDLE
+user32.GetClipboardSequenceNumber.argtypes = ()
+user32.GetClipboardSequenceNumber.restype = wintypes.DWORD
+kernel32.GlobalSize.argtypes = (wintypes.HGLOBAL,)
+kernel32.GlobalSize.restype = ctypes.c_size_t
 user32.SystemParametersInfoW.argtypes = (wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT)
 user32.SystemParametersInfoW.restype = wintypes.BOOL
 user32.SendMessageTimeoutW.argtypes = (
@@ -570,6 +578,69 @@ def set_clipboard_text(text):
         user32.CloseClipboard()
 
 
+def get_clipboard_text(max_chars=2000):
+    """Le texto UTF-16 da area de transferencia do Windows com limite de tamanho e sem executar nada."""
+    cap = max(1, min(int(max_chars), 2000))
+    for _ in range(5):
+        if user32.OpenClipboard(0):
+            break
+        time.sleep(0.05)
+    else:
+        raise OSError("nao foi possivel abrir a area de transferencia do Windows")
+
+    try:
+        seq = int(user32.GetClipboardSequenceNumber())
+        if not user32.IsClipboardFormatAvailable(CF_UNICODETEXT):
+            return {
+                "ok": True,
+                "has_text": False,
+                "texto": "",
+                "chars": 0,
+                "truncated": False,
+                "max_chars": cap,
+                "seq": seq,
+                "reason": "area de transferencia vazia ou contem imagem/arquivo",
+            }
+        hdata = user32.GetClipboardData(CF_UNICODETEXT)
+        if not hdata:
+            return {
+                "ok": True,
+                "has_text": False,
+                "texto": "",
+                "chars": 0,
+                "truncated": False,
+                "max_chars": cap,
+                "seq": seq,
+                "reason": "sem texto disponivel",
+            }
+        byte_size = int(kernel32.GlobalSize(hdata) or 0)
+        read_wchars = min(byte_size // 2, cap + 1) if byte_size else (cap + 1)
+        ptr = kernel32.GlobalLock(hdata)
+        if not ptr:
+            raise OSError("GlobalLock falhou ao ler a area de transferencia")
+        try:
+            raw = ctypes.wstring_at(ptr, read_wchars).split("\x00", 1)[0]
+        finally:
+            kernel32.GlobalUnlock(hdata)
+        # NUNCA chama GlobalFree no handle retornado por GetClipboardData (posse do Windows).
+        truncated = len(raw) > cap or (byte_size > (cap + 1) * 2)
+        text = raw[:cap]
+        res = {
+            "ok": True,
+            "has_text": bool(text),
+            "texto": text,
+            "chars": len(text),
+            "truncated": truncated,
+            "max_chars": cap,
+            "seq": seq,
+        }
+        if truncated:
+            res["original_chars"] = max(len(raw), (byte_size // 2) - 1) if byte_size else len(raw)
+        return res
+    finally:
+        user32.CloseClipboard()
+
+
 # --- SUSPENSAO SEGURA ---
 
 def suspend_windows():
@@ -676,6 +747,8 @@ BACKUP_FILES = (
     "win_audio.py",
     "win_system.py",
     "bridge_features.py",
+    "download_manager.py",
+    "screen_capture.py",
     "painel.html",
     "manifest.webmanifest",
     "sw.js",

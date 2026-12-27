@@ -1,4 +1,4 @@
-const SHELL_CACHE = "chulapito-shell-v17";
+const SHELL_CACHE = "chulapito-shell-v18";
 const PANEL_NETWORK_TIMEOUT_MS = 1800;
 const ASSET_NETWORK_TIMEOUT_MS = 2500;
 const SHELL_ASSETS = [
@@ -101,7 +101,8 @@ self.addEventListener("fetch", (event) => {
   // Nunca guarda em cache rotas dinamicas ou autenticadas.
   const noCachePrefixes = [
     "/command", "/commands", "/health", "/estado", "/apps",
-    "/jogos", "/steam-capa", "/avisos", "/rotinas", "/historico", "/despertares", "/enviar-arquivo"
+    "/jogos", "/steam-capa", "/avisos", "/rotinas", "/historico", "/despertares", "/enviar-arquivo",
+    "/clipboard", "/downloads", "/capturas", "/captura"
   ];
   if (noCachePrefixes.some((p) => url.pathname === p || url.pathname.startsWith(p + "/"))) {
     return;

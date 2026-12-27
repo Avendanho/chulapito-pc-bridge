@@ -2049,6 +2049,152 @@
       }
     }
 
+    /* Etapa 2: Trocar (Clipboard, Downloads, Tela) & Horário de silêncio */
+    .send-panel { display: none; flex-direction: column; gap: 12px; }
+    .send-panel.is-active { display: flex; }
+    .seg-tab { gap: 6px; }
+    .clip-readout {
+      background: var(--surface-recessed);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+    .clip-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .clip-preview {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      line-height: 1.4;
+      max-height: 96px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .dl-submit-row {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: 8px;
+      align-items: end;
+    }
+    .dl-item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dl-filename {
+      min-width: 0;
+      flex: 1 1 auto;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .hw-meter {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-recessed);
+      border: 1px solid var(--divider);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .hw-meter-fill {
+      height: 100%;
+      background: var(--accent-fill);
+      transition: width 160ms var(--ease);
+    }
+    .hw-meter-fill.is-ok { background: var(--success); }
+    .hw-meter-fill.is-warn { background: var(--warning); }
+    .hw-meter-fill.is-err { background: var(--ribbon); }
+    .dl-meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .cap-rec-banner {
+      background: var(--danger-soft);
+      border: 1px solid var(--ribbon);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .cap-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .cap-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+    .quiet-time-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .quiet-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 960px) {
+      .quiet-controls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        align-items: end;
+      }
+      .quiet-time-grid { display: contents; }
+    }
+    .cap-preview-box {
+      width: 100%;
+      max-width: 720px;
+      max-height: calc(100dvh - 32px);
+      background: var(--surface-1);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .cap-preview-media-wrap {
+      background: var(--bg);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      max-height: calc(100dvh - 180px);
+    }
+    .cap-preview-media-wrap img,
+    .cap-preview-media-wrap video {
+      max-width: 100%;
+      max-height: calc(100dvh - 200px);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+    }
+    #send-file-selected { overflow-wrap: anywhere; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation: none !important;
@@ -2127,8 +2273,8 @@
             <span>Apps</span>
           </button>
           <button type="button" class="side-link" data-page="enviar">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-            <span>Enviar</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>
+            <span>Trocar</span>
           </button>
         </div>
 
@@ -2963,127 +3109,226 @@
             </section>
           </div>
 
-          <!-- ==================== PAGINA 7: ENVIAR (SEM TECLADO DUPLICADO) ==================== -->
+          <!-- ==================== PAGINA 7: TROCAR (CELULAR <-> NOTEBOOK) ==================== -->
           <div id="page-enviar" class="page-view" data-page-view="enviar">
-            <div class="split-2">
-              <div class="col-stack">
-                <section class="module" aria-labelledby="send-link-heading">
-                  <div class="module-head">
-                    <h2 class="silk-label" id="send-link-heading">Enviar link</h2>
-                    <span class="silk-value">HTTPS</span>
-                  </div>
-                  <div class="module-body">
-                    <form id="send-link-form" class="stack-gap">
-                      <div>
-                        <label class="field-label" for="send-link-url">Endereço https://</label>
-                        <input id="send-link-url" class="input" type="url" placeholder="https://...">
-                      </div>
-                      <div class="control-pair">
-                        <div>
-                          <label class="sr-only" for="send-link-mon">Monitor para abrir o link</label>
-                          <select id="send-link-mon" class="select" aria-label="Monitor para abrir o link">
-                            <option value="principal">Monitor principal</option>
-                            <option value="secundario">2º monitor</option>
-                          </select>
-                        </div>
-                        <button class="btn-exec" type="submit">Abrir link</button>
-                      </div>
-                      <div class="module-sub">Links de YouTube, Prime Video e Crunchyroll abrem no 2º monitor em tela cheia e fecham outros streamings.</div>
-                    </form>
-                  </div>
-                </section>
-
-                <section class="module" aria-labelledby="send-file-heading">
-                  <div class="module-head">
-                    <h2 class="silk-label" id="send-file-heading">Enviar arquivo</h2>
-                    <span class="silk-value">ATÉ 15 MB</span>
-                  </div>
-                  <div class="module-body">
-                    <form id="send-file-form" class="stack-gap">
-                      <div>
-                        <label class="field-label" for="send-file-input">Salva em Downloads\Chulapito</label>
-                        <input id="send-file-input" class="file-input-clean" type="file">
-                      </div>
-                      <div id="send-file-selected" class="module-sub">Nenhum arquivo escolhido ainda.</div>
-                      <button id="send-file-btn" class="btn-exec" type="submit" style="width:100%">Enviar arquivo</button>
-                      <div class="module-sub">O arquivo nunca abre sozinho. Executáveis e scripts (.exe, .bat, .ps1, .js e similares) são bloqueados.</div>
-                    </form>
-                  </div>
-                </section>
-              </div>
-
-              <section class="module" aria-labelledby="send-text-heading">
-                <div class="module-head">
-                  <h2 class="silk-label" id="send-text-heading">Enviar texto</h2>
-                  <span id="send-text-count" class="silk-value">0 / 2000</span>
-                </div>
-                <div class="module-body">
-                  <form id="send-text-form" class="stack-gap">
-                    <div>
-                      <label class="field-label" for="send-text-val">Texto para a área de transferência</label>
-                      <textarea id="send-text-val" class="textarea" maxlength="2000" style="min-height:140px" placeholder="Digite ou cole um texto para copiar no notebook (até 2.000 caracteres)..."></textarea>
-                    </div>
-                    <label class="check-label"><input id="send-text-paste" type="checkbox"> Colar direto no app aberto</label>
-                    <button class="btn-exec" type="submit" style="width:100%">Enviar texto</button>
-                  </form>
-                </div>
-              </section>
+            <div class="seg-tabs cols-3" role="tablist" aria-label="Funções de troca entre celular e notebook">
+              <button type="button" class="seg-tab is-active" data-sendtab="transferir" role="tab" aria-selected="true" aria-controls="send-panel-transferir">Transferir</button>
+              <button type="button" class="seg-tab" data-sendtab="downloads" role="tab" aria-selected="false" aria-controls="send-panel-downloads">
+                <span>Downloads</span><span id="send-tab-dl-led" class="led is-info hidden" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="seg-tab" data-sendtab="tela" role="tab" aria-selected="false" aria-controls="send-panel-tela">
+                <span>Tela</span><span id="send-tab-rec-led" class="led is-danger hidden" aria-hidden="true"></span>
+              </button>
             </div>
 
-            <section class="module" aria-labelledby="cursor-heading">
-              <div class="module-head">
-                <div class="module-head-left">
-                  <h2 class="silk-label" id="cursor-heading">Ponteiro &amp; velocidade</h2>
-                  <div class="module-sub">Ajuste oficial de acessibilidade do Windows e velocidade do touchpad</div>
-                </div>
-                <span id="cursor-size-badge" class="silk-value">Normal (1)</span>
-              </div>
-              <div class="module-body stack-gap">
-                <div class="cursor-presets" role="group" aria-label="Tamanho do ponteiro do mouse">
-                  <button class="key cursor-preset-btn" data-cursor-level="1" type="button" aria-pressed="false">
-                    <strong>Normal</strong>
-                    <span>32 px</span>
-                  </button>
-                  <button class="key cursor-preset-btn" data-cursor-level="2" type="button" aria-pressed="false">
-                    <strong>Médio</strong>
-                    <span>48 px</span>
-                  </button>
-                  <button class="key cursor-preset-btn" data-cursor-level="4" type="button" aria-pressed="false">
-                    <strong>Grande</strong>
-                    <span>80 px</span>
-                  </button>
-                  <button class="key cursor-preset-btn" data-cursor-level="7" type="button" aria-pressed="false">
-                    <strong>Bem grande</strong>
-                    <span>128 px</span>
-                  </button>
-                </div>
-                <div class="cursor-slider-row">
-                  <div style="min-width:0">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-                      <label class="field-label" for="cursor-size-slider" style="margin:0">Ajuste fino do ponteiro</label>
-                      <span id="cursor-size-readout" class="silk-value">Nível 1 · Normal</span>
-                    </div>
-                    <input id="cursor-size-slider" class="hw-slider" type="range" min="1" max="10" step="1" value="1"
-                           aria-label="Tamanho do ponteiro do mouse no Windows">
+            <!-- SUB-ABA 1: TRANSFERIR (CLIPBOARD 2 SENTIDOS + LINK + ARQUIVO + TEXTO) -->
+            <div id="send-panel-transferir" class="send-panel is-active" role="tabpanel">
+              <section class="module" aria-labelledby="clip-heading">
+                <div class="module-head">
+                  <div class="module-head-left">
+                    <h2 class="silk-label" id="clip-heading">Área de transferência</h2>
+                    <div class="module-sub">Celular &harr; Notebook · texto puro (nunca executa)</div>
                   </div>
-                  <button id="cursor-reset-btn" class="key btn-key" type="button" style="min-height:48px;padding:0 14px">Voltar ao normal</button>
+                  <span id="clip-status-tag" class="tag">Pronto</span>
                 </div>
-              </div>
-              <div class="module-subrow">
-                <div class="cursor-slider-row">
-                  <div style="min-width:0">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-                      <label class="field-label" for="touchpad-sens-slider" style="margin:0">Velocidade do touchpad</label>
-                      <span id="touchpad-sens-label" class="silk-value">1.5×</span>
-                    </div>
-                    <input id="touchpad-sens-slider" class="hw-slider" type="range" min="0.6" max="3.5" step="0.05" value="1.45"
-                           aria-label="Velocidade do touchpad deste celular">
+                <div class="module-body stack-gap">
+                  <div class="grid-2">
+                    <button id="clip-send-btn" class="btn-exec" type="button" style="min-height:54px">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m0 0-5 5m5-5 5 5M5 19h14"/></svg>
+                      <span>Celular → PC</span>
+                    </button>
+                    <button id="clip-pull-btn" class="key btn-key is-accent-outline" type="button" style="min-height:54px">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14m0 0-5-5m5 5 5-5M5 5h14"/></svg>
+                      <span>PC → Celular</span>
+                    </button>
                   </div>
-                  <button id="touchpad-sens-reset" class="key btn-key" type="button" style="min-height:48px;padding:0 14px">Padrão</button>
+                  <div class="clip-readout">
+                    <div class="clip-meta-row">
+                      <span style="display:inline-flex;align-items:center;gap:6px;min-width:0">
+                        <span id="clip-led" class="led" aria-hidden="true"></span>
+                        <span id="clip-dir-label" class="silk-label">Prévia do texto</span>
+                      </span>
+                      <span id="clip-char-count" class="silk-value mono">0 car.</span>
+                    </div>
+                    <pre id="clip-preview-text" class="clip-preview">Toque acima para enviar ou trazer o texto copiado.</pre>
+                    <div id="clip-readout-actions" class="grid-2 hidden" style="margin-top:8px">
+                      <button id="clip-recopy-btn" class="key btn-key" type="button" style="min-height:48px">Copiar no celular</button>
+                      <button id="clip-clear-preview-btn" class="key btn-key" type="button" style="min-height:48px">Limpar prévia</button>
+                    </div>
+                  </div>
                 </div>
-                <div class="module-sub">Salvo só neste aparelho · não muda o mouse físico.</div>
+              </section>
+
+              <div class="split-2">
+                <div class="col-stack">
+                  <section class="module" aria-labelledby="send-link-heading">
+                    <div class="module-head">
+                      <h2 class="silk-label" id="send-link-heading">Enviar link</h2>
+                      <span class="silk-value">HTTPS</span>
+                    </div>
+                    <div class="module-body">
+                      <form id="send-link-form" class="stack-gap">
+                        <div>
+                          <label class="field-label" for="send-link-url">Endereço https://</label>
+                          <input id="send-link-url" class="input" type="url" placeholder="https://...">
+                        </div>
+                        <div class="control-pair">
+                          <div>
+                            <label class="sr-only" for="send-link-mon">Monitor para abrir o link</label>
+                            <select id="send-link-mon" class="select" aria-label="Monitor para abrir o link">
+                              <option value="principal">Monitor principal</option>
+                              <option value="secundario">2º monitor</option>
+                            </select>
+                          </div>
+                          <button class="btn-exec" type="submit">Abrir link</button>
+                        </div>
+                        <div class="module-sub">Links de YouTube, Prime Video e Crunchyroll abrem no 2º monitor em tela cheia e fecham outros streamings.</div>
+                      </form>
+                    </div>
+                  </section>
+
+                  <section class="module" aria-labelledby="send-file-heading">
+                    <div class="module-head">
+                      <h2 class="silk-label" id="send-file-heading">Enviar arquivo</h2>
+                      <span class="silk-value">ATÉ 15 MB</span>
+                    </div>
+                    <div class="module-body">
+                      <form id="send-file-form" class="stack-gap">
+                        <div>
+                          <label class="field-label" for="send-file-input">Salva em Downloads\Chulapito</label>
+                          <input id="send-file-input" class="file-input-clean" type="file">
+                        </div>
+                        <div id="send-file-selected" class="module-sub">Nenhum arquivo escolhido ainda.</div>
+                        <button id="send-file-btn" class="btn-exec" type="submit" style="width:100%">Enviar arquivo</button>
+                        <div class="module-sub">O arquivo nunca abre sozinho. Executáveis e scripts (.exe, .bat, .ps1, .js e similares) são bloqueados.</div>
+                      </form>
+                    </div>
+                  </section>
+                </div>
+
+                <section class="module" aria-labelledby="send-text-heading">
+                  <div class="module-head">
+                    <h2 class="silk-label" id="send-text-heading">Enviar texto</h2>
+                    <span id="send-text-count" class="silk-value">0 / 2000</span>
+                  </div>
+                  <div class="module-body">
+                    <form id="send-text-form" class="stack-gap">
+                      <div>
+                        <label class="field-label" for="send-text-val">Texto para a área de transferência</label>
+                        <textarea id="send-text-val" class="textarea" maxlength="2000" style="min-height:140px" placeholder="Digite ou cole um texto para copiar no notebook (até 2.000 caracteres)..."></textarea>
+                      </div>
+                      <label class="check-label"><input id="send-text-paste" type="checkbox"> Colar direto no app aberto</label>
+                      <button class="btn-exec" type="submit" style="width:100%">Enviar texto</button>
+                    </form>
+                  </div>
+                </section>
               </div>
-            </section>
+            </div>
+
+            <!-- SUB-ABA 2: DOWNLOADS NO NOTEBOOK -->
+            <div id="send-panel-downloads" class="send-panel" role="tabpanel">
+              <div class="split-2">
+                <section class="module" aria-labelledby="dl-new-heading">
+                  <div class="module-head">
+                    <h2 class="silk-label" id="dl-new-heading">Baixar no notebook</h2>
+                    <span class="silk-value">Downloads\Chulapito</span>
+                  </div>
+                  <div class="module-body">
+                    <form id="dl-form" class="stack-gap">
+                      <div>
+                        <label class="field-label" for="dl-url">Link do arquivo (https://)</label>
+                        <input id="dl-url" class="input" type="url" placeholder="https://..." autocomplete="off" spellcheck="false">
+                      </div>
+                      <div class="dl-submit-row">
+                        <div style="min-width:0">
+                          <label class="field-label" for="dl-max-mb">Limite (MB)</label>
+                          <input id="dl-max-mb" class="input mono" type="number" min="10" max="4096" step="10" value="250" style="width:100%;min-width:0">
+                        </div>
+                        <button id="dl-start-btn" class="btn-exec" type="submit" style="width:100%;min-height:48px">
+                          <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>
+                          <span>Baixar no PC</span>
+                        </button>
+                      </div>
+                      <div class="module-sub">Salva em Downloads\Chulapito e nunca abre sozinho. Executáveis, scripts e duplas extensões são bloqueados por padrão.</div>
+                    </form>
+                  </div>
+                </section>
+
+                <section class="module" aria-labelledby="dl-list-heading">
+                  <div class="module-head">
+                    <div class="module-head-left">
+                      <h2 class="silk-label" id="dl-list-heading">Downloads ativos</h2>
+                      <div id="dl-summary" class="module-sub">0 ativos · limite padrão 250 MB</div>
+                    </div>
+                    <button id="dl-refresh-btn" class="key btn-key" type="button" style="padding:0 10px">Atualizar</button>
+                  </div>
+                  <div id="dl-list" class="list-rows">
+                    <div class="list-row"><span class="module-sub">Nenhum download em andamento ou recente.</span></div>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <!-- SUB-ABA 3: PRINT E GRAVACAO RAPIDA -->
+            <div id="send-panel-tela" class="send-panel" role="tabpanel">
+              <div class="split-2">
+                <section class="module" aria-labelledby="cap-ctrl-heading">
+                  <div class="module-head">
+                    <h2 class="silk-label" id="cap-ctrl-heading">Print e gravação rápida</h2>
+                    <span id="cap-state-badge" class="tag">Pronto</span>
+                  </div>
+                  <div class="module-body stack-gap">
+                    <div>
+                      <span class="field-label">Monitor</span>
+                      <div class="grid-3" role="group" aria-label="Escolher monitor para capturar">
+                        <button type="button" class="key btn-key is-selected cap-mon-btn" data-cap-mon="principal" aria-pressed="true" style="padding:0 4px;font-size:0.78rem">Principal</button>
+                        <button type="button" class="key btn-key cap-mon-btn" data-cap-mon="secundario" aria-pressed="false" style="padding:0 4px;font-size:0.78rem">2º monitor</button>
+                        <button type="button" class="key btn-key cap-mon-btn" data-cap-mon="todos" aria-pressed="false" style="padding:0 4px;font-size:0.78rem">Ambos</button>
+                      </div>
+                    </div>
+                    <button id="cap-shot-btn" class="btn-exec" type="button" style="width:100%;min-height:52px">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="13" rx="1"/><circle cx="12" cy="12.5" r="3"/><path d="M8 6 9.5 4h5L16 6"/></svg>
+                      <span>Tirar print</span>
+                    </button>
+                    <div class="module-sub">Salva com data em Downloads\Chulapito\Capturas. Se houver janela pessoal em foco, pede confirmação antes.</div>
+                  </div>
+                  <div class="module-subrow">
+                    <div>
+                      <span class="field-label">Duração da gravação (sem áudio)</span>
+                      <div class="grid-3" role="group" aria-label="Duração da gravação">
+                        <button type="button" class="key btn-key mono cap-dur-btn" data-cap-dur="10" aria-pressed="false">10s</button>
+                        <button type="button" class="key btn-key mono is-selected cap-dur-btn" data-cap-dur="20" aria-pressed="true">20s</button>
+                        <button type="button" class="key btn-key mono cap-dur-btn" data-cap-dur="30" aria-pressed="false">30s</button>
+                      </div>
+                    </div>
+                    <button id="cap-rec-start-btn" class="key btn-key is-accent-outline" type="button" style="width:100%;min-height:52px">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/></svg>
+                      <span id="cap-rec-start-label">Gravar tela (20s)</span>
+                    </button>
+                    <div id="cap-rec-active-wrap" class="stack-gap hidden">
+                      <div class="cap-rec-banner" role="status" aria-live="polite">
+                        <span style="display:inline-flex;align-items:center;gap:8px"><span class="led is-danger" aria-hidden="true"></span><span id="cap-rec-label">Gravando...</span></span>
+                        <span id="cap-rec-timer" class="mono">00:00 / 00:20</span>
+                      </div>
+                      <button id="cap-rec-stop-btn" class="btn-danger-solid" type="button" style="width:100%;min-height:56px">
+                        <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" fill="currentColor" stroke="none"/></svg>
+                        <span>Parar gravação</span>
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="module" aria-labelledby="cap-list-heading">
+                  <div class="module-head">
+                    <h2 class="silk-label" id="cap-list-heading">Capturas recentes</h2>
+                    <button id="cap-refresh-btn" class="key btn-key" type="button" style="padding:0 10px">Atualizar</button>
+                  </div>
+                  <div id="cap-list" class="list-rows">
+                    <div class="list-row"><span class="module-sub">Nenhum print ou gravação recente.</span></div>
+                  </div>
+                </section>
+              </div>
+            </div>
           </div>
 
           <!-- ==================== PAGINA 8: SISTEMA (3 SUB-ABAS) ==================== -->
@@ -3228,10 +3473,31 @@
                 </div>
                 <div class="module-subrow">
                   <details class="hw-details" style="margin-top:0;border-top:0;padding-top:0">
-                    <summary>Escolher quais avisos ligar ou desligar</summary>
+                    <summary style="justify-content:space-between"><span>Escolher quais avisos ligar ou desligar</span><span class="silk-value">Configurar</span></summary>
                     <div id="alert-toggles-box" class="stack-gap" style="margin-bottom:8px"></div>
                     <button id="save-alerts-cfg-btn" class="btn-exec" type="button" style="width:100%">Salvar tipos de aviso</button>
                   </details>
+                </div>
+                <div class="module-subrow">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                    <span class="silk-label">Horário de silêncio</span>
+                    <span id="quiet-hours-badge" class="tag">Desligado</span>
+                  </div>
+                  <label class="check-label"><input id="quiet-hours-enabled" type="checkbox"> Silenciar avisos no celular neste horário</label>
+                  <div class="quiet-controls">
+                    <div class="quiet-time-grid">
+                      <div style="min-width:0">
+                        <label class="field-label" for="quiet-start">Início</label>
+                        <input id="quiet-start" class="input mono" type="time" value="23:00" style="width:100%;min-width:0;min-height:48px">
+                      </div>
+                      <div style="min-width:0">
+                        <label class="field-label" for="quiet-end">Fim</label>
+                        <input id="quiet-end" class="input mono" type="time" value="07:00" style="width:100%;min-width:0;min-height:48px">
+                      </div>
+                    </div>
+                    <button id="quiet-save-btn" class="btn-exec" type="button" style="min-height:48px">Salvar silêncio</button>
+                  </div>
+                  <div class="module-sub">Os avisos continuam registrados na lista, mas não tocam nem vibram no celular durante o silêncio.</div>
                 </div>
               </section>
 
@@ -3340,8 +3606,8 @@
       <span>Apps</span>
     </button>
     <button class="nav-btn nav-secondary-slot" data-page="enviar" type="button">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-      <span>Enviar</span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>
+      <span>Trocar</span>
     </button>
     <button class="nav-btn nav-secondary-slot" data-page="sistema" type="button">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="1"/><circle cx="12" cy="12" r="3"/><path d="M12 7v2m0 6v2M7 12h2m6 0h2"/></svg>
@@ -3371,8 +3637,8 @@
           <span><strong>Apps</strong><small>Janelas e atalhos</small></span>
         </button>
         <button class="key sheet-btn" data-page="enviar" type="button">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-          <span><strong>Enviar</strong><small>Link, texto, arquivo</small></span>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>
+          <span><strong>Trocar</strong><small>Celular ↔ PC, downloads, tela</small></span>
         </button>
         <button class="key sheet-btn" data-page="sistema" type="button">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="1"/><circle cx="12" cy="12" r="3"/><path d="M12 7v2m0 6v2M7 12h2m6 0h2"/></svg>
@@ -3425,6 +3691,20 @@
     </div>
   </div>
 
+  <!-- MODAL PREVIEW DE CAPTURA (BLOB AUTENTICADO, ZERO TOKEN NA URL) -->
+  <div id="cap-preview-scrim" class="scrim hidden" role="dialog" aria-modal="true" aria-labelledby="cap-preview-title">
+    <div class="cap-preview-box">
+      <div class="module-head">
+        <span class="silk-label" id="cap-preview-title">Captura</span>
+        <div style="display:inline-flex;gap:6px">
+          <a id="cap-preview-download" class="key btn-key is-accent-outline" href="#" download style="min-height:48px;padding:0 12px;text-decoration:none;display:inline-flex;align-items:center">Baixar</a>
+          <button id="cap-preview-close" class="key btn-key" type="button" style="min-height:48px;padding:0 12px">Fechar</button>
+        </div>
+      </div>
+      <div id="cap-preview-media-wrap" class="cap-preview-media-wrap"></div>
+    </div>
+  </div>
+
   <!-- MODAL DE CONFIRMACAO -->
   <div id="confirm-modal" class="scrim hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
     <div id="modal-box" class="modal-box">
@@ -3469,10 +3749,10 @@
         pc: "PC ao vivo",
         mouse: "Mouse e teclado",
         apps: "Apps",
-        enviar: "Enviar",
+        enviar: "Trocar",
         sistema: "Sistema"
       };
-      const SECONDARY_PAGES = { pc: "PC", apps: "Apps", enviar: "Enviar", sistema: "Sistema" };
+      const SECONDARY_PAGES = { pc: "PC", apps: "Apps", enviar: "Trocar", sistema: "Sistema" };
 
       const appShell = document.getElementById("app-shell");
       const sidebar = document.getElementById("sidebar");
@@ -3667,7 +3947,17 @@
         discord_mudo: "Enviando atalho de mudo ao Discord...",
         discord_ensurdecer: "Enviando atalho de ensurdecer ao Discord...",
         discord_sair_call: "Enviando atalho para sair da call no Discord...",
-        mouse_tamanho_definir: "Ajustando o tamanho do ponteiro no Windows..."
+        mouse_tamanho_definir: "Ajustando o tamanho do ponteiro no Windows...",
+        clipboard_ler: "Lendo a área de transferência do notebook...",
+        download_iniciar: "Iniciando o download seguro no notebook...",
+        download_pausar: "Pausando o download...",
+        download_retomar: "Retomando o download...",
+        download_cancelar: "Cancelando o download...",
+        download_remover: "Removendo o item da lista...",
+        capturar_tela: "Capturando a tela do notebook...",
+        gravacao_iniciar: "Iniciando a gravação da tela...",
+        gravacao_parar: "Parando e salvando a gravação...",
+        captura_excluir: "Apagando a captura salva..."
       };
 
       /* --- FOCUS TRAP & DIALOG HELPERS --- */
@@ -3771,6 +4061,16 @@
           const lbl = d.label || (lvl === 1 ? "Normal" : "Ajustado");
           return { kind: "ok", title: lvl === 1 ? "Ponteiro voltou ao normal" : "Ponteiro ajustado", msg: d.message || ("Tamanho do ponteiro: " + lbl + " (nível " + lvl + ").") };
         }
+        if (command === "clipboard_ler") return { kind: "ok", title: "Texto copiado do notebook", msg: "Conteúdo lido com segurança sem executar nada." };
+        if (command === "download_iniciar") return { kind: "ok", title: "Download iniciado", msg: "O arquivo está sendo baixado em Downloads\\Chulapito." };
+        if (command === "download_pausar") return { kind: "ok", title: "Download pausado", msg: "Você pode retomar quando quiser." };
+        if (command === "download_retomar") return { kind: "ok", title: "Download retomado", msg: "Continuando de onde parou." };
+        if (command === "download_cancelar") return { kind: "ok", title: "Download cancelado", msg: "A transferência foi encerrada e o arquivo temporário removido." };
+        if (command === "download_remover") return { kind: "ok", title: "Item removido", msg: "O registro saiu da lista de downloads." };
+        if (command === "capturar_tela") return { kind: "ok", title: "Print salvo", msg: "Imagem salva em Downloads\\Chulapito\\Capturas." };
+        if (command === "gravacao_iniciar") return { kind: "ok", title: "Gravação iniciada", msg: "A tela está sendo gravada com limite de segurança." };
+        if (command === "gravacao_parar") return { kind: "ok", title: "Gravação salva", msg: "O vídeo foi salvo em Downloads\\Chulapito\\Capturas." };
+        if (command === "captura_excluir") return { kind: "ok", title: "Captura apagada", msg: "O arquivo foi removido do notebook." };
         if (command === "bloquear") return { kind: "ok", title: "Notebook bloqueado", msg: "O brilho voltou ao normal e a tela foi bloqueada." };
         if (command === "desligar") return { kind: "warn", title: "Desligamento agendado", msg: "O notebook vai desligar em 30 segundos. Toque em Cancelar desligar se mudar de ideia." };
         if (command === "reiniciar") return { kind: "warn", title: "Reinício agendado", msg: "O notebook vai reiniciar em 30 segundos. Toque em Cancelar desligar se mudar de ideia." };
@@ -3806,6 +4106,10 @@
         if (status === 404 || errLow.includes("comando nao permitido")) return { kind: "err", title: "Ação ainda não suportada no notebook", msg: "Atualize a ponte no notebook e tente de novo.", retryable: false };
         if (status === 413 || errLow.includes("limite de 15 mb") || errLow.includes("muito grande")) return { kind: "err", title: "Arquivo grande demais", msg: "Esse arquivo ultrapassa o limite de 15 MB.", retryable: false };
         if (errLow.includes("tipo de arquivo bloqueado") || errLow.includes("bloqueado por seguranca")) return { kind: "err", title: "Arquivo bloqueado por segurança", msg: "Programas e scripts (.exe, .bat, .ps1, .js e similares) não são permitidos.", retryable: false };
+        if (errLow.includes("dupla extens") || errLow.includes("executavel") || errLow.includes("confirmacao extra")) return { kind: "warn", title: "Download bloqueado por segurança", msg: "Esse arquivo parece um programa ou script. Confirme apenas se você confia na origem.", retryable: false };
+        if (errLow.includes("privacidade") || errLow.includes("janela sensivel") || (data && data.needs_confirmation)) return { kind: "warn", title: "Confirme antes de capturar", msg: "Há um aplicativo sensível aberto na tela. Confirme para continuar com o print ou gravação.", retryable: false };
+        if (errLow.includes("endereco privado") || errLow.includes("rede local") || errLow.includes("ssrf")) return { kind: "err", title: "Endereço não permitido", msg: "Só é possível baixar arquivos da internet pública usando https://.", retryable: false };
+        if (errLow.includes("gravacao ja") || errLow.includes("gravacao em andamento")) return { kind: "warn", title: "Já existe uma gravação ativa", msg: "Pare a gravação atual antes de começar outra.", retryable: false };
         if (errLow.includes("arquivo vazio")) return { kind: "err", title: "Arquivo vazio", msg: "Escolha outro arquivo e tente novamente.", retryable: false };
         if (errLow.includes("dominio") || errLow.includes("https") || errLow.includes("url") || errLow.includes("link") || errLow.includes("credenciais") || errLow.includes("porta")) {
           const isStr = command === "abrir_video" || command === "abrir_video_do_celular";
@@ -4057,6 +4361,10 @@
         if (target === "pc") fetchLiveState();
         else if (target === "apps") fetchOpenApps();
         else if (target === "jogos") fetchSteamGames();
+        else if (target === "enviar") {
+          if (currentSendTab === "downloads") fetchDownloads();
+          else if (currentSendTab === "tela") fetchCaptures();
+        }
         else if (target === "sistema") {
           if (currentSysTab === "automacoes") { fetchAlerts(true); fetchRoutines(); }
           else if (currentSysTab === "registros") { fetchHistory(); fetchWakes(); }
@@ -4110,7 +4418,11 @@
         { title: "Velocidade do touchpad", sub: "Mouse e teclado · Sensibilidade salva só neste celular", kw: "velocidade sensibilidade touchpad rapido lento mouse", action: "page", page: "mouse", scrollToId: "touchpad-sens-slider" },
         { title: "PC ao vivo (CPU, RAM, GPU)", sub: "Desempenho, temperatura e monitores", kw: "pc estado cpu ram gpu temperatura bateria monitores", action: "page", page: "pc" },
         { title: "Apps abertos", sub: "Ver e fechar janelas abertas", kw: "apps abertos fechar janela processos", action: "page", page: "apps" },
-        { title: "Enviar link, texto ou arquivo", sub: "Mandar do celular para o PC", kw: "enviar link texto arquivo download upload", action: "page", page: "enviar" },
+        { title: "Enviar link, texto ou arquivo", sub: "Trocar · Celular ↔ Notebook", kw: "enviar trocar link texto arquivo download upload", action: "page", page: "enviar" },
+        { title: "Área de transferência (2 sentidos)", sub: "Trocar · Copiar entre celular e notebook com 1 toque", kw: "area transferencia clipboard copiar colar sincronizar", action: "page", page: "enviar", scrollToId: "clip-heading" },
+        { title: "Downloads no notebook", sub: "Trocar · Baixar links https:// em Downloads\\Chulapito", kw: "download baixar arquivo link progresso pausar cancelar", action: "page", page: "enviar" },
+        { title: "Print e gravação rápida da tela", sub: "Trocar · Capturar monitor principal, 2º ou ambos", kw: "print captura screenshot gravar tela video", action: "page", page: "enviar" },
+        { title: "Horário de silêncio", sub: "Sistema · Silenciar avisos no celular à noite", kw: "silencio horario nao perturbe avisos noite", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "quiet-hours-badge" },
         { title: "Brilho mínimo", sub: "Início · Reduz brilho da tela interna", kw: "brilho minimo escuro tela interna", action: "cmd", cmd: "brilho_minimo" },
         { title: "Restaurar brilho", sub: "Início · Volta o brilho normal", kw: "brilho restaurar claro tela", action: "cmd", cmd: "brilho_restaurar" },
         { title: "Rotinas por horário", sub: "Sistema · Automações", kw: "rotinas horario agenda programar", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-rotinas" },
@@ -4722,6 +5034,9 @@
         bateria_baixa: "Bateria baixa",
         bateria_cheia: "Bateria cheia",
         steam_download: "Download da Steam",
+        download_concluido: "Download concluído",
+        chamada_discord: "Call no Discord",
+        reuniao_comecando: "Reunião iniciada",
         temperatura_alta: "Temperatura alta",
         ponte_reiniciada: "Painel reiniciado",
         despertar_inesperado: "Despertar inesperado",
@@ -4810,6 +5125,18 @@
           }
           renderAlertRows(document.getElementById("sys-alerts-list"), list.slice(0, 15), "Nenhum aviso inteligente registrado.");
           if (data.config) renderAlertToggles(data.config, data.labels);
+          if (data.quiet_hours) {
+            const q = data.quiet_hours;
+            const badge = document.getElementById("quiet-hours-badge");
+            badge.textContent = q.ativo ? (q.inicio + "–" + q.fim) : "Desligado";
+            badge.className = q.ativo ? (q.em_silencio_agora ? "tag warn" : "tag accent") : "tag";
+            const qChk = document.getElementById("quiet-hours-enabled");
+            const qIni = document.getElementById("quiet-start");
+            const qFim = document.getElementById("quiet-end");
+            if (document.activeElement !== qChk) qChk.checked = Boolean(q.ativo);
+            if (document.activeElement !== qIni && q.inicio) qIni.value = q.inicio;
+            if (document.activeElement !== qFim && q.fim) qFim.value = q.fim;
+          }
         } catch (e) {}
       }
       document.getElementById("sys-refresh-alerts").addEventListener("click", function () { fetchAlerts(true); });
@@ -4817,6 +5144,17 @@
         const tipos = {};
         document.querySelectorAll("[data-alert-key]").forEach(function (chk) { tipos[chk.getAttribute("data-alert-key")] = chk.checked; });
         sendCommand("avisos_configurar", { tipos: tipos }, null, { skipRefresh: true });
+      });
+      document.getElementById("quiet-save-btn").addEventListener("click", async function () {
+        const ativo = document.getElementById("quiet-hours-enabled").checked;
+        const inicio = document.getElementById("quiet-start").value || "23:00";
+        const fim = document.getElementById("quiet-end").value || "07:00";
+        if (ativo && inicio === fim) {
+          setResult("warn", "Horários iguais", "Escolha horários diferentes para início e fim do silêncio.");
+          return;
+        }
+        const res = await sendCommand("avisos_configurar", { silencio_ativo: ativo, silencio_inicio: inicio, silencio_fim: fim }, this, { skipRefresh: true });
+        if (res && res.ok) fetchAlerts(true);
       });
 
       /* --- ROTINAS --- */
@@ -5033,6 +5371,16 @@
         else if (cmd === "status") s = "Você testou a conexão e o notebook respondeu.";
         else if (cmd.startsWith("abrir_")) s = ok ? ("Você abriu " + cmd.replace(/^abrir_/, "").replace(/_/g, " ") + ".") : ("Não foi possível abrir " + cmd.replace(/^abrir_/, "").replace(/_/g, " ") + ".");
         else if (cmd === "mouse_tamanho_definir") s = ok ? "Você ajustou o tamanho do ponteiro do mouse." : "Não foi possível ajustar o tamanho do ponteiro.";
+        else if (cmd === "clipboard_ler") s = ok ? "Você copiou a área de transferência do notebook." : "Não foi possível ler a área de transferência.";
+        else if (cmd === "download_iniciar") s = ok ? "Você iniciou um download seguro no notebook." : "Um pedido de download foi recusado por segurança.";
+        else if (cmd === "download_pausar") s = ok ? "Você pausou um download." : "Não foi possível pausar o download.";
+        else if (cmd === "download_retomar") s = ok ? "Você retomou um download." : "Não foi possível retomar o download.";
+        else if (cmd === "download_cancelar") s = ok ? "Você cancelou um download." : "Não foi possível cancelar o download.";
+        else if (cmd === "download_remover") s = ok ? "Você removeu um item da lista de downloads." : "Não foi possível remover o item.";
+        else if (cmd === "capturar_tela") s = ok ? "Você tirou um print da tela do notebook." : "Não foi possível capturar a tela.";
+        else if (cmd === "gravacao_iniciar") s = ok ? "Você iniciou uma gravação curta da tela." : "Não foi possível iniciar a gravação.";
+        else if (cmd === "gravacao_parar") s = ok ? "Você parou e salvou uma gravação da tela." : "Não foi possível parar a gravação.";
+        else if (cmd === "captura_excluir") s = ok ? "Você apagou uma captura salva." : "Não foi possível apagar a captura.";
         else if (cmd.startsWith("tecla_") || cmd.startsWith("mouse_") || cmd.startsWith("rolagem_")) s = ok ? "Você usou o controle remoto ou mouse virtual." : "Não foi possível enviar o toque.";
         else s = ok ? "Uma ação foi concluída no notebook." : "Uma tentativa não foi aceita pelo notebook.";
         return { date: it.date || "", kind: kind, sentence: when + " — " + s, detailCode: cmd };
@@ -5530,6 +5878,419 @@
         renderWatchLists();
         setResult("ok", "Adicionado à fila", '"' + title + '" foi salvo na fila.');
       });
+
+      /* --- ETAPA 2: TROCAR (SUB-ABAS, CLIPBOARD 2 SENTIDOS, DOWNLOADS, PRINT/GRAVACAO) --- */
+      let currentSendTab = "transferir";
+      let dlPollTimer = null;
+      let capPollTimer = null;
+      let selectedCapMonitor = "principal";
+      let selectedCapDur = 20;
+      let lastClipText = "";
+      let activeCapBlobUrl = null;
+
+      function switchSendTab(tabName) {
+        currentSendTab = tabName;
+        document.querySelectorAll("[data-sendtab]").forEach(function (b) {
+          const on = b.getAttribute("data-sendtab") === tabName;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        document.getElementById("send-panel-transferir").classList.toggle("is-active", tabName === "transferir");
+        document.getElementById("send-panel-downloads").classList.toggle("is-active", tabName === "downloads");
+        document.getElementById("send-panel-tela").classList.toggle("is-active", tabName === "tela");
+        if (tabName === "downloads") fetchDownloads();
+        else if (tabName === "tela") fetchCaptures();
+      }
+      document.querySelectorAll("[data-sendtab]").forEach(function (b) {
+        b.addEventListener("click", function () { switchSendTab(b.getAttribute("data-sendtab")); });
+      });
+
+      // --- Area de transferencia 2 sentidos (nunca executa texto) ---
+      const clipStatusTag = document.getElementById("clip-status-tag");
+      const clipLed = document.getElementById("clip-led");
+      const clipDirLabel = document.getElementById("clip-dir-label");
+      const clipCharCount = document.getElementById("clip-char-count");
+      const clipPreviewText = document.getElementById("clip-preview-text");
+      const clipReadoutActions = document.getElementById("clip-readout-actions");
+
+      function updateClipReadout(dirLabel, text, tagLabel, tagCls, ledCls) {
+        lastClipText = String(text || "");
+        clipDirLabel.textContent = dirLabel;
+        clipCharCount.textContent = lastClipText.length + " car.";
+        clipPreviewText.textContent = lastClipText || "Toque acima para enviar ou trazer o texto copiado.";
+        clipStatusTag.textContent = tagLabel;
+        clipStatusTag.className = "tag" + (tagCls ? " " + tagCls : "");
+        clipLed.className = "led" + (ledCls ? " " + ledCls : "");
+        clipReadoutActions.classList.toggle("hidden", !lastClipText);
+      }
+
+      async function writeMobileClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+        }
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.focus(); ta.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) { return false; }
+      }
+
+      document.getElementById("clip-send-btn").addEventListener("click", async function () {
+        let txt = "";
+        if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+          try { txt = await navigator.clipboard.readText(); } catch (e) { txt = ""; }
+        }
+        if (!txt) {
+          document.getElementById("send-text-val").focus();
+          setResult("warn", "Cole o texto abaixo", "O navegador não liberou leitura automática. Cole no campo Enviar texto e toque em Enviar.");
+          return;
+        }
+        if (txt.length > 2000) {
+          setResult("err", "Texto grande demais", "O texto copiado passa de 2.000 caracteres (" + txt.length + ").");
+          return;
+        }
+        const res = await sendCommand("enviar_texto", { texto: txt, colar: false }, this, { skipRefresh: true });
+        if (res && res.ok) {
+          updateClipReadout("Celular → PC", txt, "Enviado", "accent", "is-accent");
+          setResult("ok", "Texto copiado no notebook", txt.length + " caracteres enviados para a área de transferência do PC.");
+        }
+      });
+
+      document.getElementById("clip-pull-btn").addEventListener("click", async function () {
+        const token = getToken();
+        if (!token) { showAuthScreen("Informe sua chave de acesso."); return; }
+        setButtonState(this, "loading");
+        try {
+          const resp = await fetchWithTimeout("/clipboard", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.status === 401) { showAuthScreen("Sua chave foi recusada. Confira token.txt."); return; }
+          const data = await resp.json();
+          if (!resp.ok || !data.ok) {
+            setButtonState(this, "err");
+            setResult("err", "Não consegui ler o PC", "Tente novamente com o notebook acordado.");
+            return;
+          }
+          if (!data.has_text || !data.texto) {
+            setButtonState(this, "ok");
+            updateClipReadout("PC → Celular", "", "Vazio", "", "");
+            setResult("warn", "Área de transferência vazia", "Copie algum texto no notebook primeiro (imagens e arquivos não vêm por aqui).");
+            return;
+          }
+          const copied = await writeMobileClipboard(data.texto);
+          setButtonState(this, "ok");
+          updateClipReadout("PC → Celular", data.texto, copied ? "Copiado!" : "Pronto", copied ? "ok" : "warn", copied ? "is-green" : "is-warn");
+          const truncMsg = data.truncated ? " (limitado aos primeiros 2.000 caracteres)" : "";
+          setResult(copied ? "ok" : "warn", copied ? "Texto copiado neste celular" : "Toque em Copiar no celular", data.chars + " caracteres trazidos do notebook" + truncMsg + ".");
+        } catch (e) {
+          setButtonState(this, "err");
+          const fn = buildFriendlyError(0, "clipboard_ler", "", null);
+          setResult("err", fn.title, fn.msg);
+        }
+      });
+
+      document.getElementById("clip-recopy-btn").addEventListener("click", async function () {
+        if (!lastClipText) return;
+        const ok = await writeMobileClipboard(lastClipText);
+        if (ok) {
+          clipStatusTag.textContent = "Copiado!"; clipStatusTag.className = "tag ok"; clipLed.className = "led is-green";
+          setResult("ok", "Copiado!", "Texto salvo na área de transferência deste celular.");
+        } else setResult("warn", "Não foi possível copiar", "Selecione o texto na prévia acima para copiar manualmente.");
+      });
+      document.getElementById("clip-clear-preview-btn").addEventListener("click", function () {
+        updateClipReadout("Prévia do texto", "", "Pronto", "", "");
+      });
+
+      // --- Downloads seguros no notebook ---
+      function fmtBytes(b) {
+        const n = Math.max(0, Number(b) || 0);
+        if (n >= 1024 * 1024 * 1024) return (n / (1024 ** 3)).toFixed(2) + " GB";
+        if (n >= 1024 * 1024) return (n / (1024 ** 2)).toFixed(1) + " MB";
+        if (n >= 1024) return Math.round(n / 1024) + " KB";
+        return n + " B";
+      }
+
+      function renderDownloads(data) {
+        const list = (data && Array.isArray(data.downloads)) ? data.downloads : [];
+        const ativos = (data && typeof data.ativos === "number") ? data.ativos : 0;
+        document.getElementById("dl-summary").textContent = ativos + " ativo(s) · limite padrão " + ((data && data.default_max_mb) || 250) + " MB";
+        document.getElementById("send-tab-dl-led").classList.toggle("hidden", ativos === 0);
+        const box = document.getElementById("dl-list");
+        box.innerHTML = "";
+        if (!list.length) {
+          box.innerHTML = '<div class="list-row"><span class="module-sub">Nenhum download em andamento ou recente.</span></div>';
+        } else {
+          list.forEach(function (dl) {
+            const row = document.createElement("div"); row.className = "list-row";
+            const head = document.createElement("div"); head.className = "dl-item-head";
+            const fn = document.createElement("div"); fn.className = "dl-filename"; fn.textContent = dl.filename || "arquivo";
+            const tag = document.createElement("span");
+            const stMap = {
+              baixando: ["Baixando", "info", ""],
+              pausado: ["Pausado", "warn", "is-warn"],
+              concluido: ["Concluído", "ok", "is-ok"],
+              cancelado: ["Cancelado", "danger", "is-err"],
+              erro: ["Erro", "danger", "is-err"]
+            };
+            const stInfo = stMap[dl.status] || ["Pendente", "", ""];
+            tag.className = "tag " + stInfo[1]; tag.textContent = stInfo[0];
+            head.appendChild(fn); head.appendChild(tag);
+
+            const meter = document.createElement("div"); meter.className = "hw-meter";
+            const fill = document.createElement("div");
+            const pct = typeof dl.percent === "number" ? dl.percent : (dl.status === "concluido" ? 100 : (dl.status === "baixando" ? 12 : 0));
+            fill.className = "hw-meter-fill " + stInfo[2];
+            fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+            meter.setAttribute("role", "progressbar");
+            meter.setAttribute("aria-valuemin", "0"); meter.setAttribute("aria-valuemax", "100");
+            meter.setAttribute("aria-valuenow", String(Math.round(pct)));
+            meter.appendChild(fill);
+
+            const meta = document.createElement("div"); meta.className = "dl-meta mono";
+            const left = document.createElement("span");
+            const pctTxt = typeof dl.percent === "number" ? (dl.percent.toFixed(0) + "% · ") : "";
+            left.textContent = pctTxt + fmtBytes(dl.downloaded_bytes) + (dl.total_bytes ? (" / " + fmtBytes(dl.total_bytes)) : "");
+            const right = document.createElement("span");
+            right.textContent = dl.status === "baixando"
+              ? (dl.speed_bps > 0 ? (fmtBytes(dl.speed_bps) + "/s") : "Iniciando...")
+              : (dl.status === "concluido" ? "Salvo na pasta" : (dl.error || dl.note || dl.status));
+            meta.appendChild(left); meta.appendChild(right);
+
+            const acts = document.createElement("div");
+            if (dl.status === "baixando") {
+              acts.className = "grid-2";
+              const pb = document.createElement("button"); pb.type = "button"; pb.className = "key btn-key"; pb.textContent = "Pausar";
+              pb.addEventListener("click", async function () { await sendCommand("download_pausar", { id: dl.id }, pb, { skipRefresh: true }); setTimeout(fetchDownloads, 250); });
+              const cb = document.createElement("button"); cb.type = "button"; cb.className = "key btn-key is-danger"; cb.textContent = "Cancelar";
+              cb.addEventListener("click", async function () { await sendCommand("download_cancelar", { id: dl.id }, cb, { skipRefresh: true }); setTimeout(fetchDownloads, 250); });
+              acts.appendChild(pb); acts.appendChild(cb);
+            } else if (dl.status === "pausado") {
+              acts.className = "grid-2";
+              const rb = document.createElement("button"); rb.type = "button"; rb.className = "key btn-key is-accent-outline"; rb.textContent = "Retomar";
+              rb.disabled = !dl.can_resume;
+              rb.addEventListener("click", async function () { await sendCommand("download_retomar", { id: dl.id }, rb, { skipRefresh: true }); setTimeout(fetchDownloads, 250); });
+              const cb = document.createElement("button"); cb.type = "button"; cb.className = "key btn-key is-danger"; cb.textContent = "Cancelar";
+              cb.addEventListener("click", async function () { await sendCommand("download_cancelar", { id: dl.id }, cb, { skipRefresh: true }); setTimeout(fetchDownloads, 250); });
+              acts.appendChild(rb); acts.appendChild(cb);
+            } else {
+              const delb = document.createElement("button"); delb.type = "button"; delb.className = "key btn-key"; delb.style.width = "100%"; delb.textContent = "Remover da lista";
+              delb.addEventListener("click", async function () { await sendCommand("download_remover", { id: dl.id }, delb, { skipRefresh: true }); setTimeout(fetchDownloads, 200); });
+              acts.appendChild(delb);
+            }
+
+            row.appendChild(head); row.appendChild(meter); row.appendChild(meta); row.appendChild(acts);
+            box.appendChild(row);
+          });
+        }
+        if (dlPollTimer) { clearTimeout(dlPollTimer); dlPollTimer = null; }
+        if (ativos > 0 && currentPage === "enviar" && currentSendTab === "downloads" && !document.hidden) {
+          dlPollTimer = setTimeout(fetchDownloads, 1500);
+        }
+      }
+
+      async function fetchDownloads() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const resp = await fetchWithTimeout("/downloads", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.status === 401) { showAuthScreen("Sua chave foi recusada. Confira token.txt."); return; }
+          if (resp.ok) renderDownloads(await resp.json());
+        } catch (e) {}
+      }
+
+      async function startDownloadRequest(url, maxMb, confirmarBloqueado) {
+        const res = await sendCommand("download_iniciar", { url: url, max_mb: maxMb, confirmar_bloqueado: Boolean(confirmarBloqueado) }, document.getElementById("dl-start-btn"), { skipRefresh: true });
+        if (res && res.ok) {
+          document.getElementById("dl-url").value = "";
+          fetchDownloads();
+        } else if (res && res.data && res.data.requires_override_confirm) {
+          openModal({
+            variant: "danger",
+            title: "Esse arquivo pode executar comandos no PC",
+            desc: "Executáveis e scripts são bloqueados por padrão. Se confirmar, ele apenas será salvo em Downloads\\Chulapito e nunca abre sozinho.",
+            listLines: [
+              "Arquivo: " + (res.data.filename || "arquivo"),
+              "Tipo bloqueado: " + (res.data.extension || "script/executável"),
+              "Origem: " + (res.data.host || "")
+            ],
+            confirmText: "Baixar mesmo assim",
+            onConfirm: function () { startDownloadRequest(url, maxMb, true); }
+          });
+        }
+      }
+      document.getElementById("dl-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const url = document.getElementById("dl-url").value.trim();
+        const maxMb = parseInt(document.getElementById("dl-max-mb").value, 10) || 250;
+        if (!url) { setResult("warn", "Falta o link", "Cole um link começando com https://."); return; }
+        startDownloadRequest(url, maxMb, false);
+      });
+      document.getElementById("dl-refresh-btn").addEventListener("click", fetchDownloads);
+
+      // --- Print e Gravacao rapida da tela ---
+      document.querySelectorAll(".cap-mon-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".cap-mon-btn").forEach(function (x) { x.classList.remove("is-selected"); x.setAttribute("aria-pressed", "false"); });
+          b.classList.add("is-selected"); b.setAttribute("aria-pressed", "true");
+          selectedCapMonitor = b.getAttribute("data-cap-mon") || "principal";
+        });
+      });
+      document.querySelectorAll(".cap-dur-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".cap-dur-btn").forEach(function (x) { x.classList.remove("is-selected"); x.setAttribute("aria-pressed", "false"); });
+          b.classList.add("is-selected"); b.setAttribute("aria-pressed", "true");
+          selectedCapDur = parseInt(b.getAttribute("data-cap-dur"), 10) || 20;
+          document.getElementById("cap-rec-start-label").textContent = "Gravar tela (" + selectedCapDur + "s)";
+        });
+      });
+
+      const capPreviewScrim = document.getElementById("cap-preview-scrim");
+      const capPreviewMediaWrap = document.getElementById("cap-preview-media-wrap");
+      const capPreviewTitle = document.getElementById("cap-preview-title");
+      const capPreviewDownload = document.getElementById("cap-preview-download");
+      function closeCapPreview() {
+        capPreviewScrim.classList.add("hidden");
+        capPreviewMediaWrap.innerHTML = "";
+        if (activeCapBlobUrl) { URL.revokeObjectURL(activeCapBlobUrl); activeCapBlobUrl = null; }
+      }
+      document.getElementById("cap-preview-close").addEventListener("click", closeCapPreview);
+      capPreviewScrim.addEventListener("click", function (ev) { if (ev.target === capPreviewScrim) closeCapPreview(); });
+
+      async function openCaptureBlob(cap) {
+        const token = getToken();
+        if (!token) { showAuthScreen("Informe sua chave de acesso."); return; }
+        setResult("busy", "Carregando captura", "Buscando arquivo protegido do notebook...");
+        try {
+          const resp = await fetchWithTimeout("/captura/" + encodeURIComponent(cap.id), { cache: "no-store", headers: { "X-Chulapito-Token": token } }, UPLOAD_TIMEOUT_MS);
+          if (resp.status === 401) { showAuthScreen("Sua chave foi recusada. Confira token.txt."); return; }
+          if (!resp.ok) { setResult("err", "Captura indisponível", "O arquivo pode ter sido removido do notebook."); return; }
+          const blob = await resp.blob();
+          if (activeCapBlobUrl) URL.revokeObjectURL(activeCapBlobUrl);
+          activeCapBlobUrl = URL.createObjectURL(blob);
+          capPreviewTitle.textContent = (cap.tipo === "mp4" ? "Gravação · " : "Print · ") + (cap.monitor_label || "");
+          capPreviewDownload.href = activeCapBlobUrl;
+          capPreviewDownload.download = cap.filename || (cap.id + "." + cap.tipo);
+          capPreviewMediaWrap.innerHTML = "";
+          if (cap.tipo === "mp4") {
+            const v = document.createElement("video");
+            v.src = activeCapBlobUrl; v.controls = true; v.playsInline = true; v.autoplay = true;
+            capPreviewMediaWrap.appendChild(v);
+          } else {
+            const im = document.createElement("img");
+            im.src = activeCapBlobUrl; im.alt = cap.filename || "Print da tela";
+            capPreviewMediaWrap.appendChild(im);
+          }
+          capPreviewScrim.classList.remove("hidden");
+          setResult("ok", "Captura aberta", "Toque em Baixar para salvar neste celular.");
+        } catch (e) {
+          const fn = buildFriendlyError(0, "capturar_tela", "", null);
+          setResult("err", fn.title, fn.msg);
+        }
+      }
+
+      function renderCaptures(data) {
+        const rec = (data && data.gravacao) || {};
+        const badge = document.getElementById("cap-state-badge");
+        const startBtn = document.getElementById("cap-rec-start-btn");
+        const actWrap = document.getElementById("cap-rec-active-wrap");
+        const recLed = document.getElementById("send-tab-rec-led");
+        if (rec.active) {
+          badge.className = "tag danger";
+          badge.textContent = "REC " + formatMMSS(rec.elapsed_sec || 0);
+          startBtn.classList.add("hidden");
+          actWrap.classList.remove("hidden");
+          recLed.classList.remove("hidden");
+          document.getElementById("cap-rec-label").textContent = "Gravando " + (rec.monitor_label || "tela");
+          document.getElementById("cap-rec-timer").textContent = formatMMSS(rec.elapsed_sec || 0) + " / " + formatMMSS(rec.duration_sec || 20);
+        } else {
+          badge.className = "tag";
+          badge.textContent = "Pronto";
+          startBtn.classList.remove("hidden");
+          actWrap.classList.add("hidden");
+          recLed.classList.add("hidden");
+        }
+        const caps = (data && Array.isArray(data.capturas)) ? data.capturas : [];
+        const box = document.getElementById("cap-list");
+        box.innerHTML = "";
+        if (!caps.length) {
+          box.innerHTML = '<div class="list-row"><span class="module-sub">Nenhum print ou gravação recente.</span></div>';
+        } else {
+          caps.forEach(function (c) {
+            const row = document.createElement("div"); row.className = "list-row";
+            const head = document.createElement("div"); head.className = "dl-item-head";
+            const info = document.createElement("div"); info.style.cssText = "min-width:0;flex:1 1 auto";
+            const nm = document.createElement("div"); nm.className = "cap-name"; nm.textContent = c.filename;
+            const mt = document.createElement("div"); mt.className = "cap-meta mono";
+            const durTxt = c.duration_sec ? (c.duration_sec + "s · ") : "";
+            mt.textContent = (c.monitor_label || "") + " · " + durTxt + fmtBytes(c.size_bytes);
+            info.appendChild(nm); info.appendChild(mt);
+            const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = String(c.tipo || "png").toUpperCase();
+            head.appendChild(info); head.appendChild(tg);
+            const acts = document.createElement("div"); acts.className = "grid-2";
+            const vb = document.createElement("button"); vb.type = "button"; vb.className = "key btn-key is-accent-outline"; vb.textContent = "Ver / Baixar";
+            vb.addEventListener("click", function () { openCaptureBlob(c); });
+            const db = document.createElement("button"); db.type = "button"; db.className = "key btn-key is-danger"; db.textContent = "Excluir";
+            db.addEventListener("click", async function () {
+              const r = await sendCommand("captura_excluir", { id: c.id }, db, { skipRefresh: true });
+              if (r && r.ok) fetchCaptures();
+            });
+            acts.appendChild(vb); acts.appendChild(db);
+            row.appendChild(head); row.appendChild(acts);
+            box.appendChild(row);
+          });
+        }
+        if (capPollTimer) { clearTimeout(capPollTimer); capPollTimer = null; }
+        if (rec.active && currentPage === "enviar" && currentSendTab === "tela" && !document.hidden) {
+          capPollTimer = setTimeout(fetchCaptures, 1000);
+        }
+      }
+
+      async function fetchCaptures() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const resp = await fetchWithTimeout("/capturas", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.status === 401) { showAuthScreen("Sua chave foi recusada. Confira token.txt."); return; }
+          if (resp.ok) renderCaptures(await resp.json());
+        } catch (e) {}
+      }
+
+      async function triggerScreenshot(confirmado) {
+        const res = await sendCommand("capturar_tela", { monitor: selectedCapMonitor, confirmado: Boolean(confirmado) }, document.getElementById("cap-shot-btn"), { skipRefresh: true });
+        if (res && res.ok) fetchCaptures();
+        else if (res && res.data && res.data.needs_confirmation) {
+          openModal({
+            variant: "danger",
+            title: "Janela pessoal detectada na tela",
+            desc: "Uma janela que pode mostrar dados pessoais está visível. Tem certeza de que deseja tirar o print agora?",
+            listLines: ["App detectado: " + (res.data.sensitive_app || "Aplicativo pessoal")],
+            confirmText: "Capturar mesmo assim",
+            onConfirm: function () { triggerScreenshot(true); }
+          });
+        }
+      }
+      async function triggerRecording(confirmado) {
+        const res = await sendCommand("gravacao_iniciar", { monitor: selectedCapMonitor, duracao: selectedCapDur, confirmado: Boolean(confirmado) }, document.getElementById("cap-rec-start-btn"), { skipRefresh: true });
+        if (res && res.ok) fetchCaptures();
+        else if (res && res.data && res.data.needs_confirmation) {
+          openModal({
+            variant: "danger",
+            title: "Janela pessoal detectada na tela",
+            desc: "Uma janela que pode mostrar dados pessoais está visível. Deseja gravar a tela mesmo assim?",
+            listLines: ["App detectado: " + (res.data.sensitive_app || "Aplicativo pessoal")],
+            confirmText: "Gravar mesmo assim",
+            onConfirm: function () { triggerRecording(true); }
+          });
+        }
+      }
+      document.getElementById("cap-shot-btn").addEventListener("click", function () { triggerScreenshot(false); });
+      document.getElementById("cap-rec-start-btn").addEventListener("click", function () { triggerRecording(false); });
+      document.getElementById("cap-rec-stop-btn").addEventListener("click", async function () {
+        const res = await sendCommand("gravacao_parar", null, this, { skipRefresh: true });
+        if (res && res.ok) setTimeout(fetchCaptures, 350);
+      });
+      document.getElementById("cap-refresh-btn").addEventListener("click", fetchCaptures);
 
       /* --- ENVIAR --- */
       document.getElementById("send-link-form").addEventListener("submit", function (ev) {

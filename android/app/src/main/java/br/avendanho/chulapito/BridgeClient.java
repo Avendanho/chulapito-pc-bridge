@@ -30,74 +30,137 @@ final class BridgeClient {
         void onResult(boolean ok, String message);
     }
 
+    interface JsonCallback {
+        void onResult(boolean ok, int code, JSONObject json, String message);
+    }
+
+    static final class SyncResult {
+        final boolean ok;
+        final int code;
+        final JSONObject json;
+        final String message;
+
+        SyncResult(boolean ok, int code, JSONObject json, String message) {
+            this.ok = ok;
+            this.code = code;
+            this.json = json;
+            this.message = message;
+        }
+    }
+
     private BridgeClient() {}
 
     static void postCommand(Context context, JSONObject payload, Callback callback) {
-        request(context, "/command", "POST", payload, 8000, 15000, EXECUTOR, callback);
+        request(context, "/command", "POST", payload, 8000, 15000, EXECUTOR,
+                (ok, code, json, msg) -> {
+                    if (callback != null) callback.onResult(ok, msg);
+                });
     }
 
     /** Caminho rápido para widget e controles rápidos (timeout total <= 7,5s, abaixo do limite de ANR). */
     static void postCommandFast(Context context, JSONObject payload, Callback callback) {
-        request(context, "/command", "POST", payload, 3000, 4500, EXECUTOR_FAST, callback);
+        request(context, "/command", "POST", payload, 3000, 4500, EXECUTOR_FAST,
+                (ok, code, json, msg) -> {
+                    if (callback != null) callback.onResult(ok, msg);
+                });
+    }
+
+    static void postCommandRaw(Context context, JSONObject payload, JsonCallback callback) {
+        request(context, "/command", "POST", payload, 8000, 15000, EXECUTOR, callback);
+    }
+
+    static void getJson(Context context, String path, JsonCallback callback) {
+        request(context, path, "GET", null, 8000, 15000, EXECUTOR, callback);
     }
 
     static void testConnection(Context context, Callback callback) {
-        request(context, "/estado", "GET", null, 8000, 15000, EXECUTOR, callback);
+        request(context, "/estado", "GET", null, 8000, 15000, EXECUTOR,
+                (ok, code, json, msg) -> {
+                    if (callback != null) callback.onResult(ok, msg);
+                });
+    }
+
+    /** Requisição síncrona para execução em thread de fundo (ex.: JobService). */
+    static SyncResult getJsonSync(Context context, String path, int connectTimeoutMs, int readTimeoutMs) {
+        return requestSync(context, path, "GET", null, connectTimeoutMs, readTimeoutMs);
     }
 
     private static void request(Context context, String path, String method,
                                 JSONObject payload, int connectTimeoutMs, int readTimeoutMs,
-                                ExecutorService executor, Callback callback) {
+                                ExecutorService executor, JsonCallback callback) {
+        Context appContext = context.getApplicationContext();
+        executor.execute(() -> {
+            SyncResult res = requestSync(appContext, path, method, payload, connectTimeoutMs, readTimeoutMs);
+            deliverJson(callback, res.ok, res.code, res.json, res.message);
+        });
+    }
+
+    private static SyncResult requestSync(Context context, String path, String method,
+                                          JSONObject payload, int connectTimeoutMs, int readTimeoutMs) {
         Context appContext = context.getApplicationContext();
         String token = TokenStore.getToken(appContext);
         if (token == null || token.trim().isEmpty()) {
-            deliver(callback, false, "Cole o token no app Ver no PC primeiro.");
-            return;
+            return new SyncResult(false, 0, null, "Cole o token no app Ver no PC primeiro.");
         }
-        executor.execute(() -> {
-            HttpsURLConnection connection = null;
-            try {
-                URL url = new URL(BASE_URL + path);
-                if (!HOST.equals(url.getHost()) || !"https".equals(url.getProtocol())) {
-                    throw new IllegalStateException("Host inválido");
-                }
-                connection = (HttpsURLConnection) url.openConnection();
-                connection.setInstanceFollowRedirects(false);
-                connection.setConnectTimeout(connectTimeoutMs);
-                connection.setReadTimeout(readTimeoutMs);
-                connection.setRequestMethod(method);
-                connection.setRequestProperty("Accept", "application/json");
-                connection.setRequestProperty("X-Chulapito-Token", token.trim());
-                if (payload != null) {
-                    byte[] body = payload.toString().getBytes(StandardCharsets.UTF_8);
-                    connection.setDoOutput(true);
-                    connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                    connection.setFixedLengthStreamingMode(body.length);
-                    try (OutputStream out = connection.getOutputStream()) {
-                        out.write(body);
-                    }
-                }
-                int code = connection.getResponseCode();
-                String response = readLimited(code >= 200 && code < 300
-                        ? connection.getInputStream() : connection.getErrorStream());
-                if (code >= 200 && code < 300) {
-                    deliver(callback, true, friendlySuccess(path, response));
-                } else if (code == 401 || code == 403) {
-                    deliver(callback, false, "Token recusado pela ponte. Confira o token no app.");
-                } else {
-                    deliver(callback, false, "A ponte respondeu erro " + code + ". " + shortText(response));
-                }
-            } catch (Exception e) {
-                deliver(callback, false,
-                        "Notebook dormindo ou sem resposta. Confira o Tailscale no celular.");
-            } finally {
-                if (connection != null) connection.disconnect();
+        if (path == null || !path.startsWith("/")) {
+            return new SyncResult(false, 0, null, "Caminho inválido.");
+        }
+        HttpsURLConnection connection = null;
+        try {
+            URL url = new URL(BASE_URL + path);
+            if (!HOST.equals(url.getHost()) || !"https".equals(url.getProtocol())) {
+                throw new IllegalStateException("Host inválido");
             }
-        });
+            connection = (HttpsURLConnection) url.openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(connectTimeoutMs);
+            connection.setReadTimeout(readTimeoutMs);
+            connection.setRequestMethod(method);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("X-Chulapito-Token", token.trim());
+            if (payload != null) {
+                byte[] body = payload.toString().getBytes(StandardCharsets.UTF_8);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setFixedLengthStreamingMode(body.length);
+                try (OutputStream out = connection.getOutputStream()) {
+                    out.write(body);
+                }
+            }
+            int code = connection.getResponseCode();
+            String response = readLimited(code >= 200 && code < 300
+                    ? connection.getInputStream() : connection.getErrorStream());
+            JSONObject json = tryParseJson(response);
+            if (code >= 200 && code < 300) {
+                return new SyncResult(true, code, json, friendlySuccess(path, response));
+            } else if (code == 401 || code == 403) {
+                return new SyncResult(false, code, json, "Token recusado pela ponte. Confira o token no app.");
+            } else {
+                String err = json != null ? json.optString("error", "") : "";
+                String detail = err.isEmpty() ? shortText(response) : shortText(err);
+                return new SyncResult(false, code, json, "A ponte respondeu erro " + code + ". " + detail);
+            }
+        } catch (Exception e) {
+            return new SyncResult(false, 0, null,
+                    "Notebook dormindo ou sem resposta. Confira o Tailscale no celular.");
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static JSONObject tryParseJson(String text) {
+        if (text == null || text.trim().isEmpty()) return null;
+        try {
+            return new JSONObject(text);
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private static String friendlySuccess(String path, String response) {
         if ("/estado".equals(path)) return "Conexão ok. Notebook alcançável pela rede privada.";
+        if ("/clipboard".equals(path)) return "Texto trazido do notebook.";
+        if (path != null && path.startsWith("/avisos")) return "Avisos verificados.";
         try {
             JSONObject json = new JSONObject(response);
             String message = json.optString("message", "");
@@ -117,8 +180,8 @@ final class BridgeClient {
                 new InputStreamReader(input, StandardCharsets.UTF_8))) {
             char[] buffer = new char[1024];
             int read;
-            while ((read = reader.read(buffer)) != -1 && builder.length() < 8192) {
-                builder.append(buffer, 0, Math.min(read, 8192 - builder.length()));
+            while ((read = reader.read(buffer)) != -1 && builder.length() < 32768) {
+                builder.append(buffer, 0, Math.min(read, 32768 - builder.length()));
             }
         }
         return builder.toString();
@@ -130,9 +193,9 @@ final class BridgeClient {
         return clean.length() > 180 ? clean.substring(0, 180) : clean;
     }
 
-    private static void deliver(Callback callback, boolean ok, String message) {
+    private static void deliverJson(JsonCallback callback, boolean ok, int code, JSONObject json, String message) {
         if (callback != null) {
-            MAIN.post(() -> callback.onResult(ok, message));
+            MAIN.post(() -> callback.onResult(ok, code, json, message));
         }
     }
 

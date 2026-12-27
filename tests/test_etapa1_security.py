@@ -133,7 +133,15 @@ console.log("VOICE_CONTRACT_OK:" + expectMatch.length + ":" + expectReject.lengt
         self.assertEqual(app.attrib.get(ANDROID_NS + "allowBackup"), "false")
         self.assertEqual(app.attrib.get(ANDROID_NS + "usesCleartextTraffic"), "false")
 
+        perms = {p.attrib.get(ANDROID_NS + "name") for p in root.findall("uses-permission")}
+        self.assertIn("android.permission.POST_NOTIFICATIONS", perms)
+        self.assertIn("android.permission.RECEIVE_BOOT_COMPLETED", perms)
+
         services = {s.attrib.get(ANDROID_NS + "name"): s for s in app.findall("service")}
+        self.assertIn(".AlertsSyncJobService", services)
+        job_svc = services[".AlertsSyncJobService"]
+        self.assertEqual(job_svc.attrib.get(ANDROID_NS + "exported"), "false")
+        self.assertEqual(job_svc.attrib.get(ANDROID_NS + "permission"), "android.permission.BIND_JOB_SERVICE")
         for tile_name in (".VerNoPcTileService", ".ModoCinemaTileService", ".ModoJogoTileService", ".BloquearPcTileService"):
             self.assertIn(tile_name, services, f"Tile ausente no manifest: {tile_name}")
             s = services[tile_name]

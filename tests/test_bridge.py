@@ -131,7 +131,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         st_wrong, _ = self._req("POST", "/command", {"command": "status"}, token="token-errado")
         self.assertEqual(st_wrong, 401)
 
-        for protected_route in ("/commands", "/estado", "/apps", "/jogos", "/avisos", "/rotinas", "/historico"):
+        for protected_route in ("/commands", "/estado", "/apps", "/jogos", "/avisos", "/rotinas", "/historico", "/clipboard", "/downloads", "/capturas", "/captura/cap_000000000000"):
             st_p, _ = self._req("GET", protected_route, token=None)
             self.assertEqual(st_p, 401, f"Rota {protected_route} deveria exigir token")
 
@@ -327,10 +327,11 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
     def test_offline_shell_and_sw_timeout_security(self):
         st_sw, sw_text = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v17", sw_text)
+        self.assertIn("chulapito-shell-v18", sw_text)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
         self.assertIn("noCachePrefixes", sw_text)
-        self.assertIn("/despertares", sw_text)
+        for pfx in ("/despertares", "/clipboard", "/downloads", "/capturas", "/captura"):
+            self.assertIn(pfx, sw_text)
         self.assertIn("AbortController", sw_text)
         self.assertIn("/health", sw_text)
         self.assertNotIn(TEST_TOKEN, sw_text)

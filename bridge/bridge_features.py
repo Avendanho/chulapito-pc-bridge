@@ -1,6 +1,8 @@
 """Modulos de extensao da ponte ChulapitoPCBridge: Jogos da Steam, Discord seguro, Avisos Inteligentes e Rotinas por horario."""
 
 import datetime
+import ctypes
+from ctypes import wintypes
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,7 @@ import re
 import secrets
 import threading
 import time
+import winreg
 
 import win_system
 
@@ -38,6 +41,9 @@ DEFAULT_ALERT_CONFIG = {
     "bateria_baixa": True,
     "bateria_cheia": False,  # Desligado por padrao; usuario ativa se quiser
     "steam_download": True,
+    "download_concluido": True,
+    "chamada_discord": True,
+    "reuniao_comecando": True,
     "temperatura_alta": True,
     "ponte_reiniciada": True,
     "despertar_inesperado": True,
@@ -48,11 +54,26 @@ ALERT_LABELS = {
     "bateria_baixa": "Bateria baixa fora da tomada (<= 20%)",
     "bateria_cheia": "Bateria cheia na tomada (>= 98%)",
     "steam_download": "Download/instalacao da Steam concluido",
+    "download_concluido": "Download no notebook concluido",
+    "chamada_discord": "Call ativa no Discord (microfone em uso)",
+    "reuniao_comecando": "Reuniao aberta/iniciada (Meet, Zoom, Teams)",
     "temperatura_alta": "GPU (>= 85°C) ou CPU (>= 90°C) quente por tempo sustentado",
     "ponte_reiniciada": "Ponte reiniciou e voltou ao ar",
     "despertar_inesperado": "Notebook acordou de suspensão sem comando meu",
     "modo_dormir_iminente": "Modo dormir prestes a executar",
     "presenca_bloqueio_iminente": "Presenca prestes a bloquear o notebook",
+}
+ALERT_COOLDOWN_SECONDS = {
+    "chamada_discord": 120.0,
+    "reuniao_comecando": 120.0,
+    "bateria_baixa": 300.0,
+    "bateria_cheia": 300.0,
+    "temperatura_alta": 180.0,
+}
+DEFAULT_QUIET_HOURS = {
+    "silencio_ativo": False,
+    "silencio_inicio": "23:00",
+    "silencio_fim": "07:00",
 }
 
 ALLOWED_ROUTINE_SCENES = frozenset({"modo_cinema", "modo_jogo", "modo_estudo", "modo_dormir"})
@@ -289,10 +310,43 @@ DISCORD_UNAVAILABLE_REASON = (
 DISCORD_SHORT_REASON = "Indisponivel: requer atalho global no Discord ou token OAuth2 RPC (nao armazenado)"
 
 
-def get_discord_status(proc_snapshot=None):
+def _has_valid_discord_vks(spec):
+    if not isinstance(spec, dict):
+        return False
+    vks = spec.get("vks")
+    return (
+        isinstance(vks, list)
+        and 1 <= len(vks) <= 4
+        and all(isinstance(vk, int) and not isinstance(vk, bool) and 1 <= vk <= 254 for vk in vks)
+    )
+
+
+def get_discord_status(proc_snapshot=None, commands_cfg=None):
     running = False
     if isinstance(proc_snapshot, dict):
         running = bool(proc_snapshot.get("discord.exe"))
+    cmds = commands_cfg if isinstance(commands_cfg, dict) else {}
+    mute_spec = cmds.get("discord_mudo")
+    deafen_spec = cmds.get("discord_ensurdecer")
+    disc_spec = cmds.get("discord_sair_call")
+    if (
+        _has_valid_discord_vks(mute_spec)
+        and _has_valid_discord_vks(deafen_spec)
+        and _has_valid_discord_vks(disc_spec)
+    ):
+        return {
+            "running": running,
+            "available": True,
+            "state_readable": False,
+            "mode": "global_keybinds",
+            "shortcuts": {
+                "mute": str(mute_spec.get("shortcut_label", "Ctrl + Shift + Alt + M")),
+                "deafen": str(deafen_spec.get("shortcut_label", "Ctrl + Shift + Alt + D")),
+                "disconnect": str(disc_spec.get("shortcut_label", "Ctrl + Shift + Alt + K")),
+            },
+            "short_reason": "Atalhos globais do Discord configurados (funciona em segundo plano; estado interno nao e lido).",
+            "reason": "Controle via atalhos globais fixos configurados no Discord (sem token do Discord e sem roubar foco do jogo).",
+        }
     return {
         "running": running,
         "available": False,
@@ -306,17 +360,99 @@ def get_discord_status(proc_snapshot=None):
 # 3. AVISOS INTELIGENTES (SEM SPAM, COM CURSOR DE ULTIMA LEITURA E TOGGLES)
 # =============================================================================
 
+def _hhmm_to_minutes(hhmm):
+    m = ROUTINE_TIME_RE.match(str(hhmm or "").strip())
+    if not m:
+        return None
+    return int(m.group(1)) * 60 + int(m.group(2))
+
+
+def _check_mic_active_in_registry(match_substrings):
+    """Consulta ConsentStore\\microphone para detectar microfone ativo sem ler audio nem conteudo."""
+    base_roots = (
+        r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged",
+        r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone",
+    )
+    needles = tuple(s.lower() for s in match_substrings)
+    for root_path in base_roots:
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, root_path, 0, winreg.KEY_READ) as root_key:
+                idx = 0
+                while True:
+                    try:
+                        sub_name = winreg.EnumKey(root_key, idx)
+                        idx += 1
+                    except OSError:
+                        break
+                    low = sub_name.lower()
+                    if not any(n in low for n in needles):
+                        continue
+                    try:
+                        with winreg.OpenKey(root_key, sub_name, 0, winreg.KEY_READ) as sk:
+                            start_val, _ = winreg.QueryValueEx(sk, "LastUsedTimeStart")
+                            stop_val, _ = winreg.QueryValueEx(sk, "LastUsedTimeStop")
+                            if isinstance(start_val, int) and start_val > 0 and stop_val == 0:
+                                return True
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return False
+
+
+def _detect_meeting_platform():
+    """Detecta reuniao aberta/ativa (Google Meet, Zoom, Teams) sem guardar titulo ou codigo da reuniao."""
+    user32 = ctypes.windll.user32
+    found = [None]
+    meet_code_re = re.compile(r"\bmeet\s*[-–—]\s*[a-z]{3}-[a-z]{4}-[a-z]{3}\b", re.IGNORECASE)
+
+    def _cb(hwnd, _lp):
+        if found[0] or not user32.IsWindowVisible(hwnd):
+            return True
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length <= 0 or length > 512:
+            return True
+        buf = ctypes.create_unicode_buffer(length + 1)
+        user32.GetWindowTextW(hwnd, buf, length + 1)
+        title = buf.value.strip()
+        tl = title.lower()
+        if meet_code_re.search(title) or ("google meet" in tl and "online video calls" not in tl and "chamadas de video" not in tl):
+            found[0] = "Google Meet"
+            return False
+        if any(k in tl for k in ("zoom meeting", "zoom webinar", "reunião do zoom", "reuniao do zoom", "joining meeting")):
+            found[0] = "Zoom"
+            return False
+        if "microsoft teams" in tl and any(k in tl for k in ("| meeting", "| reunião", "| reuniao", "| call", "| chamada")):
+            found[0] = "Microsoft Teams"
+            return False
+        return True
+
+    try:
+        cb_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        user32.EnumWindows(cb_type(_cb), 0)
+    except Exception:
+        pass
+    if found[0]:
+        return found[0]
+    if _check_mic_active_in_registry(("msteams", "teams.exe")):
+        return "Microsoft Teams"
+    if _check_mic_active_in_registry(("zoom.exe",)):
+        return "Zoom"
+    return None
+
+
 class AlertManager:
     def __init__(self, get_state_fn=None):
         self._lock = threading.Lock()
         self._get_state_fn = get_state_fn
         self._stop = threading.Event()
         self._thread = None
-        self._config = self._load_config()
+        self._config, self._quiet = self._load_config()
         state = self._load_state()
         self._alerts = state.get("alerts", [])
         self._next_id = int(state.get("next_id", 1))
         self._last_read_id = int(state.get("last_read_id", 0))
+        self._last_emit_mono = {}
 
         # Estados internos anti-spam (latched)
         self._low_bat_latched = False
@@ -325,11 +461,16 @@ class AlertManager:
         self._gpu_hot_latched = False
         self._cpu_hot_since = None
         self._cpu_hot_latched = False
+        self._discord_call_latched = False
+        self._discord_call_absent = 0
+        self._meeting_latched = False
+        self._meeting_absent = 0
         self._steam_downloading = {}  # appid -> name
         self._steam_initialized = False
 
     def _load_config(self):
         cfg = dict(DEFAULT_ALERT_CONFIG)
+        quiet = dict(DEFAULT_QUIET_HOURS)
         if AVISOS_CONFIG_PATH.exists():
             try:
                 raw = json.loads(AVISOS_CONFIG_PATH.read_text(encoding="utf-8"))
@@ -337,14 +478,22 @@ class AlertManager:
                     for k in DEFAULT_ALERT_CONFIG:
                         if isinstance(raw.get(k), bool):
                             cfg[k] = raw[k]
+                    if isinstance(raw.get("silencio_ativo"), bool):
+                        quiet["silencio_ativo"] = raw["silencio_ativo"]
+                    if isinstance(raw.get("silencio_inicio"), str) and ROUTINE_TIME_RE.match(raw["silencio_inicio"].strip()):
+                        quiet["silencio_inicio"] = raw["silencio_inicio"].strip()
+                    if isinstance(raw.get("silencio_fim"), str) and ROUTINE_TIME_RE.match(raw["silencio_fim"].strip()):
+                        quiet["silencio_fim"] = raw["silencio_fim"].strip()
             except Exception:
                 pass
-        return cfg
+        return cfg, quiet
 
     def _save_config_locked(self):
         try:
+            payload = dict(self._config)
+            payload.update(self._quiet)
             AVISOS_CONFIG_PATH.write_text(
-                json.dumps(self._config, ensure_ascii=False, indent=2),
+                json.dumps(payload, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
         except Exception:
@@ -376,40 +525,107 @@ class AlertManager:
         with self._lock:
             return dict(self._config)
 
-    def set_config(self, updates):
-        if not isinstance(updates, dict) or not updates:
-            return False, "informe um objeto 'tipos' com configuracoes booleanas", self.get_config()
-        invalid = set(updates.keys()) - set(DEFAULT_ALERT_CONFIG.keys())
-        if invalid:
-            return False, f"tipos de aviso desconhecidos: {', '.join(sorted(invalid))}", self.get_config()
-        for k, v in updates.items():
-            if not isinstance(v, bool):
-                return False, f"valor invalido para {k}: deve ser booleano", self.get_config()
+    def get_quiet_hours(self, now_dt=None):
         with self._lock:
-            self._config.update(updates)
+            q = dict(self._quiet)
+        return {
+            "ativo": bool(q["silencio_ativo"]),
+            "inicio": q["silencio_inicio"],
+            "fim": q["silencio_fim"],
+            "em_silencio_agora": self.is_quiet_hours_now(now_dt=now_dt),
+        }
+
+    def is_quiet_hours_now(self, now_dt=None):
+        with self._lock:
+            q = dict(self._quiet)
+        if not q.get("silencio_ativo"):
+            return False
+        start = _hhmm_to_minutes(q.get("silencio_inicio"))
+        end = _hhmm_to_minutes(q.get("silencio_fim"))
+        if start is None or end is None or start == end:
+            return False
+        dt = now_dt or datetime.datetime.now()
+        cur = dt.hour * 60 + dt.minute
+        return (start <= cur < end) if start < end else (cur >= start or cur < end)
+
+    def set_config(self, updates=None, silencio_ativo=None, silencio_inicio=None, silencio_fim=None):
+        has_types = updates is not None
+        has_quiet = any(v is not None for v in (silencio_ativo, silencio_inicio, silencio_fim))
+        if not has_types and not has_quiet:
+            return False, "informe 'tipos' ou configuracoes de horario de silencio", self.get_config()
+
+        if has_types:
+            if not isinstance(updates, dict) or not updates:
+                return False, "informe um objeto 'tipos' com configuracoes booleanas", self.get_config()
+            invalid = set(updates.keys()) - set(DEFAULT_ALERT_CONFIG.keys())
+            if invalid:
+                return False, f"tipos de aviso desconhecidos: {', '.join(sorted(invalid))}", self.get_config()
+            for k, v in updates.items():
+                if not isinstance(v, bool):
+                    return False, f"valor invalido para {k}: deve ser booleano", self.get_config()
+
+        with self._lock:
+            new_q = dict(self._quiet)
+            if silencio_ativo is not None:
+                if not isinstance(silencio_ativo, bool):
+                    return False, "silencio_ativo deve ser booleano", dict(self._config)
+                new_q["silencio_ativo"] = silencio_ativo
+            if silencio_inicio is not None:
+                if not isinstance(silencio_inicio, str) or not ROUTINE_TIME_RE.match(silencio_inicio.strip()):
+                    return False, "silencio_inicio deve estar no formato HH:MM (00:00 a 23:59)", dict(self._config)
+                new_q["silencio_inicio"] = silencio_inicio.strip()
+            if silencio_fim is not None:
+                if not isinstance(silencio_fim, str) or not ROUTINE_TIME_RE.match(silencio_fim.strip()):
+                    return False, "silencio_fim deve estar no formato HH:MM (00:00 a 23:59)", dict(self._config)
+                new_q["silencio_fim"] = silencio_fim.strip()
+            if new_q["silencio_ativo"] and new_q["silencio_inicio"] == new_q["silencio_fim"]:
+                return False, "horario de inicio e fim do silencio devem ser diferentes", dict(self._config)
+
+            if has_types:
+                self._config.update(updates)
+            self._quiet = new_q
             self._save_config_locked()
             cur = dict(self._config)
         return True, "preferencias de avisos atualizadas", cur
 
-    def emit(self, alert_type, message, force=False, extra=None):
+    def emit(self, alert_type, message, force=False, extra=None, now_dt=None):
         if alert_type not in DEFAULT_ALERT_CONFIG:
             return None
         with self._lock:
             if not force and not self._config.get(alert_type, False):
                 return None
-            now_dt = datetime.datetime.now()
+            mono_now = time.monotonic()
+            cooldown = ALERT_COOLDOWN_SECONDS.get(alert_type, 0.0)
+            last_mono = self._last_emit_mono.get(alert_type)
+            if not force and cooldown > 0 and last_mono is not None and (mono_now - last_mono) < cooldown:
+                return None
+            self._last_emit_mono[alert_type] = mono_now
+
+            dt = now_dt or datetime.datetime.now()
+            silenced = False
+            if self._quiet.get("silencio_ativo"):
+                start = _hhmm_to_minutes(self._quiet.get("silencio_inicio"))
+                end = _hhmm_to_minutes(self._quiet.get("silencio_fim"))
+                if start is not None and end is not None and start != end:
+                    cur_min = dt.hour * 60 + dt.minute
+                    silenced = (start <= cur_min < end) if start < end else (cur_min >= start or cur_min < end)
+
             item = {
                 "id": self._next_id,
-                "date": now_dt.strftime("%Y-%m-%d"),
-                "time": now_dt.strftime("%H:%M:%S"),
+                "date": dt.strftime("%Y-%m-%d"),
+                "time": dt.strftime("%H:%M:%S"),
                 "type": alert_type,
                 "message": str(message)[:240],
             }
+            if silenced:
+                item["silenced"] = True
             if isinstance(extra, dict):
                 for key in ("wake_id", "motivo", "desbloqueado", "apps_abertos"):
                     if key in extra:
                         item[key] = extra[key]
             self._next_id += 1
+            if silenced and item["id"] > self._last_read_id:
+                self._last_read_id = item["id"]
             self._alerts.append(item)
             self._alerts = self._alerts[-MAX_ALERTS_STORED:]
             self._save_state_locked()
@@ -440,26 +656,57 @@ class AlertManager:
 
     def get_unread_count(self):
         with self._lock:
-            return sum(1 for a in self._alerts if int(a.get("id", 0)) > self._last_read_id)
+            return sum(
+                1 for a in self._alerts
+                if int(a.get("id", 0)) > self._last_read_id and not a.get("silenced")
+            )
 
-    def read_new_alerts(self, include_recent=False):
-        """Retorna somente eventos novos desde a ultima leitura (e opcionalmente ultimos recentes para o painel)."""
+    def read_new_alerts(self, include_recent=False, since_id=None):
+        """Retorna eventos novos. Com since_id (stateless), nao consome o cursor global do painel."""
         with self._lock:
-            novos = [dict(a) for a in self._alerts if int(a.get("id", 0)) > self._last_read_id]
-            if novos:
-                self._last_read_id = max(int(a["id"]) for a in novos)
-                self._save_state_locked()
+            if since_id is not None:
+                novos = [
+                    dict(a) for a in self._alerts
+                    if int(a.get("id", 0)) > since_id and not a.get("silenced")
+                ]
+                cursor_out = max([since_id] + [int(a["id"]) for a in self._alerts]) if self._alerts else since_id
+            else:
+                novos = [
+                    dict(a) for a in self._alerts
+                    if int(a.get("id", 0)) > self._last_read_id and not a.get("silenced")
+                ]
+                if novos:
+                    self._last_read_id = max(int(a["id"]) for a in novos)
+                    self._save_state_locked()
+                cursor_out = self._last_read_id
+            ultimo_id = max([int(a["id"]) for a in self._alerts], default=0)
+            cfg_copy = dict(self._config)
+            q_copy = dict(self._quiet)
             res = {
                 "ok": True,
                 "avisos": list(reversed(novos)),
                 "novos_count": len(novos),
-                "cursor": self._last_read_id,
-                "config": dict(self._config),
+                "cursor": cursor_out,
+                "ultimo_id": ultimo_id,
+                "config": cfg_copy,
                 "labels": dict(ALERT_LABELS),
             }
             if include_recent:
                 res["recentes"] = list(reversed(self._alerts[-20:]))
-            return res
+        start = _hhmm_to_minutes(q_copy.get("silencio_inicio"))
+        end = _hhmm_to_minutes(q_copy.get("silencio_fim"))
+        now_dt = datetime.datetime.now()
+        cur_min = now_dt.hour * 60 + now_dt.minute
+        in_quiet = False
+        if q_copy.get("silencio_ativo") and start is not None and end is not None and start != end:
+            in_quiet = (start <= cur_min < end) if start < end else (cur_min >= start or cur_min < end)
+        res["quiet_hours"] = {
+            "ativo": bool(q_copy.get("silencio_ativo")),
+            "inicio": q_copy.get("silencio_inicio", "23:00"),
+            "fim": q_copy.get("silencio_fim", "07:00"),
+            "em_silencio_agora": in_quiet,
+        }
+        return res
 
     def start(self):
         with self._lock:
@@ -536,6 +783,34 @@ class AlertManager:
                     for m in manifests:
                         if m["downloading"]:
                             self._steam_downloading[m["appid"]] = m["name"]
+
+        # 4) Call ativa no Discord (microfone em uso via ConsentStore — sem OAuth nem conteudo pessoal)
+        if cfg.get("chamada_discord"):
+            in_discord_call = _check_mic_active_in_registry(("discord.exe",))
+            if in_discord_call:
+                self._discord_call_absent = 0
+                if not self._discord_call_latched:
+                    self._discord_call_latched = True
+                    self.emit("chamada_discord", "Call ativa no Discord (microfone em uso).")
+            elif self._discord_call_latched:
+                self._discord_call_absent += 1
+                if self._discord_call_absent >= 3:
+                    self._discord_call_latched = False
+                    self._discord_call_absent = 0
+
+        # 5) Reuniao aberta/iniciada (Meet, Zoom, Teams — apenas plataforma, sem titulo nem codigo)
+        if cfg.get("reuniao_comecando"):
+            platform = _detect_meeting_platform()
+            if platform:
+                self._meeting_absent = 0
+                if not self._meeting_latched:
+                    self._meeting_latched = True
+                    self.emit("reuniao_comecando", f"Reuniao iniciada ({platform}).")
+            elif self._meeting_latched:
+                self._meeting_absent += 1
+                if self._meeting_absent >= 3:
+                    self._meeting_latched = False
+                    self._meeting_absent = 0
                     self._steam_initialized = True
                 else:
                     for appid, prev_name in list(self._steam_downloading.items()):
@@ -548,6 +823,34 @@ class AlertManager:
                     for m in manifests:
                         if m["downloading"]:
                             self._steam_downloading[m["appid"]] = m["name"]
+
+        # 4) Call ativa no Discord (microfone em uso via ConsentStore — sem OAuth nem conteudo pessoal)
+        if cfg.get("chamada_discord"):
+            in_discord_call = _check_mic_active_in_registry(("discord.exe",))
+            if in_discord_call:
+                self._discord_call_absent = 0
+                if not self._discord_call_latched:
+                    self._discord_call_latched = True
+                    self.emit("chamada_discord", "Call ativa no Discord (microfone em uso).")
+            elif self._discord_call_latched:
+                self._discord_call_absent += 1
+                if self._discord_call_absent >= 3:
+                    self._discord_call_latched = False
+                    self._discord_call_absent = 0
+
+        # 5) Reuniao aberta/iniciada (Meet, Zoom, Teams — apenas plataforma, sem titulo nem codigo)
+        if cfg.get("reuniao_comecando"):
+            platform = _detect_meeting_platform()
+            if platform:
+                self._meeting_absent = 0
+                if not self._meeting_latched:
+                    self._meeting_latched = True
+                    self.emit("reuniao_comecando", f"Reuniao iniciada ({platform}).")
+            elif self._meeting_latched:
+                self._meeting_absent += 1
+                if self._meeting_absent >= 3:
+                    self._meeting_latched = False
+                    self._meeting_absent = 0
 
     def _loop(self):
         # Espera inicial leve para nao disputar boot
