@@ -131,7 +131,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         st_wrong, _ = self._req("POST", "/command", {"command": "status"}, token="token-errado")
         self.assertEqual(st_wrong, 401)
 
-        for protected_route in ("/commands", "/estado", "/apps", "/jogos", "/jogos/perfis", "/avisos", "/rotinas", "/historico", "/clipboard", "/downloads", "/capturas", "/captura/cap_000000000000", "/tela-viva", "/foco"):
+        for protected_route in ("/commands", "/estado", "/apps", "/jogos", "/jogos/perfis", "/avisos", "/rotinas", "/historico", "/clipboard", "/downloads", "/capturas", "/captura/cap_000000000000", "/tela-viva", "/foco", "/saude", "/intencoes", "/convidado/sessoes", "/convidados"):
             st_p, _ = self._req("GET", protected_route, token=None)
             self.assertEqual(st_p, 401, f"Rota {protected_route} deveria exigir token")
 
@@ -327,10 +327,10 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
     def test_offline_shell_and_sw_timeout_security(self):
         st_sw, sw_text = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v19", sw_text)
+        self.assertIn("chulapito-shell-v20", sw_text)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
         self.assertIn("noCachePrefixes", sw_text)
-        for pfx in ("/despertares", "/clipboard", "/downloads", "/capturas", "/captura", "/tela-viva", "/jogos/perfis", "/foco"):
+        for pfx in ("/despertares", "/clipboard", "/downloads", "/capturas", "/captura", "/tela-viva", "/jogos/perfis", "/foco", "/saude", "/intencoes", "/convidado", "/convidados"):
             self.assertIn(pfx, sw_text)
         self.assertIn("AbortController", sw_text)
         self.assertIn("/health", sw_text)
@@ -426,6 +426,64 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         ):
             st_b, _ = self._req("POST", "/command", bad)
             self.assertEqual(st_b, 400, f"modo_dormir invalido deveria retornar 400: {bad!r}")
+
+    def test_etapa4_saude_intencoes_guest_isolation_and_sw_v20(self):
+        # 1) sw.js v20 + guest bypass + noCachePrefixes
+        st_sw, sw_txt = self._req("GET", "/sw.js", token=None)
+        self.assertEqual(st_sw, 200)
+        self.assertIn("chulapito-shell-v20", sw_txt)
+        self.assertIn("X-Chulapito-Guest", sw_txt)
+        for pfx in ("/saude", "/intencoes", "/convidado", "/convidados"):
+            self.assertIn(pfx, sw_txt)
+
+        # 2) /saude & /intencoes with token
+        st_s, sd = self._req("GET", "/saude")
+        self.assertEqual(st_s, 200)
+        self.assertTrue(sd.get("ok"))
+        self.assertIn(sd.get("status_geral"), ("tudo_certo", "atencao", "alerta"))
+
+        st_i, idata = self._req("GET", "/intencoes")
+        self.assertEqual(st_i, 200)
+        self.assertGreaterEqual(idata.get("total", 0), 30)
+
+        # 3) /convidado rejects query string codes with 400
+        st_q, _ = self._req("GET", "/convidado?code=abc", token=None)
+        self.assertEqual(st_q, 400)
+        st_ghtml, ghtml = self._req("GET", "/convidado", token=None)
+        self.assertEqual(st_ghtml, 200)
+        self.assertNotIn(TEST_TOKEN, ghtml)
+
+        # 4) Guest creation, strict isolation & immediate revocation
+        st_c, cdata = self._req("POST", "/command", {"command": "convidado_criar", "minutos": 15, "rotulo": "CI"})
+        self.assertEqual(st_c, 200)
+        gcode = cdata["codigo"]
+        gid = cdata["id"]
+
+        st_list, ldata = self._req("GET", "/convidado/sessoes")
+        self.assertEqual(st_list, 200)
+        self.assertNotIn(gcode, json.dumps(ldata))
+
+        # Guest code cannot hit privileged main endpoints via X-Chulapito-Token
+        st_priv, _ = self._req("GET", "/saude", token=gcode)
+        self.assertEqual(st_priv, 401)
+        st_pcmd, _ = self._req("POST", "/command", {"command": "status"}, token=gcode)
+        self.assertEqual(st_pcmd, 401)
+
+        # Guest cannot run non-guest command via /convidado/command
+        gh = {"X-Chulapito-Guest": gcode}
+        st_forb, _ = self._req("POST", "/convidado/command", {"command": "abrir_chrome"}, token=None, extra_headers=gh)
+        self.assertEqual(st_forb, 403)
+        st_vol_bad, _ = self._req("POST", "/convidado/command", {"command": "volume_definir", "volume": 101}, token=None, extra_headers=gh)
+        self.assertEqual(st_vol_bad, 400)
+        st_ge, ge = self._req("GET", "/convidado/estado", token=None, extra_headers=gh)
+        self.assertEqual(st_ge, 200)
+        self.assertTrue(ge.get("ok"))
+
+        # Revoke -> immediate 401
+        st_rev, _ = self._req("POST", "/command", {"command": "convidado_revogar", "id": gid})
+        self.assertEqual(st_rev, 200)
+        st_after, _ = self._req("GET", "/convidado/estado", token=None, extra_headers=gh)
+        self.assertEqual(st_after, 401)
 
 
 if __name__ == "__main__":

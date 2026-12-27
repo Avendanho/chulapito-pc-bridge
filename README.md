@@ -43,6 +43,12 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 | :---: | :---: | :---: |
 | ![Modo foco no celular](docs/imagens/inicio-foco-celular.png) | ![Perfil de jogo no celular](docs/imagens/jogos-perfil-celular.png) | ![Tela viva nas automações](docs/imagens/sistema-telaviva-celular.png) |
 
+#### Saúde, presença fail-safe e modo convidado temporário (Etapa 4)
+
+| PC — Saúde do notebook | Sistema — Presença & Convidado | Controle de convidado (`/convidado`) |
+| :---: | :---: | :---: |
+| ![Saúde do notebook no celular](docs/imagens/pc-saude-celular.png) | ![Presença inteligente e modo convidado](docs/imagens/sistema-presenca-convidado-celular.png) | ![Controle remoto temporário de convidado](docs/imagens/convidado-remoto-celular.png) |
+
 #### Prévia da Tela viva no 2º monitor (`1280×720` — dados sintéticos de demonstração)
 
 ![Prévia da Tela viva no segundo monitor](docs/imagens/tela-viva-preview-desktop.png)
@@ -55,7 +61,7 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 
 ## Principais funções
 
-- **Painel PWA multipágina redesenhado (estilo Console Tátil — 8 páginas)**: visual limpo inspirado em hardware físico (grafite fosco no escuro e alumínio fosco no claro com contraste WCAG 2.1 AA, hairlines `1px`, teclas chanfradas, LEDs de estado, fader retangular de volume, `tabular-nums`, ícones SVG geométricos uniformes e zero emojis/gradientes/`backdrop-filter`). Barra lateral no desktop, barra inferior de 5 abas + gaveta **Mais** no celular retrato (alvos `>= 48px`), 8 abas em linha em paisagem (`915×412`), `Sistema` em 3 sub-abas (`Energia`, `Automações`, `Registros`), busca global em overlay (`Ctrl+K`), carregamento preguiçoso das capas da Steam, vibração curta configurável e atualização automática do Service Worker (`chulapito-shell-v19`).
+- **Painel PWA multipágina redesenhado (estilo Console Tátil — 8 páginas)**: visual limpo inspirado em hardware físico (grafite fosco no escuro e alumínio fosco no claro com contraste WCAG 2.1 AA, hairlines `1px`, teclas chanfradas, LEDs de estado, fader retangular de volume, `tabular-nums`, ícones SVG geométricos uniformes e zero emojis/gradientes/`backdrop-filter`). Barra lateral no desktop, barra inferior de 5 abas + gaveta **Mais** no celular retrato (alvos `>= 48px`), 8 abas em linha em paisagem (`915×412`), `Sistema` em 3 sub-abas (`Energia`, `Automações`, `Registros`), busca global em overlay (`Ctrl+K`), carregamento preguiçoso das capas da Steam, vibração curta configurável e atualização automática do Service Worker (`chulapito-shell-v20`).
 - **Avisos em linguagem simples**: sucessos, avisos e erros explicam em português claro o que aconteceu e o que fazer agora, sem exibir códigos HTTP crus, JSON ou nomes internos de comando; erros e avisos importantes ficam visíveis até o usuário fechar ou tentar de novo.
 - **Busca global de comandos**: filtra comandos, páginas e jogos instalados da Steam pelo nome e só executa ao tocar.
 - **Comando por voz (PT-BR, lista fechada)**: botão tátil **Falar comando** (segurar ou tocar) em **Início**, **Controle**, **Só controle**, barra superior e menu lateral (`Ctrl+M`). Usa exclusivamente o reconhecimento nativo do navegador (no Chrome, serviço do Google — nenhum áudio vai para servidor próprio nem fica salvo no notebook). Comandos simples (volume, mídia, streaming, brilho, cinema, estudo) executam direto; ações que fecham apps, bloqueiam, desligam, reiniciam, ativam timer de sono ou saem da call **sempre mostram o que foi entendido e pedem confirmação antes**.
@@ -76,7 +82,12 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
   - **Tela viva no 2º monitor** (`ambient_display.py` + `GET /tela-viva`): painel nativo Win32 GDI (`WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`, `HWND_BOTTOM`) com relógio grande, Spotify/SMTC, hardware ao vivo, status de foco e tarefas/entregas reais. Nunca rouba foco, some automaticamente ao abrir streaming, jogo da Steam ou janela do usuário no 2º monitor e retorna após o tempo de ociosidade escolhido (`1..60 min`). Aceita feed `.ics` opcional do Canvas (apenas HTTPS porta `443`, anti-SSRF, mascarado na API/logs) e itens manuais sem inventar dados.
   - **Perfil por jogo da Steam** (`GET /jogos/perfis`, `jogo_perfil_salvar`/`excluir`): para cada jogo instalado, salva volume (`0..100`), brilho interno (`5..100`, nunca desliga a tela), Discord aberto ou não, cena e apps fecháveis da lista `closable_apps` (com proteção rígida de processos essenciais incluindo `sunshine.exe`). Pede confirmação (`409`) antes de fechar apps de trabalho abertos e permite desfazer o ambiente.
   - **Modo foco de estudo** (`GET /foco`, `modo_foco_iniciar`/`pausar`/`retomar`/`encerrar`): timer de `5..180 min` com pausa/retomada, resumo final (tempo focado e pausas), portal de estudos + Spotify baixo (`0..60%`), alerta opcional `foco_concluido`, confirmação antes de fechar distrações e restauração automática de volume e brilho ao sair — sem bloquear sites por rede nem punição.
-- **App Android companheiro v1.4**: além do widget 4×2, dos 4 botões nos controles rápidos, da área de transferência 2 sentidos e do compartilhamento duplo, exibe título dedicado quando recebe o aviso `foco_concluido`.
+- **Saúde, presença, convidado e linguagem natural (Etapa 4)**:
+  - **Saúde do notebook (`GET /saude` + `saude_verificar`)**: diagnóstico simples em português claro (`Tudo certo` / `Atenção` / `Cuidado`) sem gráficos confusos: bateria (e desgaste somente quando o Windows liberar sem admin — nunca inventa valor), espaço livre em `C:`, temperatura de GPU/CPU e pico térmico em jogo, tempo no ar, quedas recentes e último backup, com dicas práticas e botão de backup rápido.
+  - **Presença inteligente fail-safe (`presenca_configurar`)**: **desligada por padrão**. Em qualquer dúvida (Android em Doze, relay DERP, `LastSeen` antigo, erro de rede ou usuário mexendo no notebook), **nunca bloqueia**, zera a contagem e mostra o motivo em português simples. Emite aviso prévio antes de bloquear após a tolerância (`3..30 min`). Ao voltar para casa, apenas registra e avisa — **nunca desbloqueia sozinho**.
+  - **Modo convidado temporário (`/convidado`, `GET /convidado/sessoes`, `GET /convidado/estado`, `POST /convidado/command`)**: gera código opaco de `144 bits` exibido uma única vez (salvo apenas em hash `SHA-256` em `convidado_sessoes.json`, gitignored e fora dos backups), link via fragmento `#code=` (`?code=` rejeitado com `400`), expiração automática (`5..480 min`), máximo de `5` sessões, limite de tentativas (`429` após `10` falhas/60s) e revogação instantânea. Libera **somente** `volume_definir`, `volume_mais`, `volume_menos`, `volume_mudo`, `midia_play_pause`, `avancar_10s`, `voltar_10s`, `tela_cheia_alternar` e `pular_abertura`. Zero acesso a apps, arquivos, downloads, capturas, sistema, histórico, configuração ou chave principal.
+  - **Catálogo de intenções em linguagem natural (`GET /intencoes`)**: protegido por token, lista `38` intenções declarativas mapeadas exclusivamente para comandos fechados de `config.json`, indicando parâmetros aceitos e quais exigem confirmação antes (`pede_confirmacao: true`).
+- **App Android companheiro v1.5 (enxuto)**: por decisão de simplicidade e privacidade, mantém **apenas** token criptografado, widget 4×2, compartilhamento de links de streaming e **5 botões na cortina rápida** (incluindo **`Transferir cópia`** para Celular ↔ PC). Saúde, presença, convidado, downloads, capturas, tela viva e foco vivem todos no painel web.
 - **Registro e aviso de despertar (`GET /despertares`)**: detecta retorno de suspensão usando os registros oficiais do Windows (`Power-Troubleshooter` Event ID 1, `powercfg /lastwake` e eventos de energia/sessão Win32), registra data/hora, motivo em português simples e se foi desbloqueado, e — quando não foi pedido pelo celular nem pela rede — gera aviso com **somente o nome dos apps abertos** (sem títulos de janela, URLs, prints ou histórico de navegação). Nunca bloqueia o PC sozinho nem mexe na senha.
 - **Rotinas por horário (`GET /rotinas`)**: desligadas por padrão, com dias da semana, horário, próxima execução, pausar/excluir e aviso prévio; **rotinas nunca desligam o PC diretamente**.
 - **Saúde, backups e histórico legível**: backup datado automático/manual da configuração (excluindo `token.txt`) e histórico agrupado por dia em frases simples, com ícones por tipo (`Sucesso`, `Aviso`, `Erro`, `Informação`), filtros (`Tudo`, `Só erros`, `Só avisos`) e botão **Limpar histórico** com confirmação (`historico_limpar`) sem tocar em configurações ou backups — nunca gravando token, texto enviado ou títulos assistidos.
@@ -132,7 +143,8 @@ ChulapitoPCBridge/
 │   └── app/src/main/               # Código-fonte Java, Manifesto e recursos do app Android
 ├── tests/
 │   ├── test_bridge.py                   # Testes automatizados de segurança, validação e API
-│   ├── test_etapa1_security.py          # Voz em lista fechada, manifesto e controles Android
+│   ├── test_etapa1_security.py          # Voz em lista fechada, manifesto enxuto e tiles Android
+│   ├── test_etapa4_security.py          # Saúde, presença fail-safe, convidado e /intencoes
 │   ├── test_etapa2_security.py          # Silêncio, clipboard, anti-SSRF e privacidade de capturas
 │   ├── test_youtube_search.py           # Resolução do vídeo, tempo no link e domínio seguro
 │   └── test_video_player_fullscreen.py  # Foco e atalho de tela cheia do player
@@ -261,14 +273,30 @@ Confirme que aparece **`(tailnet only)`** — nunca use `tailscale funnel`.
 
 ---
 
-## App Android companheiro — Ver no PC (`android/`)
+## Intenções em linguagem natural (`GET /intencoes`)
 
-A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver no PC** (Java puro, sem bibliotecas de terceiros e sem analytics), criado para mandar o vídeo que você está assistindo no celular direto para o segundo monitor do notebook em tela cheia por meio do comando fixo **`abrir_video_do_celular`**:
+Com o token `X-Chulapito-Token`, um assistente ou integração pode consultar `GET /intencoes` para mapear pedidos em português para comandos fechados existentes (nenhuma intenção executa fora da lista fechada de `config.json`):
 
-- **Alvo de Compartilhamento (`Compartilhar → Ver no PC`):** envia o link `https://` exato de YouTube (`youtube.com`, `youtu.be`), Prime Video (`primevideo.com`) ou Crunchyroll (`crunchyroll.com`) para `abrir_video_do_celular`. A ponte fecha streamings reconhecidos sem tocar em abas de trabalho, abre uma janela separada no segundo monitor e aplica `?t=<segundos>s` no YouTube. Sem link, o YouTube é consultado por até 4 segundos e o vídeo mais compatível com título + canal é aberto diretamente; resultados ambíguos são informados e a busca só abre se nenhum vídeo for encontrado. A consulta lê apenas metadados públicos, não baixa mídia e o histórico guarda somente modo e serviço, nunca título, canal ou URL.
-- **Botão nos Controles Rápidos (Quick Settings Tile):** lê a sessão de mídia ativa (serviço, título, canal e posição) e envia para `abrir_video_do_celular`. No YouTube sem link, a ponte resolve o vídeo exato por título + canal em até 4 segundos (somente metadados públicos, sem baixar mídia) e abre direto com `?t=<segundos>s` em tela cheia no segundo monitor, avisando se houver resultados parecidos e abrindo a busca apenas como último recurso quando nenhum vídeo é encontrado.
-- **Privacidade e validação:** `abrir_video_do_celular` exige `X-Chulapito-Token`, aceita apenas os campos `servico`, `titulo`, `canal`, `posicao_segundos` e `url` (com limites de tamanho, inteiro `>= 0` e lista fechada de domínios) e grava no histórico apenas o comando, o modo resumido (`link_exato`/`busca`) e o serviço — nunca o título ou a URL assistida.
-- **Segurança no aparelho:** o token é digitado no app e guardado criptografado com AES-GCM no `AndroidKeyStore` (`TokenStore.java`), nunca no código; o cliente (`BridgeClient.java`) só aceita `HTTPS` para o host configurado, sem redirecionamentos e sem registrar o token em log.
+| Grupo | Exemplos | Comando fechado | Confirmação? |
+| --- | --- | --- | --- |
+| Modos | `"ligar modo cinema"`, `"modo estudo"`, `"desfazer último modo"` | `modo_cinema`, `modo_estudo`, `desfazer_ultimo_modo` | Não |
+| Modos críticos | `"ligar modo jogo"`, `"dormir em 30 minutos"` | `modo_jogo`, `modo_dormir` | **Sim** |
+| Som e mídia | `"volume 40"`, `"mutar"`, `"pausar"`, `"pular abertura"` | `volume_definir`, `volume_mudo`, `midia_play_pause`, `pular_abertura` | Não |
+| Tela e streaming | `"abrir youtube"`, `"tela cheia"`, `"brilho mínimo"`, `"ligar tela viva"` | `abrir_youtube`, `tela_cheia_alternar`, `brilho_minimo`, `tela_viva_ligar` | Não |
+| Estudo e foco | `"modo foco 45 minutos"` / `"pausar"`, `"encerrar foco"` | `modo_foco_iniciar` / `pausar` / `encerrar` | Iniciar: **Sim** |
+| Saúde e convidado | `"saúde do notebook"`, `"revogar convidado"` | `saude_verificar`, `convidado_revogar` | Não |
+| Energia e segurança | `"fechar janela"`, `"sair da call"`, `"bloquear"`, `"desligar"`, `"reiniciar"`, `"limpar histórico"`, `"ligar presença"` | `fechar_janela`, `discord_sair_call`, `bloquear`, `desligar`, `reiniciar`, `historico_limpar`, `presenca_configurar` | **Sim** |
+
+---
+
+## App Android companheiro — Ver no PC (`android/` — v1.5 enxuto)
+
+A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver no PC** (**v1.5**, Java puro, sem bibliotecas de terceiros e sem analytics). O app pede **apenas** `INTERNET` e `ACCESS_NETWORK_STATE` e mantém o escopo enxuto:
+
+- **Token criptografado:** salvo uma vez com AES-GCM no `AndroidKeyStore` (`TokenStore.java`), nunca no código; `BridgeClient.java` só aceita `HTTPS` para o host configurado, sem redirecionamentos.
+- **Widget 4×2 na tela inicial:** Cinema, Jogo (duplo toque em 5s para confirmar), Estudo, volume (`−`, Mudo, `+`) e Pausar.
+- **5 botões nos Controles Rápidos (cortina):** **Ver no PC** (lê a sessão de mídia ativa e envia para `abrir_video_do_celular`), **Modo Cinema**, **Modo Jogo** (pede confirmação), **Bloquear PC** (pede confirmação) e **Transferir cópia** (abre `ClipboardTransferActivity` em foco no Android 14+ para enviar ou trazer texto puro Celular ↔ PC até `2.000` caracteres).
+- **Alvo de Compartilhamento (`Compartilhar → Ver no PC`):** envia apenas links `https://` de YouTube (`youtube.com`, `youtu.be`), Prime Video (`primevideo.com`) ou Crunchyroll (`crunchyroll.com`) para `abrir_video_do_celular` abrir no 2º monitor em tela cheia.
 - **Compilação local:** consulte [`android/README.md`](android/README.md), troque o host de exemplo `seu-pc.sua-rede.ts.net` em `BridgeClient.java` pelo endereço privado do seu PC na Tailscale e compile com `android/setup-tools.sh` e `android/build.sh` (gerando sua própria chave de assinatura local, nunca versionada).
 
 ---
@@ -281,9 +309,11 @@ A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver 
 - **Qualidade de vídeo nos streamings**: resolução real (1080p/4K) depende da conta, internet, DRM e preferências do próprio player/serviço; a ponte não faz automação frágil clicando em engrenagens por coordenada.
 - **Brilho interno**: utiliza `WmiMonitorBrightness` / `WmiMonitorBrightnessMethods` somente para a tela interna do notebook (nunca apaga a tela nem mexe no brilho do monitor externo). Em desktops sem tela integrada, o recurso reporta indisponibilidade de forma clara.
 - **Avisos de chamada no Discord e reunião**: `chamada_discord` detecta uso ativo do microfone pelo Discord (não detecta chamada tocando antes de atender), e `reuniao_comecando` detecta janela aberta de reunião (Meet/Zoom/Teams — não lê lembretes futuros sem OAuth de calendário).
-- **Espelho de avisos no Android**: usa `JobScheduler` com intervalo mínimo de **15 minutos** imposto pelo Android (o modo Doze pode agrupar execuções). Não é notificação instantânea via FCM.
+- **Desgaste da bateria e temperatura da CPU sem administrador**: a API `CallNtPowerInformation(5)` entrega carga e capacidade cheia medida em Wh sem elevação, mas o Windows bloqueia a capacidade original de fábrica (`IOCTL_BATTERY_QUERY_INFORMATION`) e alguns sensores de CPU sem permissão de administrador. A página **Saúde** informa `indisponível` com explicação curta — nunca inventa números.
+- **App Android enxuto (v1.5)**: notificações em segundo plano, gerenciador de downloads e capturas não ficam mais dentro do APK; todos esses recursos vivem no painel web.
+- **Modo convidado**: é um controle remoto simples de vídeo e volume servido pelo endereço privado configurado (Tailscale). Quem usa precisa conseguir alcançar esse endereço; a ponte nunca abre porta pública na internet.
 - **Tarefas do Canvas e entregas na Tela viva**: a ponte nunca lê senhas, cookies nem histórico do navegador. Tarefas do Canvas só aparecem se você colar o link somente-leitura do feed `.ics` (HTTPS público, mascarado localmente) ou adicionar manualmente; encomendas (Correios/Shopee/Mercado Livre/Amazon) não possuem API local sem login, então só aparecem quando cadastradas manualmente — nada é inventado.
-- **Presença pelo celular**: usa o status do peer na Tailscale comparado à sub-rede Wi-Fi local; se o celular entrar em economia profunda de energia ou ficar apenas via relay DERP, o estado pode ficar indeterminado e nunca bloqueia no chute.
+- **Presença pelo celular**: usa o status do peer na Tailscale comparado à sub-rede Wi-Fi local; se o celular entrar em economia profunda de energia (Android Doze), ficar apenas via relay DERP ou tiver sinal antigo, o estado fica **em dúvida** e **nunca bloqueia** no chute. Ao voltar para casa, nunca desbloqueia sozinho.
 
 ---
 

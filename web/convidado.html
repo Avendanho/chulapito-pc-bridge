@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#121315">
+  <title>Acesso convidado — El Chulapito</title>
+  <style>
+    :root {
+      --bg: #121315;
+      --surface-1: #191B1E;
+      --surface-2: #22252A;
+      --surface-recessed: #0F1012;
+      --divider: #2E323A;
+      --text: #ECEEF0;
+      --text-muted: #9BA1AB;
+      --accent: #E3B341;
+      --on-accent: #121315;
+      --danger: #D94338;
+      --danger-text: #F8867D;
+      --danger-soft: rgba(217, 67, 56, 0.14);
+      --ok: #38C172;
+      --warn: #F08C34;
+      --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100dvh; overflow-x: hidden; }
+    body { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); }
+    .wrap { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums lining-nums; }
+    .module { background: var(--surface-1); border: 1px solid var(--divider); border-radius: 10px; overflow: hidden; }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--divider); }
+    .head-left { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .silk { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+    .sub { font-size: 0.85rem; color: var(--text-muted); line-height: 1.35; }
+    .body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .led { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; background: var(--text-muted); }
+    .led.ok { background: var(--ok); }
+    .led.warn { background: var(--warn); }
+    .led.err { background: var(--danger); }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .btn { border: 1px solid var(--divider); border-radius: 8px; background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 0.96rem; font-weight: 600; min-height: 54px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+    .btn:active { background: #2B2F36; }
+    .btn-exec { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+    .btn-exec:active { background: #CCA036; }
+    .btn-accent-out { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { border-color: var(--danger); color: var(--danger-text); background: var(--danger-soft); }
+    .btn-exit { min-height: 48px; padding: 0 12px; font-size: 0.86rem; flex-shrink: 0; }
+    .btn-play { min-height: 68px; font-size: 1.08rem; border-color: var(--accent); }
+    .btn-step { min-height: 58px; }
+    .btn-muted { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-text); }
+    .input { width: 100%; min-height: 52px; border: 1px solid var(--divider); border-radius: 8px; background: var(--surface-recessed); color: var(--text); font-family: var(--mono); font-size: 1rem; padding: 0 12px; text-align: center; letter-spacing: 0.06em; }
+    .input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .alert { display: flex; align-items: center; gap: 8px; border: 1px solid var(--danger); background: var(--danger-soft); color: var(--danger-text); border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.35; }
+    .feedback { min-height: 22px; font-size: 0.86rem; color: var(--text-muted); text-align: center; }
+    .feedback.ok { color: var(--ok); }
+    .feedback.err { color: var(--danger-text); }
+    .slider-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .slider-head { display: flex; justify-content: space-between; align-items: center; }
+    .vol-val { font-family: var(--mono); font-size: 1.15rem; font-weight: 700; color: var(--text); }
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 48px; background: transparent; cursor: pointer; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--accent) var(--pct, 50%), var(--surface-recessed) var(--pct, 50%)); border: 1px solid var(--divider); }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 6px; background: var(--text); border: 2px solid var(--bg); }
+    input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--surface-recessed); border: 1px solid var(--divider); }
+    input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 6px; background: var(--text); border: 2px solid var(--bg); }
+    .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; stroke-linejoin: miter; flex-shrink: 0; }
+    .foot { text-align: center; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; padding: 0 8px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <!-- TELA 1: ENTRADA DO CODIGO -->
+    <section id="guest-gate" class="module" aria-label="Entrar como convidado">
+      <div class="head">
+        <div class="head-left">
+          <div class="row">
+            <svg class="ico" style="color:var(--accent)" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h18M6 16c0-5 2.5-9 6-9s6 4 6 9"/></svg>
+            <strong style="font-size:1.05rem">Acesso convidado</strong>
+          </div>
+          <span class="sub">Controle limitado de vídeo e volume</span>
+        </div>
+      </div>
+      <form id="guest-form" class="body">
+        <div id="guest-gate-msg" class="alert hidden" role="alert">
+          <span class="led err" aria-hidden="true"></span>
+          <span id="guest-gate-msg-text"></span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label class="silk" for="guest-code-input">Código temporário</label>
+          <input id="guest-code-input" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Cole o código recebido">
+        </div>
+        <button id="guest-enter-btn" class="btn btn-exec" type="submit" style="width:100%">Entrar no controle</button>
+        <p class="sub" style="text-align:center">Não precisa instalar nada. Este acesso expira sozinho e só libera volume e controles básicos de vídeo.</p>
+      </form>
+    </section>
+
+    <!-- TELA 2: CONTROLE REMOTO CONVIDADO -->
+    <div id="guest-deck" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <section class="module" aria-label="Status do acesso convidado">
+        <div class="head">
+          <div class="head-left">
+            <div class="row">
+              <span id="guest-led" class="led ok" aria-hidden="true"></span>
+              <strong id="guest-title" style="font-size:1rem;overflow-wrap:anywhere">Acesso convidado</strong>
+            </div>
+            <span id="guest-ttl-text" class="sub mono">Verificando validade...</span>
+          </div>
+          <button id="guest-exit-btn" class="btn btn-danger btn-exit" type="button">Sair</button>
+        </div>
+      </section>
+
+      <div id="guest-feedback" class="feedback" role="status" aria-live="polite"></div>
+
+      <section class="module" aria-label="Controles de vídeo">
+        <div class="head">
+          <span class="silk">Vídeo / Reprodução</span>
+          <span id="guest-media-tag" class="sub mono">Pronto</span>
+        </div>
+        <div class="body">
+          <button class="btn btn-play" type="button" data-gcmd="midia_play_pause">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7-11-7Z"/></svg>
+            <span>Play / Pause</span>
+          </button>
+          <div class="grid-2">
+            <button class="btn btn-step mono" type="button" data-gcmd="voltar_10s">−10s</button>
+            <button class="btn btn-step mono" type="button" data-gcmd="avancar_10s">+10s</button>
+          </div>
+          <div class="grid-2">
+            <button class="btn" type="button" data-gcmd="tela_cheia_alternar">Tela cheia</button>
+            <button class="btn btn-accent-out" type="button" data-gcmd="pular_abertura">Pular abertura</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="module" aria-label="Controle de volume">
+        <div class="head">
+          <span class="silk">Volume</span>
+          <span id="guest-vol-val" class="vol-val">--%</span>
+        </div>
+        <div class="body slider-wrap">
+          <input id="guest-vol-slider" type="range" min="0" max="100" step="1" value="50" aria-label="Volume">
+          <div class="grid-3">
+            <button id="guest-mute-btn" class="btn" type="button" data-gcmd="volume_mudo">Mudo</button>
+            <button class="btn mono" type="button" data-gcmd="volume_menos">−5</button>
+            <button class="btn mono" type="button" data-gcmd="volume_mais">+5</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="foot">Acesso temporário limitado. Sem acesso a aplicativos, arquivos, downloads, capturas ou configurações do notebook.</p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      const STORE_KEY = "chulapito_guest_code";
+      const gate = document.getElementById("guest-gate");
+      const deck = document.getElementById("guest-deck");
+      const gateMsg = document.getElementById("guest-gate-msg");
+      const gateMsgText = document.getElementById("guest-gate-msg-text");
+      const codeInput = document.getElementById("guest-code-input");
+      const feedback = document.getElementById("guest-feedback");
+      const ttlText = document.getElementById("guest-ttl-text");
+      const led = document.getElementById("guest-led");
+      const titleEl = document.getElementById("guest-title");
+      const mediaTag = document.getElementById("guest-media-tag");
+      const volSlider = document.getElementById("guest-vol-slider");
+      const volVal = document.getElementById("guest-vol-val");
+      const muteBtn = document.getElementById("guest-mute-btn");
+      let pollTimer = null;
+      let fbTimer = null;
+
+      function getCode() {
+        try { return sessionStorage.getItem(STORE_KEY) || ""; } catch (e) { return ""; }
+      }
+      function setCode(c) {
+        try {
+          if (c) sessionStorage.setItem(STORE_KEY, c);
+          else sessionStorage.removeItem(STORE_KEY);
+        } catch (e) {}
+      }
+
+      // Le SOMENTE o fragmento #code= (nunca query string) e limpa da barra imediatamente.
+      if (window.location.hash && window.location.hash.indexOf("code=") !== -1) {
+        const frag = window.location.hash.replace(/^#/, "");
+        const params = new URLSearchParams(frag);
+        const fromHash = (params.get("code") || "").trim();
+        if (fromHash) setCode(fromHash);
+        try { history.replaceState(null, "", window.location.pathname); } catch (e) {}
+      }
+
+      function showGate(msg) {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        deck.classList.add("hidden");
+        gate.classList.remove("hidden");
+        if (msg) {
+          gateMsgText.textContent = msg;
+          gateMsg.classList.remove("hidden");
+        } else {
+          gateMsg.classList.add("hidden");
+        }
+      }
+
+      function setFeedback(kind, msg) {
+        if (fbTimer) clearTimeout(fbTimer);
+        feedback.className = "feedback " + (kind || "");
+        feedback.textContent = msg || "";
+        if (kind === "ok") {
+          fbTimer = setTimeout(function () { feedback.textContent = ""; }, 2600);
+        }
+      }
+
+      function updateSliderUi(pct, muted) {
+        const raw = Number(pct);
+        const clamped = Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : 0;
+        volSlider.value = String(clamped);
+        volSlider.style.setProperty("--pct", clamped + "%");
+        volVal.textContent = muted ? "Mudo" : (Number.isFinite(raw) ? (clamped + "%") : "--%");
+        muteBtn.classList.toggle("btn-muted", Boolean(muted));
+      }
+
+      async function fetchGuestState() {
+        const code = getCode();
+        if (!code) { showGate(""); return; }
+        try {
+          const resp = await fetch("/convidado/estado", {
+            cache: "no-store",
+            headers: { "X-Chulapito-Guest": code }
+          });
+          if (resp.status === 401 || resp.status === 403) {
+            setCode("");
+            showGate("Este acesso temporário expirou ou foi encerrado.");
+            return;
+          }
+          if (!resp.ok) return;
+          const d = await resp.json();
+          gate.classList.add("hidden");
+          deck.classList.remove("hidden");
+          titleEl.textContent = "Acesso convidado" + (d.rotulo && d.rotulo !== "Convidado" ? (" · " + d.rotulo) : "");
+          const mins = Math.max(1, Math.ceil((d.expires_in_sec || 0) / 60));
+          ttlText.textContent = "Expira em " + mins + " min";
+          led.className = "led " + (mins <= 5 ? "warn" : "ok");
+          updateSliderUi(d.volume, d.muted);
+          const m = d.midia_basica || {};
+          mediaTag.textContent = m.active ? (m.app || "Tocando") : "Parado";
+        } catch (e) {
+          setFeedback("err", "Sem resposta do notebook agora.");
+        }
+      }
+
+      async function sendGuestCmd(cmd, extra) {
+        const code = getCode();
+        if (!code) { showGate(""); return; }
+        const body = Object.assign({ command: cmd }, extra || {});
+        try {
+          const resp = await fetch("/convidado/command", {
+            method: "POST",
+            cache: "no-store",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Chulapito-Guest": code
+            },
+            body: JSON.stringify(body)
+          });
+          if (resp.status === 401) {
+            setCode("");
+            showGate("Este acesso temporário expirou ou foi encerrado.");
+            return;
+          }
+          if (resp.status === 403) {
+            setFeedback("err", "Comando não liberado para convidados.");
+            return;
+          }
+          if (!resp.ok) {
+            setFeedback("err", "Não foi possível enviar agora.");
+            return;
+          }
+          setFeedback("ok", "Enviado.");
+          fetchGuestState();
+        } catch (e) {
+          setFeedback("err", "Notebook fora de alcance.");
+        }
+      }
+
+      document.getElementById("guest-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const c = codeInput.value.trim();
+        if (!c) { showGate("Cole o código recebido antes de entrar."); return; }
+        setCode(c);
+        codeInput.value = "";
+        fetchGuestState();
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(fetchGuestState, 6000);
+      });
+      document.getElementById("guest-exit-btn").addEventListener("click", function () {
+        setCode("");
+        showGate("");
+      });
+      document.querySelectorAll("[data-gcmd]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          sendGuestCmd(btn.getAttribute("data-gcmd"));
+        });
+      });
+      volSlider.addEventListener("input", function () {
+        updateSliderUi(volSlider.value, false);
+      });
+      volSlider.addEventListener("change", function () {
+        sendGuestCmd("volume_definir", { volume: parseInt(volSlider.value, 10) });
+      });
+
+      if (getCode()) {
+        fetchGuestState();
+        pollTimer = setInterval(fetchGuestState, 6000);
+      } else {
+        showGate("");
+      }
+    })();
+  </script>
+</body>
+</html>

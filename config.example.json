@@ -179,6 +179,12 @@
     "clipboard_ler": {
       "action": "clipboard_ler"
     },
+    "convidado_criar": {
+      "action": "convidado_criar"
+    },
+    "convidado_revogar": {
+      "action": "convidado_revogar"
+    },
     "desfazer_ultimo_modo": {
       "action": "desfazer_ultimo_modo"
     },
@@ -385,6 +391,9 @@
     },
     "sair_modo_cinema": {
       "action": "sair_modo_cinema"
+    },
+    "saude_verificar": {
+      "action": "saude_verificar"
     },
     "status": {
       "action": "status"

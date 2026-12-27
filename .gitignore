@@ -27,6 +27,7 @@ capturas_index.json
 tela_viva_config.json
 jogos_perfis.json
 foco_state.json
+convidado_sessoes.json
 backups/
 *.log
 *.bak

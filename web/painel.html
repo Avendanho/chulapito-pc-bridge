@@ -2216,6 +2216,22 @@
       .gp-presets-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
       .gp-presets-4 .key { min-height: 48px; padding: 0 4px; font-size: 0.82rem; }
       @media (min-width: 480px) { .game-launch-btn { grid-template-columns: 110px minmax(0, 1fr); } }
+      /* --- ETAPA 4: SAUDE, PRESENCA & CONVIDADO --- */
+      .recessed-box { background: var(--surface-recessed); border: 1px solid var(--divider); border-radius: var(--radius-md); padding: 11px 13px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+      .recessed-box.is-warn { border-color: var(--warning); }
+      .recessed-box.is-danger { border-color: var(--danger-text); }
+      .recessed-box.is-ok { border-color: var(--success); }
+      .saude-summary { font-size: 0.92rem; line-height: 1.4; color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+      .saude-tips { display: flex; flex-direction: column; gap: 8px; }
+      .saude-tip-row { display: flex; align-items: flex-start; gap: 9px; font-size: 0.86rem; line-height: 1.4; color: var(--text-soft); overflow-wrap: anywhere; }
+      .saude-tip-row .led { margin-top: 5px; flex-shrink: 0; }
+      .guest-share-box { background: var(--surface-recessed); border: 1px solid var(--accent); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+      .guest-code-display { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.04em; color: var(--accent-text); word-break: break-all; padding: 8px 10px; background: var(--surface-1); border: 1px solid var(--divider); border-radius: var(--radius-sm); }
+      .guest-link-display { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-soft); word-break: break-all; line-height: 1.35; padding: 8px 10px; background: var(--surface-1); border: 1px solid var(--divider); border-radius: var(--radius-sm); }
+      .guest-perms-note { font-size: 0.8rem; line-height: 1.4; color: var(--text-muted); border-top: 1px solid var(--divider); padding-top: 8px; }
+      .pres-status-line { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; color: var(--text); }
+      .btn-row-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+      .btn-row-wrap > .key, .btn-row-wrap > .btn-exec { flex: 1 1 130px; min-height: 48px; }
   </style>
 </head>
 <body>
@@ -2563,6 +2579,15 @@
                     <span id="home-tela-viva-text" class="alert-strip-msg">Tela viva ativa no 2º monitor</span>
                   </div>
                   <button id="home-tela-viva-off" type="button" class="link-btn" style="color:var(--danger-text);min-height:44px">Desligar</button>
+                </aside>
+
+                <!-- FAIXA CONDICIONAL DE SAUDE DO NOTEBOOK -->
+                <aside id="home-saude-strip" class="alert-strip hidden" aria-label="Atenção na saúde do notebook">
+                  <div class="alert-strip-left">
+                    <span id="home-saude-led" class="led is-warn" aria-hidden="true"></span>
+                    <span id="home-saude-text" class="alert-strip-msg">Vale conferir a saúde do notebook.</span>
+                  </div>
+                  <button id="home-saude-open" type="button" class="link-btn" style="min-height:44px">Ver saúde</button>
                 </aside>
 
                 <!-- MODO FOCO DE ESTUDO -->
@@ -3071,6 +3096,51 @@
 
           <!-- ==================== PAGINA 5: PC AO VIVO ==================== -->
           <div id="page-pc" class="page-view" data-page-view="pc">
+            <section class="module" id="sec-saude" aria-labelledby="saude-heading">
+              <div class="module-head">
+                <div class="module-head-left">
+                  <h2 class="silk-label" id="saude-heading">Saúde do notebook</h2>
+                  <div id="saude-checked-sub" class="module-sub">Checagem simples sem gráficos confusos</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+                  <span id="saude-verdict-tag" class="tag">Verificando</span>
+                  <button id="refresh-saude-btn" class="key btn-key" type="button" style="padding:0 12px;min-height:48px">Verificar</button>
+                </div>
+              </div>
+              <div class="module-body stack-gap">
+                <div id="saude-summary-box" class="recessed-box">
+                  <div id="saude-summary-text" class="saude-summary">Carregando diagnóstico do notebook...</div>
+                </div>
+                <div class="kv-list">
+                  <div class="kv-row">
+                    <span class="kv-k">Bateria</span>
+                    <div class="kv-v"><strong id="saude-bat-main">--</strong><small id="saude-bat-sub">Verificando bateria...</small></div>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-k">Disco livre</span>
+                    <div class="kv-v"><strong id="saude-disk-main">--</strong><small id="saude-disk-sub">--</small></div>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-k">Temperatura e uso</span>
+                    <div class="kv-v"><strong id="saude-temp-main">--</strong><small id="saude-temp-sub">--</small></div>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-k">Ponte no ar</span>
+                    <div class="kv-v"><strong id="saude-up-main">--</strong><small id="saude-up-sub">--</small></div>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-k">Último backup</span>
+                    <div class="kv-v"><strong id="saude-bkp-main">--</strong><small id="saude-bkp-sub">--</small></div>
+                  </div>
+                </div>
+                <div id="saude-tips-box" class="recessed-box hidden">
+                  <span class="silk-label">O que vale fazer</span>
+                  <div id="saude-tips-list" class="saude-tips"></div>
+                  <button id="saude-backup-btn" class="btn-exec hidden" type="button" style="width:100%;min-height:48px;margin-top:4px">Fazer backup agora</button>
+                </div>
+              </div>
+            </section>
+
             <section class="module" aria-labelledby="pc-hw-heading">
               <div class="module-head">
                 <div class="module-head-left">
@@ -3704,22 +3774,102 @@
                 </div>
               </section>
 
-              <section class="module" aria-labelledby="pres-heading">
+              <section class="module" id="sec-presenca" aria-labelledby="pres-heading">
                 <div class="module-head">
-                  <h2 class="silk-label" id="pres-heading">Bloquear quando eu sair</h2>
-                  <span id="presence-status-pill" class="tag">Desativado</span>
+                  <div class="module-head-left">
+                    <h2 class="silk-label" id="pres-heading">Presença inteligente</h2>
+                    <div class="module-sub">Bloqueia ao sair de casa · em dúvida, não bloqueia</div>
+                  </div>
+                  <span id="presence-status-pill" class="tag">Desligada</span>
                 </div>
                 <div class="module-body stack-gap">
-                  <label class="check-label"><input id="presence-toggle" type="checkbox"> Bloquear automaticamente se meu celular sair de casa (nunca desbloqueia)</label>
-                  <div class="control-pair">
-                    <div style="display:flex;align-items:center;gap:8px">
-                      <label class="module-sub" for="presence-tol">Esperar</label>
-                      <input id="presence-tol" class="input mono" type="number" min="1" max="60" value="5" style="width:76px;text-align:center">
-                      <span class="module-sub">min</span>
+                  <div id="presence-readout-box" class="recessed-box">
+                    <div class="pres-status-line">
+                      <span id="presence-led" class="led" aria-hidden="true"></span>
+                      <span id="presence-state-title">Desligada por padrão</span>
                     </div>
-                    <button id="presence-save-btn" class="btn-exec" type="button">Salvar</button>
+                    <div id="presence-detail" class="module-sub">Só bloqueia quando confirmar ausência fora de casa. Celular dormindo ou em relay nunca gera bloqueio falso.</div>
+                    <div id="presence-arrival-line" class="module-sub hidden"></div>
                   </div>
-                  <div id="presence-detail" class="module-sub">Desligado por padrão.</div>
+                  <div class="grid-2">
+                    <button id="presence-on-btn" class="btn-exec" type="button" style="min-height:48px">Ligar presença</button>
+                    <button id="presence-off-btn" class="key btn-key is-danger" type="button" style="min-height:48px">Desligar presença</button>
+                  </div>
+                  <div>
+                    <span class="field-label">Tolerância antes de bloquear</span>
+                    <div class="preset-grid-5" role="group" aria-label="Tolerância em minutos">
+                      <button type="button" class="key btn-key mono pres-tol-btn" data-pres-min="3" aria-pressed="false">3m</button>
+                      <button type="button" class="key btn-key mono pres-tol-btn is-selected" data-pres-min="5" aria-pressed="true">5m</button>
+                      <button type="button" class="key btn-key mono pres-tol-btn" data-pres-min="10" aria-pressed="false">10m</button>
+                      <button type="button" class="key btn-key mono pres-tol-btn" data-pres-min="15" aria-pressed="false">15m</button>
+                      <button type="button" class="key btn-key mono pres-tol-btn" data-pres-min="20" aria-pressed="false">20m</button>
+                    </div>
+                  </div>
+                  <button id="presence-save-btn" class="key btn-key is-accent-outline" type="button" style="width:100%;min-height:48px">Salvar tolerância</button>
+                  <div class="module-sub">Nunca desbloqueia o notebook sozinho quando você volta: apenas registra e avisa no painel.</div>
+                </div>
+              </section>
+
+              <section class="module" id="sec-convidado" aria-labelledby="convidado-heading">
+                <div class="module-head">
+                  <div class="module-head-left">
+                    <h2 class="silk-label" id="convidado-heading">Modo convidado temporário</h2>
+                    <div class="module-sub">Controle simples que expira sozinho, sem instalar nada</div>
+                  </div>
+                  <span id="guest-count-badge" class="tag">0 ativos</span>
+                </div>
+                <div class="module-body stack-gap">
+                  <div>
+                    <span class="field-label">Duração do acesso</span>
+                    <div class="preset-grid-5" role="group" aria-label="Duração do acesso de convidado">
+                      <button type="button" class="key btn-key mono guest-ttl-btn" data-guest-min="15" aria-pressed="false">15m</button>
+                      <button type="button" class="key btn-key mono guest-ttl-btn is-selected" data-guest-min="30" aria-pressed="true">30m</button>
+                      <button type="button" class="key btn-key mono guest-ttl-btn" data-guest-min="60" aria-pressed="false">1h</button>
+                      <button type="button" class="key btn-key mono guest-ttl-btn" data-guest-min="120" aria-pressed="false">2h</button>
+                      <button type="button" class="key btn-key mono guest-ttl-btn" data-guest-min="240" aria-pressed="false">4h</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="field-label" for="guest-label-input">Nome ou ambiente (opcional)</label>
+                    <input id="guest-label-input" class="input" type="text" maxlength="40" placeholder="Ex.: Sala ou visita">
+                  </div>
+                  <button id="guest-create-btn" class="btn-exec" type="button" style="width:100%;min-height:48px">Gerar acesso temporário</button>
+
+                  <div id="guest-share-card" class="guest-share-box hidden" aria-live="polite">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                      <span class="silk-label">Código exibido uma única vez</span>
+                      <span id="guest-share-countdown" class="tag warn mono">--:--</span>
+                    </div>
+                    <div class="module-sub">Envie para quem vai controlar o filme agora. Depois de fechar este cartão, o código não aparece de novo.</div>
+                    <div>
+                      <span class="field-label">Código de acesso</span>
+                      <div id="guest-share-code" class="guest-code-display"></div>
+                    </div>
+                    <div>
+                      <span class="field-label">Link direto (abre no navegador)</span>
+                      <div id="guest-share-link" class="guest-link-display"></div>
+                    </div>
+                    <div class="grid-2">
+                      <button id="guest-copy-link-btn" class="btn-exec" type="button" style="min-height:48px">Copiar link</button>
+                      <button id="guest-copy-code-btn" class="key btn-key" type="button" style="min-height:48px">Copiar código</button>
+                    </div>
+                    <button id="guest-close-share-btn" class="key btn-key" type="button" style="width:100%;min-height:48px">Fechar cartão</button>
+                  </div>
+
+                  <div class="stack-gap">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                      <span class="silk-label">Acessos ativos</span>
+                      <button id="guest-revoke-all-btn" class="key btn-key is-danger hidden" type="button" style="padding:0 10px;min-height:44px">Revogar todos</button>
+                    </div>
+                    <div id="guest-sessions-list" class="list-rows">
+                      <div class="list-row" style="padding-inline:0"><span class="module-sub">Nenhum acesso de convidado ativo agora.</span></div>
+                    </div>
+                  </div>
+
+                  <div class="guest-perms-note">
+                    <strong>Liberado para convidado:</strong> play/pausa, voltar e avançar 10s, pular abertura, tela cheia, volume e mudo.<br>
+                    <strong>Bloqueado:</strong> apps, arquivos, downloads, capturas, sistema, histórico, configurações e sua chave principal.
+                  </div>
                 </div>
               </section>
             </div>
@@ -4243,7 +4393,10 @@
         modo_foco_iniciar: "Preparando o modo foco de estudo...",
         modo_foco_pausar: "Pausando a sessão de foco...",
         modo_foco_retomar: "Retomando a sessão de foco...",
-        modo_foco_encerrar: "Encerrando foco e restaurando ajustes..."
+        modo_foco_encerrar: "Encerrando foco e restaurando ajustes...",
+        saude_verificar: "Verificando saúde do notebook...",
+        convidado_criar: "Gerando acesso temporário de convidado...",
+        convidado_revogar: "Encerrando acesso de convidado..."
       };
 
       /* --- FOCUS TRAP & DIALOG HELPERS --- */
@@ -4374,7 +4527,10 @@
         if (command === "cancelar_desligar") return { kind: "ok", title: "Desligamento cancelado", msg: "Tudo certo! O notebook não vai mais desligar nem reiniciar." };
         if (command === "backup_criar") return { kind: "ok", title: "Cópia de segurança criada", msg: "Configurações salvas em backup no notebook (sem chave de acesso)." };
         if (command === "historico_limpar") return { kind: "ok", title: "Histórico limpo", msg: "A lista de eventos foi limpa. Configurações e backups continuam intactos." };
-        if (command === "presenca_configurar") return { kind: "ok", title: req.ativo ? "Bloqueio ao sair ligado" : "Bloqueio ao sair desligado", msg: req.ativo ? ("Se seu celular ficar fora por " + (req.tolerancia_minutos || 5) + " min, o notebook bloqueia sozinho.") : "O notebook não bloqueia mais automaticamente ao sair." };
+        if (command === "presenca_configurar") return { kind: "ok", title: req.ativo ? "Presença inteligente ligada" : "Presença inteligente desligada", msg: req.ativo ? ("Se o celular confirmar ausência por " + (req.tolerancia_minutos || 5) + " min, o notebook bloqueia. Em dúvida, não bloqueia.") : "O notebook não bloqueia mais automaticamente ao sair." };
+        if (command === "saude_verificar") return { kind: (d.status_geral === "alerta" ? "err" : (d.status_geral === "atencao" ? "warn" : "ok")), title: d.status_geral === "tudo_certo" ? "Notebook saudável" : (d.status_geral === "atencao" ? "Vale atenção" : "Cuidado importante"), msg: d.resumo || "Diagnóstico atualizado." };
+        if (command === "convidado_criar") return { kind: "ok", title: "Acesso temporário criado", msg: "O código aparece só neste cartão até você fechar. Ele expira em " + (d.minutos || req.minutos || 30) + " min." };
+        if (command === "convidado_revogar") return { kind: "ok", title: req.todas ? "Todos os acessos revogados" : "Acesso revogado", msg: req.todas ? "Nenhum link de convidado funciona mais." : "Esse link de convidado deixou de funcionar agora." };
         if (command === "avisos_configurar") return { kind: "ok", title: "Avisos atualizados", msg: "Suas preferências de avisos inteligentes foram salvas." };
         if (command === "rotina_salvar") return { kind: "ok", title: "Rotina criada", msg: "A rotina \"" + ((d.rotina && d.rotina.nome) || "Nova rotina") + "\" foi salva pausada." };
         if (command === "rotina_alternar") {
@@ -4410,6 +4566,9 @@
         if (errLow.includes("segundo monitor nao encontrado")) return { kind: "warn", title: "Segundo monitor não encontrado", msg: "Conecte ou ligue o segundo monitor para usar a Tela viva.", retryable: false };
         if (errLow.includes("sessao de foco em andamento")) return { kind: "warn", title: "Já existe um foco em andamento", msg: "Pause ou encerre a sessão atual antes de começar outra.", retryable: false };
         if (errLow.includes("brilho deve ser inteiro")) return { kind: "err", title: "Confira o brilho do perfil", msg: "O brilho da tela interna vai de 5 a 100% (a tela nunca é desligada).", retryable: false };
+        if (errLow.includes("convidados ativos atingido") || errLow.includes("limite de")) return { kind: "warn", title: "Muitos acessos ativos", msg: "Você já tem 5 acessos de convidado ativos. Revogue um antes de criar outro.", retryable: false };
+        if (errLow.includes("minutos deve ficar")) return { kind: "err", title: "Duração fora do limite", msg: "Escolha uma duração entre 5 minutos e 8 horas.", retryable: false };
+        if (errLow.includes("tolerancia_minutos")) return { kind: "err", title: "Tolerância fora do limite", msg: "Escolha entre 3 e 30 minutos para a presença inteligente.", retryable: false };
         if (errLow.includes("calendario") || errLow.includes(".ics")) return { kind: "err", title: "Link de calendário não aceito", msg: "Use um endereço https:// público do feed .ics do Canvas.", retryable: false };
         if (errLow.includes("arquivo vazio")) return { kind: "err", title: "Arquivo vazio", msg: "Escolha outro arquivo e tente novamente.", retryable: false };
         if (errLow.includes("dominio") || errLow.includes("https") || errLow.includes("url") || errLow.includes("link") || errLow.includes("credenciais") || errLow.includes("porta")) {
@@ -4564,7 +4723,7 @@
         document.getElementById("sys-panel-energia").classList.toggle("is-active", target === "energia");
         document.getElementById("sys-panel-automacoes").classList.toggle("is-active", target === "automacoes");
         document.getElementById("sys-panel-registros").classList.toggle("is-active", target === "registros");
-        if (target === "automacoes") { fetchAlerts(true); fetchRoutines(); }
+        if (target === "automacoes") { fetchAlerts(true); fetchRoutines(); fetchTelaViva(); fetchGuestSessions(); }
         if (target === "registros") { fetchHistory(); fetchWakes(); }
       }
       document.querySelectorAll("[data-systab]").forEach(function (b) {
@@ -4659,7 +4818,7 @@
         maybeApplyDeferredSwReload();
 
         if (!authScreen.classList.contains("hidden") || !offlineScreen.classList.contains("hidden") || !getToken()) return;
-        if (target === "pc") fetchLiveState();
+        if (target === "pc") { fetchLiveState(); fetchSaude(); }
         else if (target === "apps") fetchOpenApps();
         else if (target === "jogos") fetchSteamGames();
         else if (target === "enviar") {
@@ -4667,7 +4826,7 @@
           else if (currentSendTab === "tela") fetchCaptures();
         }
         else if (target === "sistema") {
-          if (currentSysTab === "automacoes") { fetchAlerts(true); fetchRoutines(); }
+          if (currentSysTab === "automacoes") { fetchAlerts(true); fetchRoutines(); fetchTelaViva(); fetchGuestSessions(); }
           else if (currentSysTab === "registros") { fetchHistory(); fetchWakes(); }
         }
       }
@@ -4737,7 +4896,11 @@
         { title: "Restaurar brilho", sub: "Início · Volta o brilho normal", kw: "brilho restaurar claro tela", action: "cmd", cmd: "brilho_restaurar" },
         { title: "Rotinas por horário", sub: "Sistema · Automações", kw: "rotinas horario agenda programar", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-rotinas" },
         { title: "Avisos inteligentes", sub: "Sistema · Automações", kw: "avisos alertas notificacoes bateria temperatura", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-avisos" },
-        { title: "Bloquear quando eu sair", sub: "Sistema · Presença", kw: "presenca sair casa bloquear", action: "page", page: "sistema", sysTab: "automacoes" },
+        { title: "Saúde do notebook", sub: "PC · Bateria, disco, temperatura e backups", kw: "saude notebook bateria desgaste disco espaco backup quedas diagnostico", action: "page", page: "pc", scrollToId: "sec-saude" },
+        { title: "Presença inteligente", sub: "Sistema · Bloquear ao sair (em dúvida não bloqueia)", kw: "presenca sair casa bloquear automatico", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-presenca" },
+        { title: "Desligar presença", sub: "Sistema · Para o bloqueio automático ao sair", kw: "desligar presenca parar bloqueio sair", action: "pres_off" },
+        { title: "Modo convidado temporário", sub: "Sistema · Link simples com expiração automática", kw: "convidado acesso temporario visita filme codigo link", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-convidado" },
+        { title: "Revogar acessos de convidado", sub: "Sistema · Encerra todos os códigos ativos agora", kw: "revogar encerrar convidado visita codigo", action: "guest_revoke_all" },
         { title: "Histórico de atividades", sub: "Sistema · Registros", kw: "historico log eventos limpar", action: "page", page: "sistema", sysTab: "registros", logTab: "hist" },
         { title: "Despertares recentes", sub: "Sistema · Registros", kw: "despertar acordou botao energia aviso", action: "page", page: "sistema", sysTab: "registros", logTab: "wake" },
         { title: "Bloquear notebook", sub: "Sistema · Bloqueia a tela do Windows", kw: "bloquear travar tela lock", action: "cmd", cmd: "bloquear" },
@@ -4812,6 +4975,8 @@
             else if (item.action === "steam_game") sendCommand("abrir_jogo_steam", { id: item.gameId }, null);
             else if (item.action === "voice") startVoiceSession({ mode: "tap" });
             else if (item.action === "focus_start") startFocusSessionFlow(45);
+            else if (item.action === "pres_off") sendCommand("presenca_configurar", { ativo: false }, null, { skipRefresh: false });
+            else if (item.action === "guest_revoke_all") sendCommand("convidado_revogar", { todas: true }, null, { skipRefresh: true }).then(function () { fetchGuestSessions(); });
             else if (item.action === "cmd") sendCommand(item.cmd, null, null);
           });
           searchResults.appendChild(btn);
@@ -5208,13 +5373,12 @@
         document.getElementById("pc-bright").textContent = (br.supported && br.percent != null) ? (br.percent + "%") : "Indisp.";
         document.getElementById("pc-bright-sub").textContent = br.saved_percent != null ? ("Normal salvo: " + br.saved_percent + "%") : "Tela interna";
         const pres = d.presenca || {};
-        document.getElementById("pc-pres").textContent = pres.enabled ? (pres.status || "Ativado") : "Desativado";
-        document.getElementById("pc-pres-sub").textContent = pres.last_detail || "Desligado por padrão";
-        document.getElementById("presence-status-pill").textContent = pres.enabled ? (pres.status || "Ativo") : "Desativado";
-        document.getElementById("presence-status-pill").className = pres.enabled ? "tag ok" : "tag";
-        document.getElementById("presence-detail").textContent = pres.last_detail || "Desligado por padrão.";
-        const presChk = document.getElementById("presence-toggle");
-        if (document.activeElement !== presChk) presChk.checked = Boolean(pres.enabled);
+        if (typeof applyPresenceUI === "function") applyPresenceUI(pres);
+        if (d.saude_resumo && typeof applySaudeSummary === "function") applySaudeSummary(d.saude_resumo);
+        if (typeof d.convidados_ativos === "number") {
+          const gBadge = document.getElementById("guest-count-badge");
+          if (gBadge) gBadge.textContent = d.convidados_ativos + (d.convidados_ativos === 1 ? " ativo" : " ativos");
+        }
         document.getElementById("pc-sunshine").textContent = d.sunshine_instalado ? (d.sunshine_rodando ? "Pronto" : "Parado") : "Aguardando";
         document.getElementById("pc-sunshine-sub").textContent = d.sunshine_instalado ? "Moonlight na rede privada" : "Instale o Sunshine";
         if (d.tela_viva) {
@@ -5720,7 +5884,17 @@
         else if (cmd === "reiniciar") { s = "Você agendou o reinício."; kind = "aviso"; }
         else if (cmd === "cancelar_desligar") s = "Você cancelou o desligamento ou reinício.";
         else if (cmd === "backup_criar") s = ok ? "Você criou um backup das configurações." : "Não foi possível criar o backup.";
-        else if (cmd === "presenca_configurar") s = "Você atualizou o bloqueio automático ao sair.";
+        else if (cmd === "presenca_configurar") s = ok ? "Você atualizou a presença inteligente." : "Não foi possível atualizar a presença inteligente.";
+        else if (cmd === "presenca_chegada") { s = raw || "Seu celular voltou para casa (desbloqueio continua manual)."; kind = "info"; }
+        else if (cmd === "presenca_bloqueio") { s = ok ? "O notebook bloqueou após ausência confirmada do celular." : "Não foi possível bloquear por ausência."; kind = ok ? "info" : "erro"; }
+        else if (cmd === "saude_verificar") s = ok ? "Você verificou a saúde do notebook." : "Não foi possível verificar a saúde agora.";
+        else if (cmd === "convidado_criar") s = ok ? "Você criou um acesso temporário de convidado." : "Não foi possível criar o acesso de convidado.";
+        else if (cmd === "convidado_revogar") s = ok ? "Você encerrou o acesso de convidado." : "Não foi possível encerrar o acesso de convidado.";
+        else if (cmd.startsWith("convidado:")) {
+          const gCmd = cmd.slice("convidado:".length).replace(/_/g, " ");
+          s = ok ? ("Uso de convidado: " + gCmd + ".") : ("Pedido de convidado recusado (" + gCmd + ").");
+          kind = ok ? "info" : "aviso";
+        }
         else if (cmd === "avisos_configurar") s = "Você atualizou os tipos de aviso.";
         else if (cmd === "rotina_salvar") s = ok ? "Você salvou uma rotina agendada." : "Não foi possível salvar a rotina.";
         else if (cmd === "rotina_alternar") s = rawLow.includes("ativada") ? "Você ativou uma rotina." : "Você pausou uma rotina.";
@@ -6711,11 +6885,75 @@
       });
 
       /* --- PRESENCA & CANCELAR --- */
-      document.getElementById("presence-save-btn").addEventListener("click", function () {
-        sendCommand("presenca_configurar", {
-          ativo: document.getElementById("presence-toggle").checked,
-          tolerancia_minutos: parseInt(document.getElementById("presence-tol").value, 10) || 5
-        }, null);
+      let selectedPresMin = 5;
+      function setPresMinButtons(mins) {
+        selectedPresMin = mins;
+        document.querySelectorAll(".pres-tol-btn").forEach(function (b) {
+          const on = parseInt(b.getAttribute("data-pres-min"), 10) === selectedPresMin;
+          b.classList.toggle("is-selected", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+      }
+      function applyPresenceUI(pres) {
+        const p = pres || {};
+        const statusMap = {
+          desligada: { tag: "Desligada", cls: "tag", led: "led", box: "recessed-box", title: "Desligada por padrão" },
+          verificando: { tag: "Verificando", cls: "tag info", led: "led is-info", box: "recessed-box", title: "Aguardando leitura da rede" },
+          em_casa: { tag: "Em casa", cls: "tag ok", led: "led is-green", box: "recessed-box is-ok", title: "Celular na rede de casa" },
+          em_duvida: { tag: "Em dúvida", cls: "tag warn", led: "led is-warn", box: "recessed-box is-warn", title: "Em dúvida — não bloqueei" },
+          ausente: { tag: "Ausente", cls: "tag warn", led: "led is-warn", box: "recessed-box is-warn", title: "Ausência confirmada" },
+          bloqueado: { tag: "Bloqueado", cls: "tag danger", led: "led is-danger", box: "recessed-box is-danger", title: "Notebook bloqueado por ausência" }
+        };
+        const stKey = p.enabled ? (p.status || "verificando") : "desligada";
+        const meta = statusMap[stKey] || statusMap.verificando;
+        const pcPres = document.getElementById("pc-pres");
+        const pcPresSub = document.getElementById("pc-pres-sub");
+        if (pcPres) pcPres.textContent = meta.tag;
+        if (pcPresSub) pcPresSub.textContent = p.last_detail || "Desligada por padrão";
+        const pill = document.getElementById("presence-status-pill");
+        if (pill) { pill.textContent = meta.tag; pill.className = meta.cls; }
+        const box = document.getElementById("presence-readout-box");
+        if (box) box.className = meta.box;
+        const led = document.getElementById("presence-led");
+        if (led) led.className = meta.led;
+        const tt = document.getElementById("presence-state-title");
+        if (tt) tt.textContent = meta.title;
+        const det = document.getElementById("presence-detail");
+        if (det) det.textContent = p.last_detail || "Desligada por padrão.";
+        const arr = document.getElementById("presence-arrival-line");
+        if (arr) {
+          if (p.chegou_recentemente && p.ultima_chegada) {
+            arr.textContent = "Celular voltou às " + p.ultima_chegada + " · desbloqueio continua manual.";
+            arr.classList.remove("hidden");
+          } else {
+            arr.classList.add("hidden");
+          }
+        }
+        if (typeof p.tolerance_minutes === "number") setPresMinButtons(p.tolerance_minutes);
+        const onBtn = document.getElementById("presence-on-btn");
+        const offBtn = document.getElementById("presence-off-btn");
+        if (onBtn) onBtn.classList.toggle("is-selected", Boolean(p.enabled));
+        if (offBtn) offBtn.disabled = !p.enabled;
+      }
+      document.querySelectorAll(".pres-tol-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () { setPresMinButtons(parseInt(btn.getAttribute("data-pres-min"), 10) || 5); });
+      });
+      document.getElementById("presence-on-btn").addEventListener("click", async function () {
+        const r = await sendCommand("presenca_configurar", { ativo: true, tolerancia_minutos: selectedPresMin }, this, { skipRefresh: true });
+        if (r && r.data && r.data.presenca) applyPresenceUI(r.data.presenca);
+        else scheduleStateRefresh();
+      });
+      document.getElementById("presence-off-btn").addEventListener("click", async function () {
+        const r = await sendCommand("presenca_configurar", { ativo: false }, this, { skipRefresh: true });
+        if (r && r.data && r.data.presenca) applyPresenceUI(r.data.presenca);
+        else scheduleStateRefresh();
+      });
+      document.getElementById("presence-save-btn").addEventListener("click", async function () {
+        const pill = document.getElementById("presence-status-pill");
+        const isOn = pill && pill.textContent !== "Desligada";
+        const r = await sendCommand("presenca_configurar", { ativo: Boolean(isOn), tolerancia_minutos: selectedPresMin }, this, { skipRefresh: true });
+        if (r && r.data && r.data.presenca) applyPresenceUI(r.data.presenca);
+        else scheduleStateRefresh();
       });
       cancelShutdownQuick.addEventListener("click", function () { sendCommand("cancelar_desligar", null, null); });
 
@@ -6836,8 +7074,8 @@
           .replace(/\s+/g, " ")
           .trim();
         if (!norm) return null;
-        // Bloqueia explicitamente comandos perigosos ou livres; permite apenas "encerrar [o] [modo] foco".
-        if (/\b(fechar|encerrar(?! (?:o )?(?:modo )?foco$)|matar|kill|digitar|escrever|enviar|mandar|link|url|http|https|script|cmd|powershell|bash|shell|terminal|apagar|deletar|excluir|historico|backup|rotina)\b|&&|\|\||[<>]/.test(norm)) {
+        // Bloqueia explicitamente comandos perigosos ou livres; permite apenas "encerrar [o] [modo] foco" e "encerrar [acessos de] convidado".
+        if (/\b(fechar|encerrar(?! (?:(?:o )?(?:modo )?foco|(?:(?:todos|os) )?(?:acessos? de )?convidados?)$)|matar|kill|digitar|escrever|enviar|mandar|link|url|http|https|script|cmd|powershell|bash|shell|terminal|apagar|deletar|excluir|historico|backup|rotina)\b|&&|\|\||[<>]/.test(norm)) {
           return null;
         }
 
@@ -6867,6 +7105,27 @@
         }
         if (/^(?:desligar|desativar|sair da) (?:a )?tela viva$/.test(norm)) {
           return { command: "tela_viva_desligar", extra: null, label: "Desligar tela viva", requiresConfirm: false };
+        }
+        if (/^(?:saude(?: do notebook)?|como esta (?:o )?notebook|verificar saude)$/.test(norm)) {
+          return { command: "saude_verificar", extra: null, label: "Verificar saúde do notebook", requiresConfirm: false };
+        }
+        if (/^(?:desligar|desativar|parar) (?:a )?presenca(?: inteligente)?$/.test(norm)) {
+          return { command: "presenca_configurar", extra: { ativo: false }, label: "Desligar presença", requiresConfirm: false };
+        }
+        if (/^(?:revogar|encerrar)(?: (?:todos|os))?(?: acessos? de)? convidado(?:s)?$/.test(norm)) {
+          return { command: "convidado_revogar", extra: { todas: true }, label: "Revogar acessos de convidado", requiresConfirm: false };
+        }
+        if (/^(?:ligar|ativar) (?:a )?presenca(?: inteligente)?$/.test(norm)) {
+          return {
+            command: "presenca_configurar",
+            extra: { ativo: true },
+            label: "Ligar presença inteligente",
+            requiresConfirm: true,
+            variant: "warn",
+            confirmTitle: "Ligar presença inteligente?",
+            confirmDesc: "O notebook pode bloquear quando confirmar que o celular saiu de casa. Em dúvida, não bloqueia.",
+            confirmBtn: "Ligar presença"
+          };
         }
 
         // 1) Volume especifico 0..100 (rejeita negativos, decimais e > 100)
@@ -7950,11 +8209,251 @@
         }
       });
 
+      /* --- ETAPA 4: SAUDE DO NOTEBOOK & MODO CONVIDADO --- */
+      function applySaudeSummary(sum) {
+        const strip = document.getElementById("home-saude-strip");
+        const led = document.getElementById("home-saude-led");
+        const txt = document.getElementById("home-saude-text");
+        if (!strip || !sum || typeof sum !== "object") return;
+        const st = sum.status_geral || "tudo_certo";
+        if (st === "tudo_certo") {
+          strip.classList.add("hidden");
+          return;
+        }
+        strip.classList.remove("hidden");
+        if (led) led.className = "led " + (st === "alerta" ? "is-danger" : "is-warn");
+        if (txt) txt.textContent = sum.motivo_curto || sum.resumo || "Vale conferir a saúde do notebook.";
+      }
+
+      document.getElementById("home-saude-open").addEventListener("click", function () {
+        navigateTo("pc", { push: true, scrollToId: "sec-saude" });
+      });
+
+      function renderSaude(d) {
+        if (!d || typeof d !== "object") return;
+        applySaudeSummary({ status_geral: d.status_geral, resumo: d.resumo, motivo_curto: (d.dicas && d.dicas[0] && d.status_geral !== "tudo_certo") ? d.dicas[0].texto : "" });
+        const tag = document.getElementById("saude-verdict-tag");
+        const box = document.getElementById("saude-summary-box");
+        const st = d.status_geral || "tudo_certo";
+        if (tag) {
+          tag.textContent = st === "tudo_certo" ? "Tudo certo" : (st === "atencao" ? "Atenção" : "Cuidado");
+          tag.className = st === "tudo_certo" ? "tag ok" : (st === "atencao" ? "tag warn" : "tag danger");
+        }
+        if (box) {
+          box.className = st === "tudo_certo" ? "recessed-box is-ok" : (st === "atencao" ? "recessed-box is-warn" : "recessed-box is-danger");
+        }
+        document.getElementById("saude-summary-text").textContent = d.resumo || "Diagnóstico pronto.";
+        document.getElementById("saude-checked-sub").textContent = d.verificado_em ? ("Verificado às " + d.verificado_em) : "Checagem simples";
+
+        const bat = d.bateria || {};
+        if (bat.disponivel) {
+          const wearPart = bat.desgaste_disponivel && typeof bat.saude_percent === "number" ? (" · saúde " + Math.round(bat.saude_percent) + "%") : "";
+          document.getElementById("saude-bat-main").textContent = bat.percent + "%" + wearPart;
+          let bSub = (bat.status || "OK") + (bat.capacidade_atual_wh ? (" · " + bat.capacidade_atual_wh + " Wh atual") : "");
+          if (!bat.desgaste_disponivel && bat.motivo_desgaste) bSub += " · " + bat.motivo_desgaste;
+          document.getElementById("saude-bat-sub").textContent = bSub;
+        } else {
+          document.getElementById("saude-bat-main").textContent = "Indisponível";
+          document.getElementById("saude-bat-sub").textContent = "Windows não informou dados da bateria.";
+        }
+
+        const dsk = d.disco || {};
+        if (dsk.disponivel) {
+          document.getElementById("saude-disk-main").textContent = dsk.livre_gb + " GB livres (" + Math.round(dsk.livre_percent) + "%)";
+          document.getElementById("saude-disk-sub").textContent = (dsk.drive || "C:") + " · total de " + dsk.total_gb + " GB";
+        } else {
+          document.getElementById("saude-disk-main").textContent = "Indisponível";
+          document.getElementById("saude-disk-sub").textContent = "Não consegui ler o espaço livre.";
+        }
+
+        const tmp = d.temperatura || {};
+        const tParts = [];
+        if (tmp.gpu_disponivel && tmp.gpu_temp_c != null) tParts.push("GPU " + tmp.gpu_temp_c + "°C");
+        if (tmp.cpu_temp_c != null) tParts.push("CPU " + tmp.cpu_temp_c + "°C");
+        document.getElementById("saude-temp-main").textContent = tParts.length ? tParts.join(" · ") : "Sem sensor térmico";
+        const tSub = [];
+        if (tmp.jogo_pico_gpu_c != null) tSub.push("Pico em jogo: " + tmp.jogo_pico_gpu_c + "°C" + (tmp.jogo_pico_em ? (" (" + tmp.jogo_pico_em + ")") : ""));
+        else if (tmp.pico_sessao_gpu_c != null) tSub.push("Pico da sessão: " + tmp.pico_sessao_gpu_c + "°C");
+        else tSub.push("Sem pico em jogo nesta sessão");
+        if (tmp.cpu_temp_c == null) tSub.push("CPU sem leitura sem permissão de admin");
+        document.getElementById("saude-temp-sub").textContent = tSub.join(" · ");
+
+        const pnt = d.ponte || {};
+        document.getElementById("saude-up-main").textContent = formatDuration(pnt.uptime_segundos || 0);
+        const drops = Number(pnt.quedas_7d || 0);
+        document.getElementById("saude-up-sub").textContent = "No ar desde " + (pnt.online_desde || "--") + " · " + (drops ? (drops + " queda(s) nos últimos 7 dias") : "Sem quedas nos últimos 7 dias");
+
+        const bkp = pnt.ultimo_backup || {};
+        if (bkp.existe) {
+          const days = Number(bkp.dias_atras || 0);
+          document.getElementById("saude-bkp-main").textContent = days === 0 ? "Hoje" : ("Há " + days + " dia(s)");
+          document.getElementById("saude-bkp-sub").textContent = bkp.data_texto || "Cópia segura no notebook";
+        } else {
+          document.getElementById("saude-bkp-main").textContent = "Nenhum backup ainda";
+          document.getElementById("saude-bkp-sub").textContent = "Crie uma cópia das configurações (sem chave)";
+        }
+
+        const tipsBox = document.getElementById("saude-tips-box");
+        const tipsList = document.getElementById("saude-tips-list");
+        const bkpBtn = document.getElementById("saude-backup-btn");
+        const dicas = Array.isArray(d.dicas) ? d.dicas : [];
+        if (tipsBox && tipsList) {
+          tipsList.innerHTML = "";
+          if (dicas.length) {
+            tipsBox.classList.remove("hidden");
+            dicas.forEach(function (tip) {
+              const row = document.createElement("div"); row.className = "saude-tip-row";
+              const dot = document.createElement("span");
+              dot.className = "led " + (tip.nivel === "alerta" ? "is-danger" : (tip.nivel === "atencao" ? "is-warn" : "is-info"));
+              const tx = document.createElement("span"); tx.textContent = tip.texto;
+              row.appendChild(dot); row.appendChild(tx);
+              tipsList.appendChild(row);
+            });
+          } else {
+            tipsBox.classList.add("hidden");
+          }
+        }
+        if (bkpBtn) bkpBtn.classList.toggle("hidden", Boolean(bkp.existe && Number(bkp.dias_atras || 0) < 14));
+      }
+
+      async function fetchSaude() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const resp = await fetchWithTimeout("/saude", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.ok) renderSaude(await resp.json());
+        } catch (e) {}
+      }
+
+      document.getElementById("refresh-saude-btn").addEventListener("click", async function () {
+        const r = await sendCommand("saude_verificar", null, this, { skipRefresh: true });
+        if (r && r.ok && r.data) renderSaude(r.data);
+      });
+      document.getElementById("saude-backup-btn").addEventListener("click", async function () {
+        const r = await sendCommand("backup_criar", null, this, { skipRefresh: true });
+        if (r && r.ok) fetchSaude();
+      });
+
+      let selectedGuestMin = 30;
+      let guestCountdownTimer = null;
+      let guestShareExpiresAt = 0;
+      let guestLatestCode = "";
+      let guestLatestLink = "";
+
+      document.querySelectorAll(".guest-ttl-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectedGuestMin = parseInt(btn.getAttribute("data-guest-min"), 10) || 30;
+          document.querySelectorAll(".guest-ttl-btn").forEach(function (b) {
+            const on = b === btn;
+            b.classList.toggle("is-selected", on);
+            b.setAttribute("aria-pressed", String(on));
+          });
+        });
+      });
+
+      function stopGuestCountdown() {
+        if (guestCountdownTimer) { clearInterval(guestCountdownTimer); guestCountdownTimer = null; }
+      }
+      function closeGuestShareCard() {
+        stopGuestCountdown();
+        guestLatestCode = "";
+        guestLatestLink = "";
+        const card = document.getElementById("guest-share-card");
+        if (card) card.classList.add("hidden");
+        const cEl = document.getElementById("guest-share-code"); if (cEl) cEl.textContent = "";
+        const lEl = document.getElementById("guest-share-link"); if (lEl) lEl.textContent = "";
+      }
+      function startGuestCountdown(seconds) {
+        stopGuestCountdown();
+        guestShareExpiresAt = Date.now() + (seconds * 1000);
+        const tick = function () {
+          const rem = Math.max(0, Math.round((guestShareExpiresAt - Date.now()) / 1000));
+          const el = document.getElementById("guest-share-countdown");
+          if (el) el.textContent = formatMMSS(rem);
+          if (rem <= 0) { closeGuestShareCard(); fetchGuestSessions(); }
+        };
+        tick();
+        guestCountdownTimer = setInterval(tick, 1000);
+      }
+
+      function renderGuestSessions(d) {
+        const sess = (d && Array.isArray(d.sessoes)) ? d.sessoes : [];
+        const badge = document.getElementById("guest-count-badge");
+        const revAll = document.getElementById("guest-revoke-all-btn");
+        const box = document.getElementById("guest-sessions-list");
+        if (badge) badge.textContent = sess.length + (sess.length === 1 ? " ativo" : " ativos");
+        if (revAll) revAll.classList.toggle("hidden", sess.length === 0);
+        if (!box) return;
+        box.innerHTML = "";
+        if (!sess.length) {
+          box.innerHTML = '<div class="list-row" style="padding-inline:0"><span class="module-sub">Nenhum acesso de convidado ativo agora.</span></div>';
+          return;
+        }
+        sess.forEach(function (it) {
+          const row = document.createElement("div"); row.className = "list-row"; row.style.paddingInline = "0";
+          const main = document.createElement("div"); main.style.minWidth = "0"; main.style.flex = "1";
+          const tt = document.createElement("div"); tt.style.fontWeight = "600"; tt.style.overflowWrap = "anywhere";
+          tt.textContent = it.rotulo || "Convidado";
+          const mins = Math.max(1, Math.ceil(Number(it.expires_in_sec || 0) / 60));
+          const sb = document.createElement("div"); sb.className = "module-sub mono";
+          sb.textContent = "Restam " + mins + " min · até " + (it.expira_em || "--:--") + (it.usos ? (" · " + it.usos + " uso(s)") : "");
+          main.appendChild(tt); main.appendChild(sb);
+          const rev = document.createElement("button"); rev.type = "button"; rev.className = "key btn-key is-danger";
+          rev.style.minHeight = "44px"; rev.style.padding = "0 10px"; rev.textContent = "Revogar";
+          rev.addEventListener("click", async function () {
+            const r = await sendCommand("convidado_revogar", { id: it.id }, rev, { skipRefresh: true });
+            if (r && r.ok) fetchGuestSessions();
+          });
+          row.appendChild(main); row.appendChild(rev);
+          box.appendChild(row);
+        });
+      }
+
+      async function fetchGuestSessions() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const resp = await fetchWithTimeout("/convidado/sessoes", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.ok) renderGuestSessions(await resp.json());
+        } catch (e) {}
+      }
+
+      document.getElementById("guest-create-btn").addEventListener("click", async function () {
+        const lblInput = document.getElementById("guest-label-input");
+        const rotulo = (lblInput && lblInput.value.trim()) ? lblInput.value.trim() : "Convidado";
+        const r = await sendCommand("convidado_criar", { minutos: selectedGuestMin, rotulo: rotulo }, this, { skipRefresh: true });
+        if (r && r.ok && r.data && r.data.codigo) {
+          guestLatestCode = r.data.codigo;
+          guestLatestLink = window.location.origin + "/convidado#code=" + encodeURIComponent(guestLatestCode);
+          document.getElementById("guest-share-code").textContent = guestLatestCode;
+          document.getElementById("guest-share-link").textContent = guestLatestLink;
+          document.getElementById("guest-share-card").classList.remove("hidden");
+          startGuestCountdown(Number(r.data.expires_in_sec || (selectedGuestMin * 60)));
+          if (lblInput) lblInput.value = "";
+          fetchGuestSessions();
+        }
+      });
+      document.getElementById("guest-copy-link-btn").addEventListener("click", async function () {
+        if (!guestLatestLink) return;
+        try { await navigator.clipboard.writeText(guestLatestLink); setResult("ok", "Link copiado", "Envie o link no chat para o convidado abrir no navegador."); }
+        catch (e) { setResult("warn", "Copie manualmente", "Selecione o link acima e copie."); }
+      });
+      document.getElementById("guest-copy-code-btn").addEventListener("click", async function () {
+        if (!guestLatestCode) return;
+        try { await navigator.clipboard.writeText(guestLatestCode); setResult("ok", "Código copiado", "Envie o código para quem vai usar o controle temporário."); }
+        catch (e) { setResult("warn", "Copie manualmente", "Selecione o código acima e copie."); }
+      });
+      document.getElementById("guest-close-share-btn").addEventListener("click", closeGuestShareCard);
+      document.getElementById("guest-revoke-all-btn").addEventListener("click", async function () {
+        const r = await sendCommand("convidado_revogar", { todas: true }, this, { skipRefresh: true });
+        if (r && r.ok) { closeGuestShareCard(); fetchGuestSessions(); }
+      });
+
       /* --- BOOT --- */
       renderWatchLists();
       scheduleHealthPolling(HEALTH_INTERVAL_MS);
       checkHealth({ onStartup: true });
-      setTimeout(function () { fetchFocusState(); fetchTelaViva(); }, 900);
+      setTimeout(function () { fetchFocusState(); fetchTelaViva(); fetchSaude(); }, 900);
     })();
   </script>
 </body>

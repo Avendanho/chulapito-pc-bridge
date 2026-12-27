@@ -37,9 +37,9 @@ const ALLOWLIST = new Set(""" + json.dumps(allowlist) + r""");
 const FORBIDDEN = new Set([
   "fechar_janela", "enviar_texto", "digitar_texto", "enviar_link",
   "abrir_prime_video", "historico_limpar", "backup_criar",
-  "rotina_salvar", "rotina_alternar", "rotina_excluir", "presenca_configurar", "avisos_configurar",
+  "rotina_salvar", "rotina_alternar", "rotina_excluir", "avisos_configurar",
   "tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir",
-  "jogo_perfil_salvar", "jogo_perfil_excluir"
+  "jogo_perfil_salvar", "jogo_perfil_excluir", "convidado_criar"
 ]);
 
 const expectMatch = [
@@ -80,6 +80,11 @@ const expectMatch = [
   ["encerrar foco", "modo_foco_encerrar", false],
   ["ligar tela viva", "tela_viva_ligar", false],
   ["desligar tela viva", "tela_viva_desligar", false],
+  ["saude do notebook", "saude_verificar", false],
+  ["desligar presenca", "presenca_configurar", false],
+  ["ligar presenca", "presenca_configurar", true],
+  ["revogar convidado", "convidado_revogar", false],
+  ["encerrar acessos de convidado", "convidado_revogar", false],
 ];
 
 for (const [text, expectedCmd, expectedConfirm, expectedVol] of expectMatch) {
@@ -108,6 +113,7 @@ const expectReject = [
   "encerrar chrome",
   "modo foco 4 minutos",
   "modo foco 181 minutos",
+  "criar convidado",
   "digitar minha senha",
   "abrir https://evil.example.com",
   "<img src=x onerror=alert(1)> desligar",
@@ -145,16 +151,32 @@ console.log("VOICE_CONTRACT_OK:" + expectMatch.length + ":" + expectReject.lengt
         self.assertEqual(app.attrib.get(ANDROID_NS + "allowBackup"), "false")
         self.assertEqual(app.attrib.get(ANDROID_NS + "usesCleartextTraffic"), "false")
 
+        # Contrato enxuto do APK Android v1.5: apenas INTERNET e ACCESS_NETWORK_STATE
         perms = {p.attrib.get(ANDROID_NS + "name") for p in root.findall("uses-permission")}
-        self.assertIn("android.permission.POST_NOTIFICATIONS", perms)
-        self.assertIn("android.permission.RECEIVE_BOOT_COMPLETED", perms)
+        self.assertEqual(
+            perms,
+            {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"},
+            f"APK enxuto deve pedir somente INTERNET e ACCESS_NETWORK_STATE, encontrou: {perms}",
+        )
+        self.assertNotIn("android.permission.POST_NOTIFICATIONS", perms)
+        self.assertNotIn("android.permission.RECEIVE_BOOT_COMPLETED", perms)
+
+        activities = {a.attrib.get(ANDROID_NS + "name"): a for a in app.findall("activity")}
+        self.assertIn(".ClipboardTransferActivity", activities)
+        clip_act = activities[".ClipboardTransferActivity"]
+        self.assertEqual(clip_act.attrib.get(ANDROID_NS + "exported"), "false")
+        self.assertEqual(clip_act.attrib.get(ANDROID_NS + "excludeFromRecents"), "true")
+        self.assertEqual(clip_act.attrib.get(ANDROID_NS + "noHistory"), "true")
 
         services = {s.attrib.get(ANDROID_NS + "name"): s for s in app.findall("service")}
-        self.assertIn(".AlertsSyncJobService", services)
-        job_svc = services[".AlertsSyncJobService"]
-        self.assertEqual(job_svc.attrib.get(ANDROID_NS + "exported"), "false")
-        self.assertEqual(job_svc.attrib.get(ANDROID_NS + "permission"), "android.permission.BIND_JOB_SERVICE")
-        for tile_name in (".VerNoPcTileService", ".ModoCinemaTileService", ".ModoJogoTileService", ".BloquearPcTileService"):
+        self.assertNotIn(".AlertsSyncJobService", services)
+        for tile_name in (
+            ".VerNoPcTileService",
+            ".ModoCinemaTileService",
+            ".ModoJogoTileService",
+            ".BloquearPcTileService",
+            ".TransferirCopiaTileService",
+        ):
             self.assertIn(tile_name, services, f"Tile ausente no manifest: {tile_name}")
             s = services[tile_name]
             self.assertEqual(s.attrib.get(ANDROID_NS + "exported"), "true")
@@ -181,9 +203,18 @@ console.log("VOICE_CONTRACT_OK:" + expectMatch.length + ":" + expectReject.lengt
         bc_src = (java_dir / "BridgeClient.java").read_text(encoding="utf-8")
         self.assertIn('static final String HOST = "seu-pc.sua-rede.ts.net";', bc_src)
 
+        # Garantir remocao de arquivos/funcoes fora do APK enxuto
+        self.assertFalse((java_dir / "AlertsNotifier.java").exists())
+        self.assertFalse((java_dir / "AlertsSyncJobService.java").exists())
+        share_src = (java_dir / "ShareActivity.java").read_text(encoding="utf-8")
+        self.assertNotIn("download_iniciar", share_src)
+        self.assertNotIn("confirmar_bloqueado", share_src)
+
         for java_file in java_dir.glob("*.java"):
             src = java_file.read_text(encoding="utf-8")
             self.assertNotIn("putExtra(\"token", src)
+            self.assertNotIn("AlertsNotifier", src)
+            self.assertNotIn("AlertsSyncJobService", src)
             if "PendingIntent.get" in src:
                 self.assertIn("FLAG_IMMUTABLE", src, f"{java_file.name} usa PendingIntent sem FLAG_IMMUTABLE")
 

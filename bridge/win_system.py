@@ -698,40 +698,87 @@ def check_phone_home_presence(peer_hint="MeuCelular"):
         host_name = str(phone.get("HostName", ""))
         peer_ip = cur_addr.rsplit(":", 1)[0].strip("[]") if ":" in cur_addr else ""
 
-        if online and peer_ip and home_net:
-            try:
-                addr_obj = ipaddress.ip_address(peer_ip)
-                if addr_obj in home_net:
-                    return {
-                        "reliable": True,
-                        "at_home": True,
-                        "phone_name": host_name,
-                        "home_subnet": str(home_net),
-                        "detected_ip": peer_ip,
-                        "reason": f"{host_name} conectado na rede local ({peer_ip})",
-                    }
+        if not online:
+            return {
+                "reliable": False,
+                "at_home": None,
+                "phone_name": host_name,
+                "home_subnet": str(home_net) if home_net else "",
+                "detected_ip": "",
+                "reason": "Em dúvida porque o celular parece estar dormindo ou desconectado do Tailscale; não bloqueei.",
+            }
+
+        if not peer_ip:
+            return {
+                "reliable": False,
+                "at_home": None,
+                "phone_name": host_name,
+                "home_subnet": str(home_net) if home_net else "",
+                "detected_ip": "",
+                "reason": "Em dúvida porque o celular está usando relay (sem IP direto agora; pode estar dormindo); não bloqueei.",
+            }
+
+        if not home_net:
+            return {
+                "reliable": False,
+                "at_home": None,
+                "phone_name": host_name,
+                "home_subnet": "",
+                "detected_ip": peer_ip,
+                "reason": "Em dúvida porque não consegui ler a rede Wi-Fi de casa agora; não bloqueei.",
+            }
+
+        try:
+            addr_obj = ipaddress.ip_address(peer_ip)
+            # Evita comparar IPv4 com IPv6 ou classificar CGNAT/Tailscale/APIPA como fora de casa.
+            if addr_obj.version != home_net.version or addr_obj.is_link_local or addr_obj in ipaddress.ip_network("100.64.0.0/10"):
                 return {
-                    "reliable": True,
-                    "at_home": False,
+                    "reliable": False,
+                    "at_home": None,
                     "phone_name": host_name,
                     "home_subnet": str(home_net),
                     "detected_ip": peer_ip,
-                    "reason": f"{host_name} fora da rede local (IP atual {peer_ip})",
+                    "reason": "Em dúvida por causa do tipo de conexão do celular (relay/IPv6); não bloqueei.",
                 }
-            except ValueError:
-                pass
+            if addr_obj in home_net:
+                return {
+                    "reliable": True,
+                    "at_home": True,
+                    "phone_name": host_name,
+                    "home_subnet": str(home_net),
+                    "detected_ip": peer_ip,
+                    "reason": f"{host_name} conectado na rede local ({peer_ip}).",
+                }
+            # Se Tailscale reporta inativo com LastSeen antigo, nao confia em CurAddr velho.
+            if phone.get("Active") is False:
+                ls = str(phone.get("LastSeen", "")).strip()
+                if not ls or ls.startswith("0001-"):
+                    return {
+                        "reliable": False,
+                        "at_home": None,
+                        "phone_name": host_name,
+                        "home_subnet": str(home_net),
+                        "detected_ip": peer_ip,
+                        "reason": "Em dúvida porque o sinal do celular está antigo (pode estar dormindo); não bloqueei.",
+                    }
+            return {
+                "reliable": True,
+                "at_home": False,
+                "phone_name": host_name,
+                "home_subnet": str(home_net),
+                "detected_ip": peer_ip,
+                "reason": f"{host_name} fora da rede local (IP atual {peer_ip}).",
+            }
+        except ValueError:
+            pass
 
         return {
-            "reliable": True,
-            "at_home": False if not online else None,
+            "reliable": False,
+            "at_home": None,
             "phone_name": host_name,
             "home_subnet": str(home_net) if home_net else "",
             "detected_ip": peer_ip,
-            "reason": (
-                f"{host_name} offline na Tailscale"
-                if not online
-                else f"{host_name} online via relay (sem IP local direto no momento; Android pode estar em repouso)"
-            ),
+            "reason": "Em dúvida ao ler o endereço do celular; não bloqueei.",
         }
     except Exception as exc:
         return {"reliable": False, "at_home": None, "reason": str(exc)}
@@ -753,6 +800,109 @@ def get_idle_seconds():
         return 0.0
 
 
+def get_battery_health_info():
+    """Le carga, tomada e capacidade cheia medida via CallNtPowerInformation(5), sem admin.
+    Desgaste so e informado se o Windows liberar a capacidade de fabrica; nunca inventa numero.
+    """
+    info = get_battery_info()
+    max_wh = None
+    try:
+        class _SYSTEM_BATTERY_STATE(ctypes.Structure):
+            _fields_ = [
+                ("AcOnLine", ctypes.c_ubyte),
+                ("BatteryPresent", ctypes.c_ubyte),
+                ("Charging", ctypes.c_ubyte),
+                ("Discharging", ctypes.c_ubyte),
+                ("Spare1", ctypes.c_ubyte * 3),
+                ("Tag", ctypes.c_ubyte),
+                ("MaxCapacity", wintypes.DWORD),
+                ("RemainingCapacity", wintypes.DWORD),
+                ("Rate", wintypes.DWORD),
+                ("EstimatedTime", wintypes.DWORD),
+                ("DefaultAlert1", wintypes.DWORD),
+                ("DefaultAlert2", wintypes.DWORD),
+            ]
+        powrprof = ctypes.WinDLL("powrprof", use_last_error=True)
+        st = _SYSTEM_BATTERY_STATE()
+        rc = powrprof.CallNtPowerInformation(5, None, 0, ctypes.byref(st), ctypes.sizeof(st))
+        if rc == 0 and st.BatteryPresent and st.MaxCapacity > 0:
+            max_wh = round(st.MaxCapacity / 1000.0, 1)
+    except Exception:
+        max_wh = None
+    out = dict(info)
+    out.update({
+        "capacidade_atual_wh": max_wh,
+        "capacidade_desenho_wh": None,
+        "desgaste_disponivel": False,
+        "saude_percent": None,
+        "desgaste_percent": None,
+        "motivo_desgaste": (
+            "O Windows não libera a capacidade original de fábrica sem permissão de administrador; "
+            "mostrando apenas carga e capacidade cheia medida."
+        ),
+    })
+    return out
+
+
+def get_disk_health_info():
+    """Espaco livre real no drive do sistema via shutil.disk_usage."""
+    drive = os.environ.get("SystemDrive", "C:")
+    if not drive.endswith("\\"):
+        root = drive + "\\"
+    else:
+        root = drive
+    try:
+        du = shutil.disk_usage(root)
+        total_gb = round(du.total / (1024 ** 3), 1)
+        free_gb = round(du.free / (1024 ** 3), 1)
+        used_pct = round(((du.total - du.free) / max(1, du.total)) * 100.0, 1)
+        free_pct = round((du.free / max(1, du.total)) * 100.0, 1)
+        return {
+            "disponivel": True,
+            "drive": drive.rstrip("\\"),
+            "total_gb": total_gb,
+            "livre_gb": free_gb,
+            "usado_percent": used_pct,
+            "livre_percent": free_pct,
+        }
+    except Exception:
+        return {"disponivel": False, "drive": drive.rstrip("\\")}
+
+
+def get_backup_summary():
+    """Lista resumo do backup mais recente em backups/ sem ler nenhum token."""
+    try:
+        if not BACKUPS_DIR.exists():
+            return {"existe": False, "total": 0}
+        dirs = [p for p in BACKUPS_DIR.iterdir() if p.is_dir() and p.name.startswith("backup-")]
+        if not dirs:
+            return {"existe": False, "total": 0}
+        dirs.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        latest = dirs[0]
+        dt = datetime.datetime.fromtimestamp(latest.stat().st_mtime)
+        days = max(0, (datetime.datetime.now() - dt).days)
+        return {
+            "existe": True,
+            "total": len(dirs),
+            "nome": latest.name,
+            "data_hora": dt.strftime("%d/%m/%Y %H:%M"),
+            "dias_atras": days,
+        }
+    except Exception:
+        return {"existe": False, "total": 0}
+
+
+def get_bridge_restart_stats(days=7):
+    """Conta reinicios da ponte nos ultimos N dias a partir do historico."""
+    try:
+        items = get_history(200)
+        cutoff = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime("%Y-%m-%d")
+        restarts = [it for it in items if str(it.get("command", "")) == "ponte_iniciada" and str(it.get("date", "")) >= cutoff]
+        return {"reinicios_7d": len(restarts), "quedas_7d": max(0, len(restarts) - 1) if len(restarts) > 1 else 0}
+    except Exception:
+        return {"reinicios_7d": 0, "quedas_7d": 0}
+
+
 # --- BACKUP AUTOMATICO (SEM TOKEN.TXT) E HISTORICO SEGURO ---
 
 BACKUP_FILES = (
@@ -767,6 +917,8 @@ BACKUP_FILES = (
     "screen_capture.py",
     "etapa3_features.py",
     "ambient_display.py",
+    "etapa4_features.py",
+    "convidado.html",
     "painel.html",
     "manifest.webmanifest",
     "sw.js",

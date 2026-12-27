@@ -20,6 +20,7 @@ import bridge_features
 import ambient_display
 import download_manager
 import etapa3_features
+import etapa4_features
 import screen_capture
 import wake_monitor
 import youtube_search
@@ -31,6 +32,7 @@ CONFIG_PATH = BASE / "config.json"
 CONFIG_EXAMPLE_PATH = BASE / "config.example.json"
 TOKEN_PATH = BASE / "token.txt"
 PANEL_PATH = WEB_DIR / "painel.html"
+CONVIDADO_PATH = WEB_DIR / "convidado.html"
 ICONS_DIR = WEB_DIR / "icons"
 
 # Mapa fechado de arquivos estaticos do PWA (sem acesso arbitrario a disco, sem exigir token).
@@ -1847,6 +1849,8 @@ def build_live_state():
         "pode_desfazer": bool(undo_info),
         "cena_anterior": undo_info.get("scene") if undo_info else None,
         "presenca": get_presence_public_state(),
+        "saude_resumo": _get_health_compact(),
+        "convidados_ativos": GUEST_MANAGER.active_count(),
         "discord": bridge_features.get_discord_status(snapshot_processes(), COMMANDS),
         "downloads_ativos": DOWNLOAD_MANAGER.active_count(),
         "gravacao_ativa": CAPTURE_MANAGER.get_recording_status(),
@@ -1881,6 +1885,7 @@ PRESENCE_STATE = {
 SENSITIVE_HISTORY_COMMANDS = frozenset({
     "enviar_texto", "digitar_texto", "clipboard_ler", "clipboard_escrever",
     "tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir",
+    "convidado_criar", "convidado_revogar",
 })
 
 
@@ -1895,64 +1900,64 @@ def is_sunshine_running():
     return bool(snap.get("sunshine.exe"))
 
 
-def get_presence_public_state():
-    with PRESENCE_LOCK:
-        away_sec = 0
-        if PRESENCE_STATE["away_since"] is not None:
-            away_sec = max(0, int(time.monotonic() - PRESENCE_STATE["away_since"]))
-        return {
-            "enabled": PRESENCE_STATE["enabled"],
-            "tolerance_minutes": PRESENCE_STATE["tolerance_minutes"],
-            "status": PRESENCE_STATE["status"],
-            "away_seconds": away_sec,
-            "last_detail": PRESENCE_STATE["last_detail"],
-        }
+def _get_health_full():
+    gpu = win_system.get_gpu_info()
+    cpu_pct = win_system.get_cpu_percent()
+    cpu_temp = win_system.get_cpu_temp_c()
+    ram = win_system.get_ram_info()
+    bat = win_system.get_battery_health_info()
+    disk = win_system.get_disk_health_info()
+    with SCENE_LOCK:
+        sc = ACTIVE_SCENE
+    game_dir = bridge_features.detect_running_steam_game()
+    in_game = (sc in ("modo_jogo", "modo_jogo_celular")) or bool(game_dir)
+    HEALTH_TRACKER.record_sample(
+        gpu_temp_c=gpu.get("temp_c") if isinstance(gpu, dict) and gpu.get("available") else None,
+        cpu_temp_c=cpu_temp,
+        in_game=in_game,
+        game_name=game_dir or "",
+    )
+    rstats = win_system.get_bridge_restart_stats(7)
+    return etapa4_features.build_health_report(
+        battery=bat,
+        disk=disk,
+        gpu=gpu,
+        cpu_percent=cpu_pct,
+        cpu_temp_c=cpu_temp,
+        ram=ram,
+        peaks=HEALTH_TRACKER.snapshot(),
+        online_desde=SERVER_STARTED_AT,
+        uptime_segundos=int(time.monotonic() - SERVER_STARTED_MONO),
+        reinicios_7d=rstats["reinicios_7d"],
+        quedas_7d=rstats["quedas_7d"],
+        ultimo_backup=win_system.get_backup_summary(),
+    )
+
+
+def _get_health_compact():
+    rep = _get_health_full()
+    return {
+        "status_geral": rep["status_geral"],
+        "resumo": rep["resumo"],
+        "motivo_curto": rep["dicas"][0]["texto"] if rep["dicas"] and rep["status_geral"] != "tudo_certo" else "",
+    }
 
 
 def _presence_watcher_loop(stop_event):
     while not stop_event.is_set():
+        st_cur = PRESENCE_TRACKER.get_public_state()
+        if not st_cur["enabled"]:
+            return
         with PRESENCE_LOCK:
-            if not PRESENCE_STATE["enabled"]:
-                return
             peer_hint = PRESENCE_STATE["peer_hint"]
-            tol_sec = PRESENCE_STATE["tolerance_minutes"] * 60
-
         info = win_system.check_phone_home_presence(peer_hint=peer_hint)
-        should_lock = False
-        should_warn_lock = False
-        rem_sec_warn = 0
-        with PRESENCE_LOCK:
-            PRESENCE_STATE["last_check"] = time.strftime("%H:%M:%S")
-            PRESENCE_STATE["last_detail"] = info.get("reason", "")
-            if info.get("at_home") is True:
-                PRESENCE_STATE["status"] = "em_casa"
-                PRESENCE_STATE["away_since"] = None
-                PRESENCE_STATE["locked_for_away"] = False
-                PRESENCE_STATE["warned_for_away"] = False
-            elif info.get("at_home") is False:
-                PRESENCE_STATE["status"] = "fora_de_casa"
-                if PRESENCE_STATE["away_since"] is None:
-                    PRESENCE_STATE["away_since"] = time.monotonic()
-                    PRESENCE_STATE["warned_for_away"] = False
-                elapsed = time.monotonic() - PRESENCE_STATE["away_since"]
-                rem_sec = max(0, int(tol_sec - elapsed))
-                if rem_sec <= 60 and rem_sec > 0 and not PRESENCE_STATE.get("warned_for_away") and not PRESENCE_STATE["locked_for_away"]:
-                    PRESENCE_STATE["warned_for_away"] = True
-                    should_warn_lock = True
-                    rem_sec_warn = rem_sec
-                if elapsed >= tol_sec and not PRESENCE_STATE["locked_for_away"]:
-                    PRESENCE_STATE["locked_for_away"] = True
-                    should_lock = True
-            else:
-                PRESENCE_STATE["status"] = "indeterminado"
-
-        if should_warn_lock:
-            ALERT_MANAGER.emit(
-                "presenca_bloqueio_iminente",
-                f"Presenca: celular fora da rede; notebook sera bloqueado em ~{rem_sec_warn}s",
-            )
-
-        if should_lock:
+        idle_s = win_system.get_idle_seconds()
+        acts = PRESENCE_TRACKER.process_probe(info, idle_seconds=idle_s)
+        if acts.get("arrived"):
+            win_system.record_history("presenca_chegada", True, acts["arrived"])
+        if acts.get("warn"):
+            ALERT_MANAGER.emit("presenca_bloqueio_iminente", acts["warn"])
+        if acts.get("lock"):
             _restore_brightness_if_dimmed()
             win_system.set_keep_awake(False)
             try:
@@ -1962,39 +1967,39 @@ def _presence_watcher_loop(stop_event):
                     stdin=subprocess.DEVNULL,
                 )
                 win_system.record_history(
-                    "presenca_bloqueio", True, "celular fora da rede pelo tempo limite; notebook bloqueado"
+                    "presenca_bloqueio", True, "celular ausente de forma confirmada; notebook bloqueado"
                 )
             except Exception as exc:
                 win_system.record_history("presenca_bloqueio", False, str(exc))
-
         if stop_event.wait(30.0):
             break
 
 
-def configure_presence(enabled, tolerance_minutes, peer_hint="MeuCelular"):
+def get_presence_public_state():
+    return PRESENCE_TRACKER.get_public_state()
+
+
+def configure_presence(enabled, tolerance_minutes=None, peer_hint="MeuCelular"):
+    ok, msg, st = PRESENCE_TRACKER.configure(enabled, tolerance_minutes=tolerance_minutes, peer_hint=peer_hint)
+    if not ok:
+        return False, msg, st
     with PRESENCE_LOCK:
         old_ev = PRESENCE_STATE["stop_event"]
         if old_ev:
             old_ev.set()
         PRESENCE_STATE["enabled"] = bool(enabled)
-        PRESENCE_STATE["tolerance_minutes"] = int(tolerance_minutes)
-        PRESENCE_STATE["peer_hint"] = str(peer_hint or "MeuCelular")
-        PRESENCE_STATE["away_since"] = None
-        PRESENCE_STATE["locked_for_away"] = False
+        PRESENCE_STATE["tolerance_minutes"] = int(st["tolerance_minutes"])
+        PRESENCE_STATE["peer_hint"] = str(peer_hint or PRESENCE_STATE["peer_hint"] or "MeuCelular")
         if enabled:
             ev = threading.Event()
             PRESENCE_STATE["stop_event"] = ev
-            PRESENCE_STATE["status"] = "verificando"
-            PRESENCE_STATE["last_detail"] = "Monitoramento ativo"
             t = threading.Thread(target=_presence_watcher_loop, args=(ev,), name="presence-watch", daemon=True)
             PRESENCE_STATE["thread"] = t
             t.start()
         else:
             PRESENCE_STATE["stop_event"] = None
             PRESENCE_STATE["thread"] = None
-            PRESENCE_STATE["status"] = "desativado"
-            PRESENCE_STATE["last_detail"] = "Monitoramento desligado"
-    return get_presence_public_state()
+    return True, msg, st
 
 
 def _friendly_app_name_for_hwnd(hwnd):
@@ -2011,6 +2016,10 @@ def _friendly_app_name_for_hwnd(hwnd):
 
 
 def safe_history_summary(cmd_name, payload_res):
+    if cmd_name == "convidado_criar":
+        return f"convidado criado ({payload_res.get('minutos', '?')} min)" if payload_res.get("ok") else "falha ao criar convidado"
+    if cmd_name == "convidado_revogar":
+        return "convidado revogado" if payload_res.get("ok") else "falha ao revogar convidado"
     if cmd_name in ("tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir"):
         return "tela viva atualizada" if payload_res.get("ok") else "falha ao atualizar tela viva"
     if cmd_name in ("capturar_tela", "gravacao_iniciar"):
@@ -3705,19 +3714,49 @@ def run_command(name, payload_data=None):
         ativo = payload_data.get("ativo")
         if not isinstance(ativo, bool):
             return 400, {"ok": False, "error": "campo ativo obrigatorio (booleano)", "command": name}
-        tol = payload_data.get("tolerancia_minutos", spec.get("default_tolerance_minutes", 5))
-        if not isinstance(tol, int) or isinstance(tol, bool) or not (1 <= tol <= 60):
-            return 400, {"ok": False, "error": "tolerancia_minutos deve ser inteiro entre 1 e 60", "command": name}
-        state = configure_presence(ativo, tol, peer_hint=spec.get("peer_hint", "MeuCelular"))
+        tol = payload_data.get("tolerancia_minutos", None)
+        ok_p, err_p, state = configure_presence(ativo, tol, peer_hint=spec.get("peer_hint", "MeuCelular"))
+        if not ok_p:
+            return 400, {"ok": False, "error": err_p, "command": name}
         probe = win_system.check_phone_home_presence(peer_hint=spec.get("peer_hint", "MeuCelular")) if ativo else None
+        if probe is not None:
+            PRESENCE_TRACKER.process_probe(probe, idle_seconds=win_system.get_idle_seconds())
+            state = PRESENCE_TRACKER.get_public_state()
         msg = (
-            f"Presenca ativada (bloqueia apos {tol} min fora da rede local; nunca desbloqueia)"
+            f"Presenca ativada (tolerancia de {state['tolerance_minutes']} min; em duvida, nao bloqueia; nunca desbloqueia)"
             if ativo
             else "Bloqueio por presenca desativado"
         )
         if probe and probe.get("reason"):
             msg += f" | Leitura atual: {probe['reason']}"
         return 200, {"ok": True, "command": name, "presenca": state, "probe": probe, "message": msg}
+
+    if action == "saude_verificar":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        rep = _get_health_full()
+        rep["command"] = name
+        rep["message"] = rep["resumo"]
+        return 200, rep
+
+    if action == "convidado_criar":
+        extra = set(payload_data.keys()) - {"command", "minutos", "rotulo"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return GUEST_MANAGER.create_session(
+            minutos=payload_data.get("minutos", 60),
+            rotulo=payload_data.get("rotulo", "Convidado"),
+        )
+
+    if action == "convidado_revogar":
+        extra = set(payload_data.keys()) - {"command", "id", "todas"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return GUEST_MANAGER.revoke(
+            session_id=payload_data.get("id"),
+            todas=bool(payload_data.get("todas", False)),
+        )
 
     if action == "modo_jogo_celular":
         if not is_sunshine_installed():
@@ -4734,6 +4773,73 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.send_json(200, FOCUS_MANAGER.get_status())
             return
+        if path == "/saude":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, _get_health_full())
+            return
+        if path == "/intencoes":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, etapa4_features.build_intent_catalog(COMMANDS))
+            return
+        if path in ("/convidado/sessoes", "/convidados"):
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, {
+                "ok": True,
+                "sessoes": GUEST_MANAGER.list_sessions(),
+                "comandos_permitidos": sorted(etapa4_features.GUEST_ALLOWED_COMMANDS),
+            })
+            return
+        if path in ("/convidado", "/convidado/", "/convidado/painel"):
+            qs_g = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if "code" in qs_g or "codigo" in qs_g:
+                self.send_json(400, {"ok": False, "error": "nao envie codigo pela URL; use #code= ou digite na tela"})
+                return
+            if not CONVIDADO_PATH.exists():
+                self.send_json(404, {"ok": False, "error": "pagina convidado nao encontrada"})
+                return
+            body_g = CONVIDADO_PATH.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body_g)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.end_headers()
+            self.wfile.write(body_g)
+            return
+        if path == "/convidado/estado":
+            guest_code = self.headers.get("X-Chulapito-Guest", "")
+            client_ip = self.client_address[0] if self.client_address else "local"
+            gst, gsess, gerr = GUEST_MANAGER.authenticate(guest_code, client_ip=client_ip)
+            if gst != 200 or not gsess:
+                self.send_json(gst, {"ok": False, "error": gerr})
+                return
+            aud = win_audio.get_audio_state()
+            try:
+                mid = win_system.get_media_session(force_refresh=False)
+            except Exception:
+                mid = {"active": False}
+            self.send_json(200, {
+                "ok": True,
+                "rotulo": gsess["rotulo"],
+                "expira_em": gsess["expira_em"],
+                "expires_in_sec": gsess["expires_in_sec"],
+                "volume": aud.get("percent"),
+                "muted": bool(aud.get("muted", False)),
+                "midia_basica": {
+                    "active": bool(mid.get("active", False)),
+                    "status": mid.get("status", ""),
+                    "app": mid.get("app", ""),
+                },
+            })
+            return
         if path.startswith("/steam-capa/"):
             if not self.authorized():
                 self.send_json(401, {"ok": False, "error": "token invalido"})
@@ -4851,6 +4957,45 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
+        if path == "/convidado/command":
+            guest_code = self.headers.get("X-Chulapito-Guest", "")
+            client_ip = self.client_address[0] if self.client_address else "local"
+            gst, gsess, gerr = GUEST_MANAGER.authenticate(guest_code, client_ip=client_ip)
+            if gst != 200 or not gsess:
+                self.send_json(gst, {"ok": False, "error": gerr})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                self.send_json(400, {"ok": False, "error": "Content-Length invalido"})
+                return
+            if length <= 0 or length > 2048:
+                self.send_json(400, {"ok": False, "error": "corpo invalido"})
+                return
+            try:
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+            except Exception:
+                self.send_json(400, {"ok": False, "error": "json invalido"})
+                return
+            if not isinstance(data, dict):
+                self.send_json(400, {"ok": False, "error": "json invalido"})
+                return
+            cmd_name = data.get("command")
+            if not isinstance(cmd_name, str) or not cmd_name.strip():
+                self.send_json(400, {"ok": False, "error": "campo command obrigatorio"})
+                return
+            cmd_name = cmd_name.strip()
+            if not GUEST_MANAGER.is_command_allowed(cmd_name):
+                self.send_json(403, {"ok": False, "error": "comando nao permitido no modo convidado"})
+                return
+            status, payload = run_command(cmd_name, payload_data=data)
+            win_system.record_history(
+                f"convidado:{cmd_name}",
+                status < 400 and payload.get("ok", False),
+                f"uso de convidado: {cmd_name}",
+            )
+            self.send_json(status, payload)
+            return
         if path == "/enviar-arquivo":
             if not self.authorized():
                 self.send_json(401, {"ok": False, "error": "token invalido"})
@@ -5066,6 +5211,9 @@ FOCUS_MANAGER = etapa3_features.FocusSessionManager(
     next_task_fn=TELA_VIVA_STORE.get_next_canvas_task,
     alert_manager=ALERT_MANAGER,
 )
+HEALTH_TRACKER = etapa4_features.HealthPeakTracker()
+PRESENCE_TRACKER = etapa4_features.PresenceTracker(peer_hint="MeuCelular", tolerance_minutes=5)
+GUEST_MANAGER = etapa4_features.GuestSessionManager(BASE / "convidado_sessoes.json")
 
 
 if __name__ == "__main__":

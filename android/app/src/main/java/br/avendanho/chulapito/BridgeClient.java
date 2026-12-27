@@ -65,10 +65,6 @@ final class BridgeClient {
                 });
     }
 
-    static void postCommandRaw(Context context, JSONObject payload, JsonCallback callback) {
-        request(context, "/command", "POST", payload, 8000, 15000, EXECUTOR, callback);
-    }
-
     static void getJson(Context context, String path, JsonCallback callback) {
         request(context, path, "GET", null, 8000, 15000, EXECUTOR, callback);
     }
@@ -78,11 +74,6 @@ final class BridgeClient {
                 (ok, code, json, msg) -> {
                     if (callback != null) callback.onResult(ok, msg);
                 });
-    }
-
-    /** Requisição síncrona para execução em thread de fundo (ex.: JobService). */
-    static SyncResult getJsonSync(Context context, String path, int connectTimeoutMs, int readTimeoutMs) {
-        return requestSync(context, path, "GET", null, connectTimeoutMs, readTimeoutMs);
     }
 
     private static void request(Context context, String path, String method,

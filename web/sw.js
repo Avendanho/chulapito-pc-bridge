@@ -1,4 +1,4 @@
-const SHELL_CACHE = "chulapito-shell-v19";
+const SHELL_CACHE = "chulapito-shell-v20";
 const PANEL_NETWORK_TIMEOUT_MS = 1800;
 const ASSET_NETWORK_TIMEOUT_MS = 2500;
 const SHELL_ASSETS = [
@@ -88,8 +88,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  // Nunca intercepta nem guarda em cache chamadas POST ou com token.
-  if (req.method !== "GET" || req.headers.has("X-Chulapito-Token")) {
+  // Nunca intercepta nem guarda em cache chamadas POST, com token principal ou codigo de convidado.
+  if (req.method !== "GET" || req.headers.has("X-Chulapito-Token") || req.headers.has("X-Chulapito-Guest")) {
     return;
   }
 
@@ -103,7 +103,8 @@ self.addEventListener("fetch", (event) => {
     "/command", "/commands", "/health", "/estado", "/apps",
     "/jogos", "/steam-capa", "/avisos", "/rotinas", "/historico", "/despertares", "/enviar-arquivo",
     "/clipboard", "/downloads", "/capturas", "/captura",
-    "/tela-viva", "/jogos/perfis", "/foco"
+    "/tela-viva", "/jogos/perfis", "/foco",
+    "/saude", "/intencoes", "/convidado", "/convidados"
   ];
   if (noCachePrefixes.some((p) => url.pathname === p || url.pathname.startsWith(p + "/"))) {
     return;
