@@ -737,6 +737,22 @@ def check_phone_home_presence(peer_hint="MeuCelular"):
         return {"reliable": False, "at_home": None, "reason": str(exc)}
 
 
+def get_idle_seconds():
+    """Retorna segundos desde a ultima entrada de teclado/mouse via GetLastInputInfo (wrap-safe 32-bit)."""
+    class _LASTINPUTINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
+    try:
+        lii = _LASTINPUTINFO()
+        lii.cbSize = ctypes.sizeof(_LASTINPUTINFO)
+        if not user32.GetLastInputInfo(ctypes.byref(lii)):
+            return 0.0
+        now_tick = int(kernel32.GetTickCount())
+        elapsed_ms = (now_tick - int(lii.dwTime)) & 0xFFFFFFFF
+        return elapsed_ms / 1000.0
+    except Exception:
+        return 0.0
+
+
 # --- BACKUP AUTOMATICO (SEM TOKEN.TXT) E HISTORICO SEGURO ---
 
 BACKUP_FILES = (
@@ -749,6 +765,8 @@ BACKUP_FILES = (
     "bridge_features.py",
     "download_manager.py",
     "screen_capture.py",
+    "etapa3_features.py",
+    "ambient_display.py",
     "painel.html",
     "manifest.webmanifest",
     "sw.js",

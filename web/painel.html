@@ -2201,6 +2201,21 @@
         transition: none !important;
       }
     }
+      /* --- ETAPA 3: FOCO, PERFIS DE JOGO & TELA VIVA --- */
+      .focus-clock-box { background: var(--surface-recessed); border: 1px solid var(--divider); border-radius: var(--radius-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+      .focus-clock-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .focus-countdown { font-size: 2.15rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: var(--text); font-variant-numeric: tabular-nums lining-nums; }
+      .focus-task-line { display: flex; align-items: center; gap: 7px; padding-top: 6px; border-top: 1px solid var(--divider); min-width: 0; overflow-wrap: anywhere; }
+      .game-card-shell { display: grid; grid-template-columns: minmax(0, 1fr) 62px; align-items: stretch; padding: 0; overflow: hidden; text-align: left; }
+      .game-launch-btn { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; padding: 8px; text-align: left; min-height: 68px; border: 0; background: transparent; color: inherit; cursor: pointer; min-width: 0; align-items: center; }
+      .game-launch-btn:active { background: var(--surface-2); }
+      .game-cfg-btn { border: 0; border-left: 1px solid var(--divider); background: transparent; color: var(--text-muted); min-width: 62px; min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font-family: var(--font-mono); font-size: 0.625rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+      .game-cfg-btn:active { background: var(--surface-2); color: var(--accent-text); }
+      .preset-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+      .preset-grid-5 .key { min-height: 48px; padding: 0 2px; font-size: 0.82rem; }
+      .gp-presets-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .gp-presets-4 .key { min-height: 48px; padding: 0 4px; font-size: 0.82rem; }
+      @media (min-width: 480px) { .game-launch-btn { grid-template-columns: 110px minmax(0, 1fr); } }
   </style>
 </head>
 <body>
@@ -2540,6 +2555,80 @@
                     </div>
                   </div>
                 </section>
+
+                <!-- FAIXA CONDICIONAL DE TELA VIVA -->
+                <aside id="home-tela-viva-strip" class="alert-strip hidden" aria-label="Tela viva ativa no segundo monitor">
+                  <div class="alert-strip-left">
+                    <span class="led is-info" aria-hidden="true"></span>
+                    <span id="home-tela-viva-text" class="alert-strip-msg">Tela viva ativa no 2º monitor</span>
+                  </div>
+                  <button id="home-tela-viva-off" type="button" class="link-btn" style="color:var(--danger-text);min-height:44px">Desligar</button>
+                </aside>
+
+                <!-- MODO FOCO DE ESTUDO -->
+                <section class="module" id="focus-panel" aria-labelledby="focus-heading">
+                  <div class="module-head">
+                    <div class="module-head-left">
+                      <h2 class="silk-label" id="focus-heading">Foco / Estudo</h2>
+                      <div id="focus-sub" class="module-sub">Sessão com timer, brilho e volume</div>
+                    </div>
+                    <span id="focus-state-badge" class="tag">Inativo</span>
+                  </div>
+
+                  <div id="focus-idle-view" class="module-body stack-gap">
+                    <div class="grid-3" role="group" aria-label="Duração da sessão de foco">
+                      <button type="button" class="key btn-key mono focus-min-btn" data-focus-min="25" aria-pressed="false">25 min</button>
+                      <button type="button" class="key btn-key mono focus-min-btn is-selected" data-focus-min="45" aria-pressed="true">45 min</button>
+                      <button type="button" class="key btn-key mono focus-min-btn" data-focus-min="60" aria-pressed="false">60 min</button>
+                    </div>
+                    <label class="check-label">
+                      <input id="focus-close-distractions" type="checkbox" checked>
+                      Fechar apps de distração ao iniciar (pede confirmação)
+                    </label>
+                    <div id="focus-next-task-idle" class="focus-task-line hidden">
+                      <span class="led is-info" aria-hidden="true"></span>
+                      <span id="focus-next-task-idle-text" class="module-sub"></span>
+                    </div>
+                    <button id="btn-focus-start" class="btn-exec" type="button" style="width:100%;min-height:50px">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>
+                      <span id="btn-focus-start-label">Iniciar foco (45 min)</span>
+                    </button>
+                  </div>
+
+                  <div id="focus-active-view" class="module-body stack-gap hidden">
+                    <div class="focus-clock-box">
+                      <div class="focus-clock-top">
+                        <span style="display:inline-flex;align-items:center;gap:6px">
+                          <span id="focus-live-led" class="led is-accent" aria-hidden="true"></span>
+                          <span id="focus-live-label" class="silk-label">Focando</span>
+                        </span>
+                        <span id="focus-pause-count" class="silk-value mono">Pausas: 0</span>
+                      </div>
+                      <div id="focus-countdown" class="focus-countdown mono" aria-live="off">45:00</div>
+                      <div class="hw-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="focus-progress-meter">
+                        <div id="focus-progress-fill" class="hw-meter-fill" style="width:0%"></div>
+                      </div>
+                      <div id="focus-next-task-live" class="focus-task-line hidden">
+                        <span class="silk-value">PRÓXIMA:</span>
+                        <span id="focus-next-task-live-text" class="module-sub"></span>
+                      </div>
+                    </div>
+                    <div class="grid-2">
+                      <button id="btn-focus-pause" class="key btn-key" type="button" style="min-height:48px">Pausar</button>
+                      <button id="btn-focus-resume" class="btn-exec hidden" type="button" style="min-height:48px">Retomar</button>
+                      <button id="btn-focus-stop" class="key btn-key is-danger" type="button" style="min-height:48px">Encerrar foco</button>
+                    </div>
+                  </div>
+
+                  <div id="focus-summary-view" class="module-subrow hidden" role="status" aria-live="polite">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                      <span class="silk-label" style="color:var(--success)">Sessão concluída</span>
+                      <span class="led is-green" aria-hidden="true"></span>
+                    </div>
+                    <div id="focus-summary-line" class="module-sub mono" style="color:var(--text)"></div>
+                    <button id="btn-focus-dismiss-summary" class="key btn-key" type="button" style="width:100%;min-height:48px">Fechar resumo</button>
+                  </div>
+                </section>
               </div>
 
               <div class="col-stack">
@@ -2800,6 +2889,25 @@
               <button id="refresh-games-btn" class="key btn-key" type="button">Atualizar</button>
             </div>
 
+            <section id="game-env-banner" class="module hidden" aria-label="Ambiente de jogo ativo">
+              <div class="status-strip">
+                <div class="status-main-cell">
+                  <span class="status-kicker" style="color:var(--accent-text)">
+                    <span class="led is-accent" aria-hidden="true"></span>
+                    <span>Ambiente de jogo ativo</span>
+                  </span>
+                  <div id="game-env-name" class="status-scene">Modo jogo</div>
+                  <div id="game-env-detail" class="status-sub">Toque para voltar ao volume e brilho anteriores</div>
+                </div>
+                <div class="status-action-cell">
+                  <button id="btn-game-undo-env" type="button" class="undo-key" style="min-width:116px;min-height:48px;color:var(--accent-text)">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h16v9h-8"/></svg>
+                    <span>Desfazer ambiente</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
             <section class="module" aria-labelledby="discord-heading">
               <div class="module-head">
                 <h2 class="silk-label" id="discord-heading">Discord / Atalhos globais</h2>
@@ -3032,6 +3140,10 @@
                   <div class="kv-row">
                     <span class="kv-k">Moonlight</span>
                     <div class="kv-v"><strong id="pc-sunshine">--</strong><small id="pc-sunshine-sub">--</small></div>
+                  </div>
+                  <div class="kv-row">
+                    <div class="kv-k">Tela viva</div>
+                    <div class="kv-v"><strong id="pc-telaviva">Desligada</strong><small id="pc-telaviva-sub">2º monitor</small></div>
                   </div>
                   <div class="kv-row">
                     <span class="kv-k">No ar desde</span>
@@ -3405,6 +3517,97 @@
 
             <!-- SUB-ABA 2: AUTOMACOES -->
             <div id="sys-panel-automacoes" class="sys-panel" role="tabpanel">
+              <section class="module" id="sec-tela-viva" aria-labelledby="tv-heading">
+                <div class="module-head">
+                  <div class="module-head-left">
+                    <h2 class="silk-label" id="tv-heading">Tela viva / 2º monitor</h2>
+                    <div id="tv-sub" class="module-sub">Relógio, hardware e tarefas reais quando o 2º monitor estiver livre</div>
+                  </div>
+                  <span id="tv-status-badge" class="tag">Desligada</span>
+                </div>
+
+                <div class="module-body stack-gap">
+                  <div class="grid-2">
+                    <button id="btn-tv-on" class="btn-exec" type="button" style="min-height:48px">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="13"/><path d="M8 21h8M12 17v4M6 9h5M6 12h8"/></svg>
+                      <span>Ligar tela viva</span>
+                    </button>
+                    <button id="btn-tv-off" class="key btn-key is-danger" type="button" style="min-height:48px">Desligar tela viva</button>
+                  </div>
+                  <div id="tv-monitor-note" class="module-sub hidden"></div>
+                </div>
+
+                <div class="module-subrow stack-gap">
+                  <label class="check-label">
+                    <input id="tv-auto-idle" type="checkbox">
+                    Ligar sozinho no 2º monitor quando eu ficar sem mexer no PC
+                  </label>
+                  <div>
+                    <span class="field-label">Tempo sem mexer</span>
+                    <div class="preset-grid-5" role="group" aria-label="Minutos de ociosidade para ligar a tela viva">
+                      <button type="button" class="key btn-key mono tv-idle-btn" data-idle-min="1" aria-pressed="false">1m</button>
+                      <button type="button" class="key btn-key mono tv-idle-btn" data-idle-min="3" aria-pressed="false">3m</button>
+                      <button type="button" class="key btn-key mono tv-idle-btn is-selected" data-idle-min="5" aria-pressed="true">5m</button>
+                      <button type="button" class="key btn-key mono tv-idle-btn" data-idle-min="10" aria-pressed="false">10m</button>
+                      <button type="button" class="key btn-key mono tv-idle-btn" data-idle-min="15" aria-pressed="false">15m</button>
+                    </div>
+                  </div>
+                  <button id="btn-tv-save-cfg" class="key btn-key is-accent-outline" type="button" style="width:100%;min-height:48px">Salvar tempo e automação</button>
+                  <div class="module-sub">Nunca rouba foco, fecha sozinha ao abrir streaming ou jogo e nunca fecha suas janelas.</div>
+                </div>
+
+                <div class="module-subrow stack-gap">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                    <span class="silk-label">Calendário Canvas (.ics opcional)</span>
+                    <span id="tv-ics-badge" class="tag">Não conectado</span>
+                  </div>
+                  <div id="tv-ics-empty" class="module-sub">Nenhum calendário conectado. Sem feed .ics, mostra apenas relógio, hardware, Spotify e itens manuais.</div>
+                  <details class="hw-details" style="margin-top:0;border-top:0;padding-top:0" id="tv-ics-details">
+                    <summary style="justify-content:space-between">
+                      <span>Configurar feed .ics do Canvas</span>
+                      <span class="silk-value">HTTPS</span>
+                    </summary>
+                    <form id="tv-ics-form" class="stack-gap" style="padding-bottom:6px">
+                      <div>
+                        <label class="field-label" for="tv-ics-url">Link do feed .ics do Canvas (https://)</label>
+                        <input id="tv-ics-url" class="input" type="url" placeholder="https://canvas.exemplo.edu.br/feeds/calendars/..." autocomplete="off" spellcheck="false">
+                      </div>
+                      <div class="grid-2">
+                        <button id="btn-tv-ics-save" class="btn-exec" type="submit" style="min-height:48px">Salvar link</button>
+                        <button id="btn-tv-ics-remove" class="key btn-key is-danger" type="button" style="min-height:48px">Remover link</button>
+                      </div>
+                      <div class="module-sub">O endereço fica salvo só neste PC e nunca aparece no histórico nem na API.</div>
+                    </form>
+                  </details>
+                </div>
+
+                <div class="module-subrow stack-gap">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                    <span class="silk-label">Tarefas e entregas manuais</span>
+                    <button id="btn-tv-toggle-task-form" class="key btn-key is-accent-outline" type="button" style="padding:0 10px;min-height:48px" aria-expanded="false" aria-controls="tv-task-form">+ Adicionar</button>
+                  </div>
+                  <form id="tv-task-form" class="stack-gap hidden" style="padding:8px 0;border-top:1px solid var(--divider)">
+                    <div class="grid-2">
+                      <select id="tv-item-tipo" class="select" aria-label="Tipo do item">
+                        <option value="tarefa">Tarefa</option>
+                        <option value="entrega">Entrega / encomenda</option>
+                      </select>
+                      <input id="tv-task-prazo" class="input mono" type="text" maxlength="32" placeholder="Prazo (ex.: 30/12)">
+                    </div>
+                    <div>
+                      <label class="field-label" for="tv-task-title">Descrição</label>
+                      <input id="tv-task-title" class="input" type="text" maxlength="120" placeholder="Ex.: Lista de algoritmos ou pacote em trânsito">
+                    </div>
+                    <button class="btn-exec" type="submit" style="width:100%;min-height:48px">Salvar item</button>
+                  </form>
+                  <div id="tv-tasks-list" class="list-rows">
+                    <div class="list-row" style="padding-inline:0">
+                      <span class="module-sub">Nenhum item cadastrado. A Tela viva não inventa tarefas nem entregas.</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
               <section class="module" id="sec-rotinas" aria-labelledby="rotinas-heading">
                 <div class="module-head">
                   <div class="module-head-left">
@@ -3705,6 +3908,78 @@
     </div>
   </div>
 
+  <!-- GAVETA DE PERFIL POR JOGO DA STEAM -->
+  <div id="game-profile-scrim" class="scrim is-bottom hidden" role="dialog" aria-modal="true" aria-labelledby="gp-game-name">
+    <div class="sheet" style="max-width:500px;margin:0 auto">
+      <div class="module-head">
+        <div class="module-head-left">
+          <span class="silk-label">Perfil · Steam</span>
+          <div id="gp-game-name" class="module-sub" style="color:var(--text);font-weight:600;overflow-wrap:anywhere">Jogo</div>
+        </div>
+        <button id="gp-close-btn" class="key btn-key" type="button" style="min-height:48px;padding:0 14px">Fechar</button>
+      </div>
+      <form id="game-profile-form">
+        <div class="stack-gap" style="max-height:calc(100dvh - 190px);overflow-y:auto;padding:14px 16px">
+          <div>
+            <label class="check-label">
+              <input id="gp-vol-enabled" type="checkbox">
+              Ajustar volume ao abrir
+            </label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 4px">
+              <span class="field-label" style="margin:0">Volume do jogo</span>
+              <span id="gp-vol-readout" class="silk-value mono">Manter atual</span>
+            </div>
+            <input id="gp-vol-slider" class="hw-slider" type="range" min="0" max="100" step="1" value="50" disabled aria-label="Volume do perfil do jogo">
+          </div>
+
+          <div style="border-top:1px solid var(--divider);padding-top:10px">
+            <label class="check-label">
+              <input id="gp-bright-enabled" type="checkbox">
+              Ajustar brilho interno ao abrir (mín. seguro 5%)
+            </label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 4px">
+              <span class="field-label" style="margin:0">Brilho da tela interna</span>
+              <span id="gp-bright-readout" class="silk-value mono">Restaurar normal</span>
+            </div>
+            <div class="gp-presets-4" style="margin-bottom:8px">
+              <button type="button" class="key btn-key mono gp-br-preset" data-gp-br="5">5%</button>
+              <button type="button" class="key btn-key mono gp-br-preset" data-gp-br="40">40%</button>
+              <button type="button" class="key btn-key mono gp-br-preset" data-gp-br="75">75%</button>
+              <button type="button" class="key btn-key mono gp-br-preset" data-gp-br="100">100%</button>
+            </div>
+            <input id="gp-bright-slider" class="hw-slider" type="range" min="5" max="100" step="1" value="80" disabled aria-label="Brilho interno do perfil do jogo">
+          </div>
+
+          <div style="border-top:1px solid var(--divider);padding-top:10px">
+            <label class="field-label" for="gp-scene">Cena ao abrir</label>
+            <select id="gp-scene" class="select">
+              <option value="modo_jogo">Modo jogo (padrão)</option>
+              <option value="normal">Normal (sem trocar cena)</option>
+              <option value="modo_jogo_celular">Jogo no celular (Moonlight)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="check-label">
+              <input id="gp-open-discord" type="checkbox" checked>
+              Abrir Discord junto com o jogo
+            </label>
+          </div>
+
+          <div style="border-top:1px solid var(--divider);padding-top:10px">
+            <span class="field-label">Fechar apps de distração ao iniciar</span>
+            <div id="gp-closable-list" class="stack-gap" style="gap:6px"></div>
+            <div class="module-sub" style="margin-top:6px">Se marcar apps com possível trabalho aberto, o painel sempre pede confirmação antes de fechar.</div>
+          </div>
+        </div>
+        <div class="grid-2" style="padding:12px 16px;border-top:1px solid var(--divider)">
+          <button id="gp-reset-btn" class="key btn-key is-danger" type="button" style="min-height:48px">Restaurar padrão</button>
+          <button id="gp-save-btn" class="btn-exec" type="submit" style="min-height:48px">Salvar perfil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL DE CONFIRMACAO -->
   <div id="confirm-modal" class="scrim hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
     <div id="modal-box" class="modal-box">
@@ -3957,7 +4232,18 @@
         capturar_tela: "Capturando a tela do notebook...",
         gravacao_iniciar: "Iniciando a gravação da tela...",
         gravacao_parar: "Parando e salvando a gravação...",
-        captura_excluir: "Apagando a captura salva..."
+        captura_excluir: "Apagando a captura salva...",
+        tela_viva_ligar: "Ligando a tela viva no segundo monitor...",
+        tela_viva_desligar: "Desligando a tela viva...",
+        tela_viva_configurar: "Salvando configurações da tela viva...",
+        tela_viva_item_salvar: "Salvando item da tela viva...",
+        tela_viva_item_excluir: "Removendo item da tela viva...",
+        jogo_perfil_salvar: "Salvando perfil do jogo...",
+        jogo_perfil_excluir: "Restaurando perfil padrão do jogo...",
+        modo_foco_iniciar: "Preparando o modo foco de estudo...",
+        modo_foco_pausar: "Pausando a sessão de foco...",
+        modo_foco_retomar: "Retomando a sessão de foco...",
+        modo_foco_encerrar: "Encerrando foco e restaurando ajustes..."
       };
 
       /* --- FOCUS TRAP & DIALOG HELPERS --- */
@@ -4071,6 +4357,17 @@
         if (command === "gravacao_iniciar") return { kind: "ok", title: "Gravação iniciada", msg: "A tela está sendo gravada com limite de segurança." };
         if (command === "gravacao_parar") return { kind: "ok", title: "Gravação salva", msg: "O vídeo foi salvo em Downloads\\Chulapito\\Capturas." };
         if (command === "captura_excluir") return { kind: "ok", title: "Captura apagada", msg: "O arquivo foi removido do notebook." };
+        if (command === "tela_viva_ligar") return { kind: "ok", title: "Tela viva ligada", msg: "Relógio, hardware e tarefas reais estão no segundo monitor sem roubar foco." };
+        if (command === "tela_viva_desligar") return { kind: "ok", title: "Tela viva desligada", msg: "O segundo monitor voltou ao normal." };
+        if (command === "tela_viva_configurar") return { kind: "ok", title: "Tela viva atualizada", msg: d.message || "Configurações salvas com segurança." };
+        if (command === "tela_viva_item_salvar") return { kind: "ok", title: "Item adicionado", msg: "Salvo localmente para aparecer na Tela viva." };
+        if (command === "tela_viva_item_excluir") return { kind: "ok", title: "Item removido", msg: "O item saiu da Tela viva." };
+        if (command === "jogo_perfil_salvar") return { kind: "ok", title: "Perfil salvo", msg: "As preferências serão aplicadas quando abrir este jogo." };
+        if (command === "jogo_perfil_excluir") return { kind: "ok", title: "Perfil restaurado", msg: "Este jogo voltou a usar o modo jogo padrão." };
+        if (command === "modo_foco_iniciar") return { kind: "ok", title: "Modo foco iniciado", msg: "Contando " + (d.minutos_meta || req.minutos || 45) + " minutos. Bom estudo!" };
+        if (command === "modo_foco_pausar") return { kind: "ok", title: "Foco pausado", msg: "A contagem parou. Toque em Retomar quando voltar." };
+        if (command === "modo_foco_retomar") return { kind: "ok", title: "Foco retomado", msg: "Contagem em andamento novamente." };
+        if (command === "modo_foco_encerrar") return { kind: "ok", title: "Sessão de foco encerrada", msg: "Brilho e volume voltaram ao normal." };
         if (command === "bloquear") return { kind: "ok", title: "Notebook bloqueado", msg: "O brilho voltou ao normal e a tela foi bloqueada." };
         if (command === "desligar") return { kind: "warn", title: "Desligamento agendado", msg: "O notebook vai desligar em 30 segundos. Toque em Cancelar desligar se mudar de ideia." };
         if (command === "reiniciar") return { kind: "warn", title: "Reinício agendado", msg: "O notebook vai reiniciar em 30 segundos. Toque em Cancelar desligar se mudar de ideia." };
@@ -4110,6 +4407,10 @@
         if (errLow.includes("privacidade") || errLow.includes("janela sensivel") || (data && data.needs_confirmation)) return { kind: "warn", title: "Confirme antes de capturar", msg: "Há um aplicativo sensível aberto na tela. Confirme para continuar com o print ou gravação.", retryable: false };
         if (errLow.includes("endereco privado") || errLow.includes("rede local") || errLow.includes("ssrf")) return { kind: "err", title: "Endereço não permitido", msg: "Só é possível baixar arquivos da internet pública usando https://.", retryable: false };
         if (errLow.includes("gravacao ja") || errLow.includes("gravacao em andamento")) return { kind: "warn", title: "Já existe uma gravação ativa", msg: "Pare a gravação atual antes de começar outra.", retryable: false };
+        if (errLow.includes("segundo monitor nao encontrado")) return { kind: "warn", title: "Segundo monitor não encontrado", msg: "Conecte ou ligue o segundo monitor para usar a Tela viva.", retryable: false };
+        if (errLow.includes("sessao de foco em andamento")) return { kind: "warn", title: "Já existe um foco em andamento", msg: "Pause ou encerre a sessão atual antes de começar outra.", retryable: false };
+        if (errLow.includes("brilho deve ser inteiro")) return { kind: "err", title: "Confira o brilho do perfil", msg: "O brilho da tela interna vai de 5 a 100% (a tela nunca é desligada).", retryable: false };
+        if (errLow.includes("calendario") || errLow.includes(".ics")) return { kind: "err", title: "Link de calendário não aceito", msg: "Use um endereço https:// público do feed .ics do Canvas.", retryable: false };
         if (errLow.includes("arquivo vazio")) return { kind: "err", title: "Arquivo vazio", msg: "Escolha outro arquivo e tente novamente.", retryable: false };
         if (errLow.includes("dominio") || errLow.includes("https") || errLow.includes("url") || errLow.includes("link") || errLow.includes("credenciais") || errLow.includes("porta")) {
           const isStr = command === "abrir_video" || command === "abrir_video_do_celular";
@@ -4423,6 +4724,15 @@
         { title: "Downloads no notebook", sub: "Trocar · Baixar links https:// em Downloads\\Chulapito", kw: "download baixar arquivo link progresso pausar cancelar", action: "page", page: "enviar" },
         { title: "Print e gravação rápida da tela", sub: "Trocar · Capturar monitor principal, 2º ou ambos", kw: "print captura screenshot gravar tela video", action: "page", page: "enviar" },
         { title: "Horário de silêncio", sub: "Sistema · Silenciar avisos no celular à noite", kw: "silencio horario nao perturbe avisos noite", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "quiet-hours-badge" },
+        { title: "Modo foco de estudo", sub: "Início · Timer 25, 45 ou 60 min", kw: "foco estudo pomodoro concentracao timer", action: "page", page: "inicio", scrollToId: "focus-panel" },
+        { title: "Iniciar modo foco (45 min)", sub: "Início · Começa sessão de foco", kw: "ativar iniciar comecar foco estudo", action: "focus_start" },
+        { title: "Pausar modo foco", sub: "Início · Pausa a contagem do foco", kw: "pausar foco estudo timer", action: "cmd", cmd: "modo_foco_pausar" },
+        { title: "Retomar modo foco", sub: "Início · Volta a contar o foco", kw: "retomar continuar foco estudo", action: "cmd", cmd: "modo_foco_retomar" },
+        { title: "Encerrar modo foco", sub: "Início · Finaliza e restaura brilho e volume", kw: "encerrar parar finalizar foco estudo", action: "cmd", cmd: "modo_foco_encerrar" },
+        { title: "Tela viva (2º monitor)", sub: "Sistema · Automações, ociosidade e tarefas", kw: "tela viva segundo monitor ambiente descanso calendario ics tarefas entregas", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-tela-viva" },
+        { title: "Ligar tela viva", sub: "2º monitor · Relógio, hardware e tarefas", kw: "ligar ativar abrir tela viva segundo monitor", action: "cmd", cmd: "tela_viva_ligar" },
+        { title: "Desligar tela viva", sub: "2º monitor · Fecha a tela viva", kw: "desligar fechar sair parar tela viva", action: "cmd", cmd: "tela_viva_desligar" },
+        { title: "Perfis de jogos da Steam", sub: "Jogos · Volume, brilho, Discord e apps por jogo", kw: "perfil jogo steam configurar volume brilho", action: "page", page: "jogos", scrollToId: "steam-heading" },
         { title: "Brilho mínimo", sub: "Início · Reduz brilho da tela interna", kw: "brilho minimo escuro tela interna", action: "cmd", cmd: "brilho_minimo" },
         { title: "Restaurar brilho", sub: "Início · Volta o brilho normal", kw: "brilho restaurar claro tela", action: "cmd", cmd: "brilho_restaurar" },
         { title: "Rotinas por horário", sub: "Sistema · Automações", kw: "rotinas horario agenda programar", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-rotinas" },
@@ -4501,6 +4811,7 @@
             else if (item.action === "canvas") sendCommand("enviar_link", { url: "https://canvas.exemplo.edu.br", monitor: "principal" }, null);
             else if (item.action === "steam_game") sendCommand("abrir_jogo_steam", { id: item.gameId }, null);
             else if (item.action === "voice") startVoiceSession({ mode: "tap" });
+            else if (item.action === "focus_start") startFocusSessionFlow(45);
             else if (item.action === "cmd") sendCommand(item.cmd, null, null);
           });
           searchResults.appendChild(btn);
@@ -4906,6 +5217,25 @@
         if (document.activeElement !== presChk) presChk.checked = Boolean(pres.enabled);
         document.getElementById("pc-sunshine").textContent = d.sunshine_instalado ? (d.sunshine_rodando ? "Pronto" : "Parado") : "Aguardando";
         document.getElementById("pc-sunshine-sub").textContent = d.sunshine_instalado ? "Moonlight na rede privada" : "Instale o Sunshine";
+        if (d.tela_viva) {
+          const tvOn = Boolean(d.tela_viva.visivel);
+          const pcTv = document.getElementById("pc-telaviva");
+          const pcTvSub = document.getElementById("pc-telaviva-sub");
+          if (pcTv) pcTv.textContent = tvOn ? "Ativa" : (d.tela_viva.ativo_ocioso ? "Automática" : "Desligada");
+          if (pcTvSub) pcTvSub.textContent = d.tela_viva.ativo_ocioso ? ("Após " + d.tela_viva.minutos_ocioso + " min ocioso") : "2º monitor";
+          const strip = document.getElementById("home-tela-viva-strip");
+          if (strip) strip.classList.toggle("hidden", !tvOn);
+        }
+        if (d.foco && typeof applyFocusState === "function") {
+          applyFocusState(d.foco);
+        }
+        const gEnvBanner = document.getElementById("game-env-banner");
+        if (gEnvBanner) {
+          const isGameScene = d.cena_ativa === "modo_jogo" || d.cena_ativa === "modo_jogo_celular";
+          gEnvBanner.classList.toggle("hidden", !(isGameScene && d.pode_desfazer));
+          const gn = document.getElementById("game-env-name");
+          if (gn) gn.textContent = d.cena_ativa === "modo_jogo_celular" ? "Jogo no celular (Moonlight)" : "Modo jogo";
+        }
         document.getElementById("pc-media").textContent = (midia.active && (midia.title || midia.artist)) ? ([midia.title, midia.artist].filter(Boolean).join(" — ")) : "Nada tocando";
         document.getElementById("pc-media-sub").textContent = midia.active ? ((midia.app || "Windows") + (midia.status ? " · " + midia.status : "")) : "Spotify e mídia";
         if (d.online_desde) {
@@ -4973,9 +5303,13 @@
         } catch (e) {}
       }
 
+      let cachedSteamClosable = [];
+      let cachedSteamProfiles = {};
       function renderSteamGames(data, quiet) {
         const jogos = (data && Array.isArray(data.jogos)) ? data.jogos : [];
         cachedSteamGames = jogos;
+        if (data && Array.isArray(data.closable_apps)) cachedSteamClosable = data.closable_apps;
+        if (data && data.perfis && typeof data.perfis === "object") cachedSteamProfiles = data.perfis;
         if (quiet) return;
         const grid = document.getElementById("games-grid");
         const sum = document.getElementById("games-summary");
@@ -4990,9 +5324,13 @@
         notice.classList.add("hidden");
         sum.textContent = jogos.length + (jogos.length === 1 ? " jogo instalado" : " jogos instalados");
         jogos.forEach(function (g) {
-          const card = document.createElement("button");
-          card.type = "button";
-          card.className = "key game-card";
+          const prof = g.perfil || cachedSteamProfiles[g.id] || null;
+          const shell = document.createElement("article");
+          shell.className = "key game-card-shell";
+
+          const launchBtn = document.createElement("button");
+          launchBtn.type = "button";
+          launchBtn.className = "game-launch-btn";
           const cw = document.createElement("div"); cw.className = "game-cover-wrap";
           const img = document.createElement("img"); img.alt = g.nome; img.className = "hidden";
           const fb = document.createElement("div"); fb.className = "game-cover-fb"; fb.textContent = g.nome;
@@ -5003,14 +5341,34 @@
           const meta = document.createElement("div"); meta.className = "game-meta";
           const sp = document.createElement("span"); sp.className = "mono"; sp.textContent = g.tamanho || "Steam";
           meta.appendChild(sp);
+          const ptag = document.createElement("span");
+          ptag.className = prof ? "tag accent" : "tag";
+          ptag.textContent = prof ? "Perfil próprio" : "Padrão";
+          meta.appendChild(ptag);
           if (g.atualizacao_pendente) {
             const tg = document.createElement("span"); tg.className = "tag warn"; tg.textContent = "Atualização";
             meta.appendChild(tg);
           }
           body.appendChild(title); body.appendChild(meta);
-          card.appendChild(cw); card.appendChild(body);
-          card.addEventListener("click", function () { haptic(14); sendCommand("abrir_jogo_steam", { id: g.id }, card); });
-          grid.appendChild(card);
+          launchBtn.appendChild(cw); launchBtn.appendChild(body);
+          launchBtn.addEventListener("click", function () {
+            haptic(14);
+            launchSteamGameWithConfirm(g, launchBtn);
+          });
+
+          const cfgBtn = document.createElement("button");
+          cfgBtn.type = "button";
+          cfgBtn.className = "game-cfg-btn";
+          cfgBtn.setAttribute("aria-label", "Configurar perfil de " + g.nome);
+          cfgBtn.innerHTML = '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg><span>Perfil</span>';
+          cfgBtn.addEventListener("click", function () {
+            haptic(10);
+            openGameProfileSheet(g, prof);
+          });
+
+          shell.appendChild(launchBtn);
+          shell.appendChild(cfgBtn);
+          grid.appendChild(shell);
         });
       }
 
@@ -5381,6 +5739,15 @@
         else if (cmd === "gravacao_iniciar") s = ok ? "Você iniciou uma gravação curta da tela." : "Não foi possível iniciar a gravação.";
         else if (cmd === "gravacao_parar") s = ok ? "Você parou e salvou uma gravação da tela." : "Não foi possível parar a gravação.";
         else if (cmd === "captura_excluir") s = ok ? "Você apagou uma captura salva." : "Não foi possível apagar a captura.";
+        else if (cmd === "tela_viva_ligar") s = ok ? "Você ligou a Tela viva no segundo monitor." : "Não foi possível ligar a Tela viva.";
+        else if (cmd === "tela_viva_desligar") s = ok ? "Você desligou a Tela viva." : "Não foi possível desligar a Tela viva.";
+        else if (cmd === "tela_viva_configurar" || cmd === "tela_viva_item_salvar" || cmd === "tela_viva_item_excluir") s = ok ? "Você atualizou a Tela viva." : "Não foi possível atualizar a Tela viva.";
+        else if (cmd === "jogo_perfil_salvar") s = ok ? "Você salvou o perfil de um jogo da Steam." : "Não foi possível salvar o perfil do jogo.";
+        else if (cmd === "jogo_perfil_excluir") s = ok ? "Você restaurou o perfil padrão de um jogo." : "Não foi possível restaurar o perfil do jogo.";
+        else if (cmd === "modo_foco_iniciar") s = ok ? "Você iniciou uma sessão de foco de estudo." : "Não foi possível iniciar o modo foco.";
+        else if (cmd === "modo_foco_pausar") s = ok ? "Você pausou a sessão de foco." : "Não foi possível pausar o foco.";
+        else if (cmd === "modo_foco_retomar") s = ok ? "Você retomou a sessão de foco." : "Não foi possível retomar o foco.";
+        else if (cmd === "modo_foco_encerrar") s = ok ? "Você encerrou a sessão de foco e restaurou brilho e volume." : "Não foi possível encerrar o foco.";
         else if (cmd.startsWith("tecla_") || cmd.startsWith("mouse_") || cmd.startsWith("rolagem_")) s = ok ? "Você usou o controle remoto ou mouse virtual." : "Não foi possível enviar o toque.";
         else s = ok ? "Uma ação foi concluída no notebook." : "Uma tentativa não foi aceita pelo notebook.";
         return { date: it.date || "", kind: kind, sentence: when + " — " + s, detailCode: cmd };
@@ -6446,10 +6813,10 @@
 
       const VOICE_EXAMPLES = [
         "Modo cinema",
+        "Modo foco 45 minutos",
+        "Ligar tela viva",
         "Volume 30",
         "Pausar",
-        "Pular abertura",
-        "Bloquear notebook",
         "Dormir em 30 minutos"
       ];
       const VOICE_MAX_CHARS = 160;
@@ -6469,9 +6836,37 @@
           .replace(/\s+/g, " ")
           .trim();
         if (!norm) return null;
-        // Bloqueia explicitamente comandos perigosos ou livres (janelas, texto, links, shell).
-        if (/\b(fechar|encerrar|matar|kill|digitar|escrever|enviar|mandar|link|url|http|https|script|cmd|powershell|bash|shell|terminal|apagar|deletar|excluir|historico|backup|rotina)\b|&&|\|\||[<>]/.test(norm)) {
+        // Bloqueia explicitamente comandos perigosos ou livres; permite apenas "encerrar [o] [modo] foco".
+        if (/\b(fechar|encerrar(?! (?:o )?(?:modo )?foco$)|matar|kill|digitar|escrever|enviar|mandar|link|url|http|https|script|cmd|powershell|bash|shell|terminal|apagar|deletar|excluir|historico|backup|rotina)\b|&&|\|\||[<>]/.test(norm)) {
           return null;
+        }
+
+        // 0) Etapa 3: Modo foco & Tela viva (lista fechada)
+        const focoStartMatch = norm.match(/^(?:ativar |ligar |iniciar |comecar )?(?:o )?(?:modo )?foco(?: (-?\d+(?:[.,]\d+)?)\s*(?:minutos?|min))?$/);
+        if (focoStartMatch && !/^(?:pausar|retomar|continuar|encerrar|parar|finalizar)/.test(norm)) {
+          let mins = 45;
+          if (focoStartMatch[1]) {
+            const rawM = focoStartMatch[1];
+            if (rawM.indexOf(".") !== -1 || rawM.indexOf(",") !== -1 || rawM.indexOf("-") !== -1) return null;
+            mins = parseInt(rawM, 10);
+            if (isNaN(mins) || mins < 5 || mins > 180) return null;
+          }
+          return { command: "modo_foco_iniciar", extra: { minutos: mins, volume_spotify: 20, fechar_distracoes: [] }, label: "Modo foco (" + mins + " min)", requiresConfirm: true };
+        }
+        if (/^pausar (?:o )?(?:modo )?foco$/.test(norm)) {
+          return { command: "modo_foco_pausar", extra: null, label: "Pausar modo foco", requiresConfirm: false };
+        }
+        if (/^(?:retomar|continuar) (?:o )?(?:modo )?foco$/.test(norm)) {
+          return { command: "modo_foco_retomar", extra: null, label: "Retomar modo foco", requiresConfirm: false };
+        }
+        if (/^(?:encerrar|parar|finalizar|sair do) (?:o )?(?:modo )?foco$/.test(norm)) {
+          return { command: "modo_foco_encerrar", extra: null, label: "Encerrar modo foco", requiresConfirm: false };
+        }
+        if (/^(?:ligar|ativar|abrir) (?:a )?tela viva$/.test(norm)) {
+          return { command: "tela_viva_ligar", extra: null, label: "Ligar tela viva", requiresConfirm: false };
+        }
+        if (/^(?:desligar|desativar|sair da) (?:a )?tela viva$/.test(norm)) {
+          return { command: "tela_viva_desligar", extra: null, label: "Desligar tela viva", requiresConfirm: false };
         }
 
         // 1) Volume especifico 0..100 (rejeita negativos, decimais e > 100)
@@ -7132,10 +7527,434 @@
       installBtn.addEventListener("click", triggerInstall);
       sideInstallBtn.addEventListener("click", triggerInstall);
 
+      /* --- ETAPA 3: MODO FOCO, PERFIS DE JOGO & TELA VIVA --- */
+      let selectedFocusMin = 45;
+      let focusStateCache = { ativo: false, status: "inativo", restante_seg: 0, focado_seg: 0, pausas: 0, minutos_meta: 45 };
+      let focusTickTimer = null;
+      let selectedTvIdleMin = 5;
+      let activeProfileGame = null;
+
+      function fmtMMSS(sec) {
+        const s = Math.max(0, parseInt(sec || 0, 10));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+      }
+
+      function applyFocusState(f) {
+        if (!f || typeof f !== "object") return;
+        focusStateCache = Object.assign({}, focusStateCache, f);
+        const badge = document.getElementById("focus-state-badge");
+        const idleView = document.getElementById("focus-idle-view");
+        const activeView = document.getElementById("focus-active-view");
+        const sumView = document.getElementById("focus-summary-view");
+        const active = Boolean(f.ativo);
+        if (idleView) idleView.classList.toggle("hidden", active);
+        if (activeView) activeView.classList.toggle("hidden", !active);
+
+        if (badge) {
+          badge.textContent = !active ? "Inativo" : (f.status === "pausado" ? "Pausado" : "Focando");
+          badge.className = !active ? "tag" : (f.status === "pausado" ? "tag warn" : "tag ok");
+        }
+        if (active) {
+          const led = document.getElementById("focus-live-led");
+          const lbl = document.getElementById("focus-live-label");
+          const cd = document.getElementById("focus-countdown");
+          const pc = document.getElementById("focus-pause-count");
+          const fill = document.getElementById("focus-progress-fill");
+          const meter = document.getElementById("focus-progress-meter");
+          const pBtn = document.getElementById("btn-focus-pause");
+          const rBtn = document.getElementById("btn-focus-resume");
+          const paused = f.status === "pausado";
+          if (led) led.className = paused ? "led is-warn" : "led is-accent";
+          if (lbl) lbl.textContent = paused ? "Pausado" : "Focando";
+          if (cd) cd.textContent = fmtMMSS(f.restante_seg);
+          if (pc) pc.textContent = "Pausas: " + (f.pausas || 0);
+          const total = Math.max(1, (f.minutos_meta || 45) * 60);
+          const pct = Math.max(0, Math.min(100, Math.round(((f.focado_seg || 0) / total) * 100)));
+          if (fill) fill.style.width = pct + "%";
+          if (meter) meter.setAttribute("aria-valuenow", String(pct));
+          if (pBtn) pBtn.classList.toggle("hidden", paused);
+          if (rBtn) rBtn.classList.toggle("hidden", !paused);
+          if (sumView) sumView.classList.add("hidden");
+        } else if (f.ultimo_resumo && sumView && !f._hideSummary) {
+          const sm = f.ultimo_resumo;
+          const mDone = Math.max(0, Math.round((sm.focado_seg || 0) / 60));
+          const txt = "Tempo focado: " + (sm.focado_seg < 60 ? (sm.focado_seg + "s") : (mDone + " min")) + " · Pausas: " + (sm.pausas || 0) + " · Brilho e volume restaurados";
+          const line = document.getElementById("focus-summary-line");
+          if (line) line.textContent = txt;
+          sumView.classList.remove("hidden");
+        }
+
+        const nt = f.proxima_tarefa;
+        const ntIdle = document.getElementById("focus-next-task-idle");
+        const ntIdleTxt = document.getElementById("focus-next-task-idle-text");
+        const ntLive = document.getElementById("focus-next-task-live");
+        const ntLiveTxt = document.getElementById("focus-next-task-live-text");
+        if (nt && nt.titulo) {
+          const label = nt.titulo + (nt.prazo ? (" · " + nt.prazo) : "");
+          if (ntIdle && ntIdleTxt) { ntIdleTxt.textContent = label; ntIdle.classList.remove("hidden"); }
+          if (ntLive && ntLiveTxt) { ntLiveTxt.textContent = label; ntLive.classList.remove("hidden"); }
+        } else {
+          if (ntIdle) ntIdle.classList.add("hidden");
+          if (ntLive) ntLive.classList.add("hidden");
+        }
+      }
+
+      async function fetchFocusState() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const resp = await fetchWithTimeout("/foco", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.ok) applyFocusState(await resp.json());
+        } catch (e) {}
+      }
+
+      function startFocusTick() {
+        if (focusTickTimer) clearInterval(focusTickTimer);
+        focusTickTimer = setInterval(function () {
+          if (!focusStateCache.ativo || focusStateCache.status !== "ativo") return;
+          if (focusStateCache.restante_seg > 0) {
+            focusStateCache.restante_seg -= 1;
+            focusStateCache.focado_seg = (focusStateCache.focado_seg || 0) + 1;
+            const cd = document.getElementById("focus-countdown");
+            if (cd) cd.textContent = fmtMMSS(focusStateCache.restante_seg);
+          }
+        }, 1000);
+      }
+
+      async function startFocusSessionFlow(minutos, confirmado) {
+        const chk = document.getElementById("focus-close-distractions");
+        const wantClose = chk ? Boolean(chk.checked) : false;
+        const closeList = wantClose ? cachedSteamClosable.map(function (c) { return c.process; }).filter(function (p) { return p.toLowerCase() !== "chrome.exe"; }) : [];
+        const res = await sendCommand("modo_foco_iniciar", {
+          minutos: minutos || selectedFocusMin,
+          volume_spotify: 20,
+          fechar_distracoes: closeList,
+          abrir_canvas: true,
+          confirmado: Boolean(confirmado)
+        }, document.getElementById("btn-focus-start"), { skipRefresh: true });
+        if (res && res.status === 409 && res.data && res.data.needs_confirmation && !confirmado) {
+          openConfirmModal({
+            title: "Iniciar modo foco?",
+            desc: "Antes de começar a sessão, o painel vai pedir para fechar educadamente os aplicativos abaixo.",
+            listLines: ["Fechar: " + (res.data.apps_para_fechar || []).join(", "), "Duração: " + (minutos || selectedFocusMin) + " min"],
+            confirmText: "Fechar e iniciar foco",
+            variant: "warn",
+            onConfirm: function () { startFocusSessionFlow(minutos || selectedFocusMin, true); }
+          });
+          return;
+        }
+        if (res && res.ok) {
+          applyFocusState(res.data);
+          fetchLiveState();
+        }
+      }
+
+      document.querySelectorAll(".focus-min-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectedFocusMin = parseInt(btn.getAttribute("data-focus-min"), 10) || 45;
+          document.querySelectorAll(".focus-min-btn").forEach(function (b) {
+            const on = b === btn;
+            b.classList.toggle("is-selected", on);
+            b.setAttribute("aria-pressed", String(on));
+          });
+          const lbl = document.getElementById("btn-focus-start-label");
+          if (lbl) lbl.textContent = "Iniciar foco (" + selectedFocusMin + " min)";
+        });
+      });
+      document.getElementById("btn-focus-start").addEventListener("click", function () { startFocusSessionFlow(selectedFocusMin, false); });
+      document.getElementById("btn-focus-pause").addEventListener("click", async function () {
+        const res = await sendCommand("modo_foco_pausar", null, this, { skipRefresh: true });
+        if (res && res.ok) applyFocusState(res.data);
+      });
+      document.getElementById("btn-focus-resume").addEventListener("click", async function () {
+        const res = await sendCommand("modo_foco_retomar", null, this, { skipRefresh: true });
+        if (res && res.ok) applyFocusState(res.data);
+      });
+      document.getElementById("btn-focus-stop").addEventListener("click", async function () {
+        const res = await sendCommand("modo_foco_encerrar", null, this, { skipRefresh: true });
+        if (res && res.ok) { applyFocusState(res.data); fetchLiveState(); }
+      });
+      document.getElementById("btn-focus-dismiss-summary").addEventListener("click", function () {
+        focusStateCache._hideSummary = true;
+        document.getElementById("focus-summary-view").classList.add("hidden");
+      });
+      startFocusTick();
+
+      /* --- PERFIL POR JOGO DA STEAM --- */
+      const gpScrim = document.getElementById("game-profile-scrim");
+      const gpVolChk = document.getElementById("gp-vol-enabled");
+      const gpVolSlider = document.getElementById("gp-vol-slider");
+      const gpVolReadout = document.getElementById("gp-vol-readout");
+      const gpBrChk = document.getElementById("gp-bright-enabled");
+      const gpBrSlider = document.getElementById("gp-bright-slider");
+      const gpBrReadout = document.getElementById("gp-bright-readout");
+      const gpScene = document.getElementById("gp-scene");
+      const gpDiscord = document.getElementById("gp-open-discord");
+      const gpClosableList = document.getElementById("gp-closable-list");
+      const gpResetBtn = document.getElementById("gp-reset-btn");
+
+      function syncGpReadouts() {
+        gpVolSlider.disabled = !gpVolChk.checked;
+        gpVolReadout.textContent = gpVolChk.checked ? (gpVolSlider.value + "%") : "Manter atual";
+        gpBrSlider.disabled = !gpBrChk.checked;
+        gpBrReadout.textContent = gpBrChk.checked ? (gpBrSlider.value + "%") : "Restaurar normal";
+      }
+      gpVolChk.addEventListener("change", syncGpReadouts);
+      gpVolSlider.addEventListener("input", syncGpReadouts);
+      gpBrChk.addEventListener("change", syncGpReadouts);
+      gpBrSlider.addEventListener("input", syncGpReadouts);
+      document.querySelectorAll(".gp-br-preset").forEach(function (b) {
+        b.addEventListener("click", function () {
+          gpBrChk.checked = true;
+          gpBrSlider.value = b.getAttribute("data-gp-br");
+          syncGpReadouts();
+        });
+      });
+
+      function openGameProfileSheet(game, prof) {
+        activeProfileGame = game;
+        document.getElementById("gp-game-name").textContent = game.nome;
+        const p = prof || null;
+        gpVolChk.checked = Boolean(p && typeof p.volume === "number");
+        gpVolSlider.value = gpVolChk.checked ? String(p.volume) : "50";
+        gpBrChk.checked = Boolean(p && typeof p.brilho === "number");
+        gpBrSlider.value = gpBrChk.checked ? String(p.brilho) : "80";
+        gpScene.value = (p && p.cena) ? p.cena : "modo_jogo";
+        gpDiscord.checked = p ? (p.discord !== false) : true;
+        gpResetBtn.disabled = !p;
+
+        const chosen = new Set((p && Array.isArray(p.fechar_apps)) ? p.fechar_apps.map(function (x) { return String(x).toLowerCase(); }) : []);
+        gpClosableList.innerHTML = "";
+        cachedSteamClosable.forEach(function (app) {
+          const lb = document.createElement("label"); lb.className = "check-label";
+          const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = app.process;
+          cb.checked = chosen.has(String(app.process).toLowerCase());
+          lb.appendChild(cb);
+          lb.appendChild(document.createTextNode(" " + app.label));
+          gpClosableList.appendChild(lb);
+        });
+        syncGpReadouts();
+        gpScrim.classList.remove("hidden");
+        setShellInert(true);
+      }
+
+      function closeGameProfileSheet() {
+        gpScrim.classList.add("hidden");
+        setShellInert(false);
+        activeProfileGame = null;
+      }
+      document.getElementById("gp-close-btn").addEventListener("click", closeGameProfileSheet);
+      gpScrim.addEventListener("click", function (ev) { if (ev.target === gpScrim) closeGameProfileSheet(); });
+
+      document.getElementById("game-profile-form").addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        if (!activeProfileGame) return;
+        const closeChecked = Array.from(gpClosableList.querySelectorAll("input[type='checkbox']:checked")).map(function (c) { return c.value; });
+        const payload = {
+          id: activeProfileGame.id,
+          volume: gpVolChk.checked ? parseInt(gpVolSlider.value, 10) : null,
+          brilho: gpBrChk.checked ? Math.max(5, parseInt(gpBrSlider.value, 10)) : null,
+          cena: gpScene.value,
+          discord: Boolean(gpDiscord.checked),
+          fechar_apps: closeChecked
+        };
+        const res = await sendCommand("jogo_perfil_salvar", payload, document.getElementById("gp-save-btn"), { skipRefresh: true });
+        if (res && res.ok) {
+          closeGameProfileSheet();
+          fetchSteamGames({ quiet: false });
+        }
+      });
+      gpResetBtn.addEventListener("click", async function () {
+        if (!activeProfileGame) return;
+        const res = await sendCommand("jogo_perfil_excluir", { id: activeProfileGame.id }, gpResetBtn, { skipRefresh: true });
+        if (res && res.ok) {
+          closeGameProfileSheet();
+          fetchSteamGames({ quiet: false });
+        }
+      });
+
+      async function launchSteamGameWithConfirm(game, btn, confirmado) {
+        const res = await sendCommand("abrir_jogo_steam", { id: game.id, confirmado: Boolean(confirmado) }, btn, { skipRefresh: true });
+        if (res && res.status === 409 && res.data && res.data.needs_confirmation && !confirmado) {
+          const lines = ["Fechar: " + (res.data.apps_para_fechar || []).join(", ")];
+          const pr = res.data.perfil || {};
+          const adj = [];
+          if (typeof pr.volume === "number") adj.push("Volume: " + pr.volume + "%");
+          if (typeof pr.brilho === "number") adj.push("Brilho: " + pr.brilho + "%");
+          if (adj.length) lines.push(adj.join(" · "));
+          lines.push("Você pode reverter depois em Desfazer ambiente.");
+          openConfirmModal({
+            title: "Abrir " + game.nome + "?",
+            desc: "O perfil deste jogo vai ajustar o notebook e pedir para fechar educadamente os apps abaixo antes de iniciar.",
+            listLines: lines,
+            confirmText: "Abrir jogo",
+            variant: "warn",
+            onConfirm: function () { launchSteamGameWithConfirm(game, btn, true); }
+          });
+          return;
+        }
+        if (res && res.ok) fetchLiveState();
+      }
+      document.getElementById("btn-game-undo-env").addEventListener("click", function () { sendCommand("desfazer_ultimo_modo", null, this); });
+
+      /* --- TELA VIVA (2o MONITOR) --- */
+      function renderTelaViva(d) {
+        if (!d || typeof d !== "object") return;
+        const badge = document.getElementById("tv-status-badge");
+        const btnOn = document.getElementById("btn-tv-on");
+        const btnOff = document.getElementById("btn-tv-off");
+        const note = document.getElementById("tv-monitor-note");
+        const strip = document.getElementById("home-tela-viva-strip");
+        const vis = Boolean(d.visivel);
+        const hasSec = d.monitor_secundario_disponivel !== false;
+        if (badge) {
+          badge.textContent = vis ? "Ligada" : (d.ativo_ocioso ? "Automática" : "Desligada");
+          badge.className = vis ? "tag ok" : (d.ativo_ocioso ? "tag info" : "tag");
+        }
+        if (btnOn) btnOn.disabled = !hasSec;
+        if (btnOff) btnOff.disabled = !vis;
+        if (note) {
+          if (!hasSec) { note.textContent = "Nenhum segundo monitor detectado agora."; note.classList.remove("hidden"); }
+          else if (d.motivo_oculta && !vis) { note.textContent = "Oculta agora: " + d.motivo_oculta + "."; note.classList.remove("hidden"); }
+          else note.classList.add("hidden");
+        }
+        if (strip) strip.classList.toggle("hidden", !vis);
+
+        const autoChk = document.getElementById("tv-auto-idle");
+        if (autoChk && document.activeElement !== autoChk) autoChk.checked = Boolean(d.ativo_ocioso);
+        if (typeof d.minutos_ocioso === "number") {
+          selectedTvIdleMin = d.minutos_ocioso;
+          document.querySelectorAll(".tv-idle-btn").forEach(function (b) {
+            const on = parseInt(b.getAttribute("data-idle-min"), 10) === selectedTvIdleMin;
+            b.classList.toggle("is-selected", on);
+            b.setAttribute("aria-pressed", String(on));
+          });
+        }
+
+        const icsBadge = document.getElementById("tv-ics-badge");
+        const icsEmpty = document.getElementById("tv-ics-empty");
+        if (icsBadge && icsEmpty) {
+          if (d.has_canvas_ics) {
+            icsBadge.textContent = "Conectado";
+            icsBadge.className = "tag ok";
+            icsEmpty.textContent = "Feed configurado (" + (d.canvas_host || "HTTPS") + ")" + (d.last_sync_at ? (" · sync " + d.last_sync_at) : "") + (d.sync_error ? (" · aviso: " + d.sync_error) : "");
+          } else {
+            icsBadge.textContent = "Não conectado";
+            icsBadge.className = "tag";
+            icsEmpty.textContent = "Nenhum calendário conectado. Sem feed .ics, mostra apenas relógio, hardware, Spotify e itens manuais.";
+          }
+        }
+
+        const box = document.getElementById("tv-tasks-list");
+        if (!box) return;
+        box.innerHTML = "";
+        const allItems = []
+          .concat((d.tarefas_canvas || []).map(function (x) { return Object.assign({}, x, { tipo: "canvas" }); }))
+          .concat((d.tarefas || []).map(function (x) { return Object.assign({}, x, { tipo: "tarefa" }); }))
+          .concat((d.entregas || []).map(function (x) { return Object.assign({}, x, { tipo: "entrega" }); }));
+        if (!allItems.length) {
+          box.innerHTML = '<div class="list-row" style="padding-inline:0"><span class="module-sub">Nenhum item cadastrado. A Tela viva não inventa tarefas nem entregas.</span></div>';
+          return;
+        }
+        allItems.forEach(function (it) {
+          const row = document.createElement("div"); row.className = "list-row"; row.style.paddingInline = "0";
+          const main = document.createElement("div"); main.style.minWidth = "0"; main.style.flex = "1";
+          const tt = document.createElement("div"); tt.style.fontWeight = "600"; tt.style.overflowWrap = "anywhere"; tt.textContent = it.titulo;
+          const sb = document.createElement("div"); sb.className = "module-sub mono";
+          sb.textContent = (it.tipo === "canvas" ? "Canvas" : (it.tipo === "entrega" ? "Entrega" : "Tarefa")) + (it.prazo ? (" · " + it.prazo) : "");
+          main.appendChild(tt); main.appendChild(sb);
+          row.appendChild(main);
+          if (it.id) {
+            const del = document.createElement("button"); del.type = "button"; del.className = "key btn-key is-danger";
+            del.style.minHeight = "44px"; del.style.padding = "0 10px"; del.textContent = "Remover";
+            del.addEventListener("click", async function () {
+              const r = await sendCommand("tela_viva_item_excluir", { tipo: it.tipo, id: it.id }, del, { skipRefresh: true });
+              if (r && r.ok) fetchTelaViva();
+            });
+            row.appendChild(del);
+          }
+          box.appendChild(row);
+        });
+      }
+
+      async function fetchTelaViva() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const resp = await fetchWithTimeout("/tela-viva", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.ok) renderTelaViva(await resp.json());
+        } catch (e) {}
+      }
+
+      document.querySelectorAll(".tv-idle-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectedTvIdleMin = parseInt(btn.getAttribute("data-idle-min"), 10) || 5;
+          document.querySelectorAll(".tv-idle-btn").forEach(function (b) {
+            const on = b === btn;
+            b.classList.toggle("is-selected", on);
+            b.setAttribute("aria-pressed", String(on));
+          });
+        });
+      });
+      document.getElementById("btn-tv-on").addEventListener("click", async function () {
+        const r = await sendCommand("tela_viva_ligar", null, this, { skipRefresh: true });
+        if (r && r.ok) fetchTelaViva();
+      });
+      document.getElementById("btn-tv-off").addEventListener("click", async function () {
+        const r = await sendCommand("tela_viva_desligar", null, this, { skipRefresh: true });
+        if (r && r.ok) fetchTelaViva();
+      });
+      document.getElementById("home-tela-viva-off").addEventListener("click", async function () {
+        const r = await sendCommand("tela_viva_desligar", null, this, { skipRefresh: true });
+        if (r && r.ok) fetchTelaViva();
+      });
+      document.getElementById("btn-tv-save-cfg").addEventListener("click", async function () {
+        const r = await sendCommand("tela_viva_configurar", {
+          ativo_ocioso: Boolean(document.getElementById("tv-auto-idle").checked),
+          minutos_ocioso: selectedTvIdleMin
+        }, this, { skipRefresh: true });
+        if (r && r.data) renderTelaViva(r.data);
+      });
+      document.getElementById("tv-ics-form").addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const inp = document.getElementById("tv-ics-url");
+        const val = inp.value.trim();
+        if (!val) return;
+        const r = await sendCommand("tela_viva_configurar", { canvas_ics_url: val }, document.getElementById("btn-tv-ics-save"), { skipRefresh: true });
+        if (r && r.ok) { inp.value = ""; if (r.data) renderTelaViva(r.data); }
+      });
+      document.getElementById("btn-tv-ics-remove").addEventListener("click", async function () {
+        const r = await sendCommand("tela_viva_configurar", { remover_canvas_ics: true }, this, { skipRefresh: true });
+        if (r && r.data) renderTelaViva(r.data);
+      });
+      document.getElementById("btn-tv-toggle-task-form").addEventListener("click", function () {
+        const f = document.getElementById("tv-task-form");
+        const show = f.classList.contains("hidden");
+        f.classList.toggle("hidden", !show);
+        this.setAttribute("aria-expanded", String(show));
+      });
+      document.getElementById("tv-task-form").addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const tipo = document.getElementById("tv-item-tipo").value;
+        const prazo = document.getElementById("tv-task-prazo").value.trim();
+        const titulo = document.getElementById("tv-task-title").value.trim();
+        if (!titulo) return;
+        const r = await sendCommand("tela_viva_item_salvar", { tipo: tipo, titulo: titulo, prazo: prazo }, null, { skipRefresh: true });
+        if (r && r.ok) {
+          document.getElementById("tv-task-title").value = "";
+          document.getElementById("tv-task-prazo").value = "";
+          document.getElementById("tv-task-form").classList.add("hidden");
+          fetchTelaViva();
+        }
+      });
+
       /* --- BOOT --- */
       renderWatchLists();
       scheduleHealthPolling(HEALTH_INTERVAL_MS);
       checkHealth({ onStartup: true });
+      setTimeout(function () { fetchFocusState(); fetchTelaViva(); }, 900);
     })();
   </script>
 </body>

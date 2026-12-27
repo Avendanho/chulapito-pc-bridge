@@ -35,13 +35,21 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
 | :---: | :---: | :---: |
 | ![Mobile Transfer](docs/imagens/trocar-transferir-celular.png) | ![Mobile Downloads](docs/imagens/trocar-downloads-celular.png) | ![Mobile Screen Capture](docs/imagens/trocar-tela-celular.png) |
 
+| Home — Focus Mode | Steam — Game Profile | System — Live Screen |
+| :---: | :---: | :---: |
+| ![Mobile Focus Mode](docs/imagens/inicio-foco-celular.png) | ![Mobile Game Profile](docs/imagens/jogos-perfil-celular.png) | ![Mobile Live Screen Config](docs/imagens/sistema-telaviva-celular.png) |
+
+#### Live Screen on the 2nd Monitor (`1280×720` — synthetic demo data)
+
+![Live Screen Preview](docs/imagens/tela-viva-preview-desktop.png)
+
 ![Landscape Streaming Remote](docs/imagens/controle-paisagem.png)
 
 ---
 
 ## Key features
 
-- **Redesigned multi-page PWA (Tactile Console — 8 pages)**: hardware-inspired UI (matte graphite dark and matte aluminum light themes meeting WCAG 2.1 AA contrast, `1px` hairlines, beveled keys, physical status LEDs, grooved volume fader, `tabular-nums`, uniform geometric SVG icons, zero emojis/gradients/`backdrop-filter`). Fixed sidebar on desktop, 5-tab bottom bar + **More** sheet on narrow phones (`>= 48px` tap targets), 8-tab single-row bar in landscape, 3-tab **System** page, overlay command search (`Ctrl+K`), lazy Steam cover loading, optional haptics, automatic Service Worker updates (`chulapito-shell-v18`), and a distraction-free **Remote-only mode**.
+- **Redesigned multi-page PWA (Tactile Console — 8 pages)**: hardware-inspired UI (matte graphite dark and matte aluminum light themes meeting WCAG 2.1 AA contrast, `1px` hairlines, beveled keys, physical status LEDs, grooved volume fader, `tabular-nums`, uniform geometric SVG icons, zero emojis/gradients/`backdrop-filter`). Fixed sidebar on desktop, 5-tab bottom bar + **More** sheet on narrow phones (`>= 48px` tap targets), 8-tab single-row bar in landscape, 3-tab **System** page, overlay command search (`Ctrl+K`), lazy Steam cover loading, optional haptics, automatic Service Worker updates (`chulapito-shell-v19`), and a distraction-free **Remote-only mode**.
 - **Global command search**: filters commands, pages, and installed Steam games across the panel; never triggers on typing — only on tap.
 - **Dual-monitor streaming remote**: D-pad + OK, Back, Fullscreen toggle (YouTube uses native player `F` fullscreen and `F`/`Esc` exit), `-10s`/`+10s`, Play/Pause, configurable **Skip Intro**, volume slider + mute, Continue Watching, and Night Queue. Opening YouTube, Prime Video (app only), or Crunchyroll places it fullscreen on the secondary monitor and politely closes other tracked streaming apps (only one streaming app open at a time, never touching work tabs).
 - **Local Steam library (`GET /jogos`)**: lists only locally installed Steam games with cached local cover artwork (zero external downloads) and launches directly on the primary monitor via `steam.exe -applaunch <appid>` (`shell=False`) alongside Discord/Spotify. Integrates with **Sunshine / Moonlight** for mobile game streaming.
@@ -53,7 +61,11 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
   - **Safe Download Manager** (`GET /downloads`): HTTPS-only port `443`, pinned public-IP anti-SSRF validation (including redirects), `Range` pause/resume, atomic `.part` → final file in `Downloads\Chulapito`, configurable `max_mb` (`10..4096`, default `250`), max `3` concurrent, blocking executables/scripts/double extensions by default (with explicit confirmation dialog to override).
   - **Screen capture & quick H.264 MP4 recording** (`GET /capturas`, `GET /captura/<id>` with HTTP `206` Range): pure `ctypes` GDI PNG encoder + native Windows Media Foundation H.264 `.mp4` (`5..30s`, no `ffmpeg` required), opaque IDs, and privacy confirmation when a sensitive window is focused (never leaking raw window titles).
   - **Alert mirroring with quiet hours (`GET /avisos?desde=<id>`)**: stateless cursor so PWA and Android do not consume each other's events, anti-spam cooldowns, midnight-wrapping quiet hours, wake-from-sleep logging (`GET /despertares`), and scheduled routines (disabled by default, never shutting down directly).
-- **Android companion app v1.3 (`android/` — *Ver no PC*)**: pure-Java Android app with a `4×2` dark home-screen widget, 4 Quick Settings tiles (`Ver no PC`, `Modo Cinema`, `Modo Jogo` with confirmation, `Bloquear PC` with confirmation), 2-way clipboard, opt-in `JobScheduler` alert mirroring (15-min Android floor, OFF by default), and dual-route Share target (streaming URL → 2nd monitor fullscreen; other `https://` URL → Safe Download Manager with override confirmation dialog). Token is encrypted via `AndroidKeyStore`.
+- **Self-assembling Environment (Stage 3)**:
+  - **2nd-monitor Live Screen** (`ambient_display.py` + `GET /tela-viva`): pure Win32 GDI `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` dashboard (`HWND_BOTTOM`) showing clock, Spotify/SMTC, live hardware, focus countdown, and real tasks/deliveries. Never steals focus, hides immediately when streaming, Steam games, or user windows occupy the 2nd monitor, and supports optional HTTPS `.ics` Canvas feeds (anti-SSRF, secret masked) plus manual local items.
+  - **Per-game Steam profiles** (`GET /jogos/perfis`): volume (`0..100`), internal brightness (`5..100`, never turns off the laptop screen), Discord toggle, scene, and selected `closable_apps` (protecting `sunshine.exe`, bridge, Tailscale, etc.) with `409` confirmation before closing open work apps.
+  - **Study Focus Mode** (`GET /foco`): `5..180 min` timer with pause/resume, summary, optional study portal + low Spotify volume (`0..60%`), and automatic volume/brightness restoration on exit — zero network/hosts blocking.
+- **Android companion app v1.4 (`android/` — *Ver no PC*)**: pure-Java Android app with a `4×2` dark home-screen widget, 4 Quick Settings tiles (`Ver no PC`, `Modo Cinema`, `Modo Jogo` with confirmation, `Bloquear PC` with confirmation), 2-way clipboard, opt-in `JobScheduler` alert mirroring (15-min Android floor, OFF by default, includes `foco_concluido` label), and dual-route Share target (streaming URL → 2nd monitor fullscreen; other `https://` URL → Safe Download Manager with override confirmation dialog). Token is encrypted via `AndroidKeyStore`.
 - **Voice commands (PT-BR, closed allowlist)**: hybrid hold-or-tap mic control in Home, Remote, Remote-only bar, topbar, and sidebar (`Ctrl+M`) using only the browser's built-in Speech Recognition (never streaming audio to any custom server or storing it on the PC). Simple commands execute immediately; destructive or app-closing commands (`modo_jogo`, `bloquear`, `desligar`, `reiniciar`, `modo_dormir`, `discord_sair_call`) always show the recognized text and require explicit confirmation.
 
 ---
@@ -96,6 +108,7 @@ python -m venv .venv
 - **NitroSense fan profile & streaming player quality**: no fragile coordinate-click automation is used; fan modes and in-player quality depend on the respective apps/plans.
 - **Discord active-call & meeting alerts**: `chamada_discord` detects active microphone use in Discord (not unanswered incoming ringing calls), and `reuniao_comecando` detects opened meeting windows (Meet/Zoom/Teams — not future calendar reminders without Calendar OAuth).
 - **Android alert mirroring interval**: uses `JobScheduler` with Android's 15-minute minimum periodic interval (Doze may batch runs); it is not real-time push without FCM.
+- **Canvas tasks & deliveries on Live Screen**: the bridge never reads browser passwords, cookies, or history. Canvas tasks require an optional read-only `.ics` feed URL (kept secret locally); package carriers offer no unauthenticated local API, so deliveries appear only if manually entered — nothing is fabricated.
 - **Internal display brightness**: uses Windows WMI (`WmiMonitorBrightnessMethods`) for laptop internal displays only; external monitors are left untouched.
 
 ---

@@ -96,6 +96,7 @@ final class AlertsNotifier {
         if ("ponte_reiniciada".equals(type)) return "Ponte voltou ao ar";
         if ("modo_dormir_iminente".equals(type)) return "Timer de sono";
         if ("presenca_bloqueio_iminente".equals(type)) return "Bloqueio por ausência";
+        if ("foco_concluido".equals(type)) return "Sessão de foco concluída";
         return "Aviso do notebook";
     }
 

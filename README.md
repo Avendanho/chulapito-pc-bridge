@@ -39,6 +39,14 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 | :---: | :---: | :---: |
 | ![Trocar Transferir no celular](docs/imagens/trocar-transferir-celular.png) | ![Trocar Downloads no celular](docs/imagens/trocar-downloads-celular.png) | ![Trocar Tela no celular](docs/imagens/trocar-tela-celular.png) |
 
+| Início — Modo foco ativo | Jogos — Perfil personalizado | Sistema — Tela viva (2º monitor) |
+| :---: | :---: | :---: |
+| ![Modo foco no celular](docs/imagens/inicio-foco-celular.png) | ![Perfil de jogo no celular](docs/imagens/jogos-perfil-celular.png) | ![Tela viva nas automações](docs/imagens/sistema-telaviva-celular.png) |
+
+#### Prévia da Tela viva no 2º monitor (`1280×720` — dados sintéticos de demonstração)
+
+![Prévia da Tela viva no segundo monitor](docs/imagens/tela-viva-preview-desktop.png)
+
 #### Controle remoto em modo paisagem (`915×412` — 8 abas na barra inferior)
 
 ![Controle remoto em paisagem no celular](docs/imagens/controle-paisagem.png)
@@ -47,7 +55,7 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 
 ## Principais funções
 
-- **Painel PWA multipágina redesenhado (estilo Console Tátil — 8 páginas)**: visual limpo inspirado em hardware físico (grafite fosco no escuro e alumínio fosco no claro com contraste WCAG 2.1 AA, hairlines `1px`, teclas chanfradas, LEDs de estado, fader retangular de volume, `tabular-nums`, ícones SVG geométricos uniformes e zero emojis/gradientes/`backdrop-filter`). Barra lateral no desktop, barra inferior de 5 abas + gaveta **Mais** no celular retrato (alvos `>= 48px`), 8 abas em linha em paisagem (`915×412`), `Sistema` em 3 sub-abas (`Energia`, `Automações`, `Registros`), busca global em overlay (`Ctrl+K`), carregamento preguiçoso das capas da Steam, vibração curta configurável e atualização automática do Service Worker (`chulapito-shell-v18`).
+- **Painel PWA multipágina redesenhado (estilo Console Tátil — 8 páginas)**: visual limpo inspirado em hardware físico (grafite fosco no escuro e alumínio fosco no claro com contraste WCAG 2.1 AA, hairlines `1px`, teclas chanfradas, LEDs de estado, fader retangular de volume, `tabular-nums`, ícones SVG geométricos uniformes e zero emojis/gradientes/`backdrop-filter`). Barra lateral no desktop, barra inferior de 5 abas + gaveta **Mais** no celular retrato (alvos `>= 48px`), 8 abas em linha em paisagem (`915×412`), `Sistema` em 3 sub-abas (`Energia`, `Automações`, `Registros`), busca global em overlay (`Ctrl+K`), carregamento preguiçoso das capas da Steam, vibração curta configurável e atualização automática do Service Worker (`chulapito-shell-v19`).
 - **Avisos em linguagem simples**: sucessos, avisos e erros explicam em português claro o que aconteceu e o que fazer agora, sem exibir códigos HTTP crus, JSON ou nomes internos de comando; erros e avisos importantes ficam visíveis até o usuário fechar ou tentar de novo.
 - **Busca global de comandos**: filtra comandos, páginas e jogos instalados da Steam pelo nome e só executa ao tocar.
 - **Comando por voz (PT-BR, lista fechada)**: botão tátil **Falar comando** (segurar ou tocar) em **Início**, **Controle**, **Só controle**, barra superior e menu lateral (`Ctrl+M`). Usa exclusivamente o reconhecimento nativo do navegador (no Chrome, serviço do Google — nenhum áudio vai para servidor próprio nem fica salvo no notebook). Comandos simples (volume, mídia, streaming, brilho, cinema, estudo) executam direto; ações que fecham apps, bloqueiam, desligam, reiniciam, ativam timer de sono ou saem da call **sempre mostram o que foi entendido e pedem confirmação antes**.
@@ -64,7 +72,11 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
   - **Print e gravação rápida da tela** (`GET /capturas`, `GET /captura/<id>` com `Range 206`, `capturar_tela`, `gravacao_iniciar`/`parar`, `captura_excluir`): captura monitor principal, secundário ou ambos em PNG puro (GDI/`ctypes`) e grava vídeo H.264 `.mp4` (`5..30s`) via Windows Media Foundation nativo (sem precisar de `ffmpeg`). Pede confirmação se detectar janela sensível em foco sem vazar o título da janela, salva apenas em `Downloads\Chulapito\Capturas` e usa IDs opacos.
   - **Enviar link/arquivo legado**: abrir links `https://` escolhendo o monitor e enviar arquivos saneados (`<= 15 MB`).
 - **Avisos inteligentes (`GET /avisos?desde=<id>`)**: cursor sem estado para que PWA e Android não consumam os avisos um do outro, trava anti-spam, **horário de silêncio configurável** (suportando virada de meia-noite) e toggles individuais (bateria baixa, bateria cheia opcional, fim de download da Steam, download da ponte concluído, chamada ativa no Discord, reunião aberta no notebook, GPU/CPU quente por tempo sustentado, reinício da ponte, despertar inesperado sem comando do celular, modo dormir e presença iminentes).
-- **App Android companheiro v1.3**: além do widget 4×2 e dos 4 botões nos controles rápidos, traz área de transferência nos 2 sentidos, espelho opcional de avisos via `JobScheduler` (desligado por padrão, intervalo mínimo de 15 min do Android) e `Compartilhar → Ver no PC` com rota dupla (streaming no 2º monitor ou download seguro com confirmação para executáveis).
+- **Ambiente que se monta sozinho (Etapa 3)**:
+  - **Tela viva no 2º monitor** (`ambient_display.py` + `GET /tela-viva`): painel nativo Win32 GDI (`WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`, `HWND_BOTTOM`) com relógio grande, Spotify/SMTC, hardware ao vivo, status de foco e tarefas/entregas reais. Nunca rouba foco, some automaticamente ao abrir streaming, jogo da Steam ou janela do usuário no 2º monitor e retorna após o tempo de ociosidade escolhido (`1..60 min`). Aceita feed `.ics` opcional do Canvas (apenas HTTPS porta `443`, anti-SSRF, mascarado na API/logs) e itens manuais sem inventar dados.
+  - **Perfil por jogo da Steam** (`GET /jogos/perfis`, `jogo_perfil_salvar`/`excluir`): para cada jogo instalado, salva volume (`0..100`), brilho interno (`5..100`, nunca desliga a tela), Discord aberto ou não, cena e apps fecháveis da lista `closable_apps` (com proteção rígida de processos essenciais incluindo `sunshine.exe`). Pede confirmação (`409`) antes de fechar apps de trabalho abertos e permite desfazer o ambiente.
+  - **Modo foco de estudo** (`GET /foco`, `modo_foco_iniciar`/`pausar`/`retomar`/`encerrar`): timer de `5..180 min` com pausa/retomada, resumo final (tempo focado e pausas), portal de estudos + Spotify baixo (`0..60%`), alerta opcional `foco_concluido`, confirmação antes de fechar distrações e restauração automática de volume e brilho ao sair — sem bloquear sites por rede nem punição.
+- **App Android companheiro v1.4**: além do widget 4×2, dos 4 botões nos controles rápidos, da área de transferência 2 sentidos e do compartilhamento duplo, exibe título dedicado quando recebe o aviso `foco_concluido`.
 - **Registro e aviso de despertar (`GET /despertares`)**: detecta retorno de suspensão usando os registros oficiais do Windows (`Power-Troubleshooter` Event ID 1, `powercfg /lastwake` e eventos de energia/sessão Win32), registra data/hora, motivo em português simples e se foi desbloqueado, e — quando não foi pedido pelo celular nem pela rede — gera aviso com **somente o nome dos apps abertos** (sem títulos de janela, URLs, prints ou histórico de navegação). Nunca bloqueia o PC sozinho nem mexe na senha.
 - **Rotinas por horário (`GET /rotinas`)**: desligadas por padrão, com dias da semana, horário, próxima execução, pausar/excluir e aviso prévio; **rotinas nunca desligam o PC diretamente**.
 - **Saúde, backups e histórico legível**: backup datado automático/manual da configuração (excluindo `token.txt`) e histórico agrupado por dia em frases simples, com ícones por tipo (`Sucesso`, `Aviso`, `Erro`, `Informação`), filtros (`Tudo`, `Só erros`, `Só avisos`) e botão **Limpar histórico** com confirmação (`historico_limpar`) sem tocar em configurações ou backups — nunca gravando token, texto enviado ou títulos assistidos.
@@ -237,6 +249,7 @@ Confirme que aparece **`(tailnet only)`** — nunca use `tailscale funnel`.
 | **Enviar ao PC** | `enviar_link`, `enviar_texto`, `clipboard_ler` (e upload via `POST /enviar-arquivo`) |
 | **Downloads seguros** | `download_iniciar`, `download_pausar`, `download_retomar`, `download_cancelar`, `download_remover` |
 | **Tela e gravação** | `capturar_tela`, `gravacao_iniciar`, `gravacao_parar`, `captura_excluir` |
+| **Tela viva, perfis e foco** | `tela_viva_ligar`, `tela_viva_desligar`, `tela_viva_configurar`, `tela_viva_item_salvar`, `tela_viva_item_excluir`, `jogo_perfil_salvar`, `jogo_perfil_excluir`, `modo_foco_iniciar`, `modo_foco_pausar`, `modo_foco_retomar`, `modo_foco_encerrar` |
 | **Sistema, avisos e rotinas** | `status`, `bloquear`, `desligar`, `cancelar_desligar`, `reiniciar`, `presenca_configurar`, `backup_criar`, `historico_limpar`, `avisos_configurar`, `rotina_salvar`, `rotina_alternar`, `rotina_excluir` |
 
 ---
@@ -269,6 +282,7 @@ A pasta [`android/`](android/) traz o código-fonte do app Android nativo **Ver 
 - **Brilho interno**: utiliza `WmiMonitorBrightness` / `WmiMonitorBrightnessMethods` somente para a tela interna do notebook (nunca apaga a tela nem mexe no brilho do monitor externo). Em desktops sem tela integrada, o recurso reporta indisponibilidade de forma clara.
 - **Avisos de chamada no Discord e reunião**: `chamada_discord` detecta uso ativo do microfone pelo Discord (não detecta chamada tocando antes de atender), e `reuniao_comecando` detecta janela aberta de reunião (Meet/Zoom/Teams — não lê lembretes futuros sem OAuth de calendário).
 - **Espelho de avisos no Android**: usa `JobScheduler` com intervalo mínimo de **15 minutos** imposto pelo Android (o modo Doze pode agrupar execuções). Não é notificação instantânea via FCM.
+- **Tarefas do Canvas e entregas na Tela viva**: a ponte nunca lê senhas, cookies nem histórico do navegador. Tarefas do Canvas só aparecem se você colar o link somente-leitura do feed `.ics` (HTTPS público, mascarado localmente) ou adicionar manualmente; encomendas (Correios/Shopee/Mercado Livre/Amazon) não possuem API local sem login, então só aparecem quando cadastradas manualmente — nada é inventado.
 - **Presença pelo celular**: usa o status do peer na Tailscale comparado à sub-rede Wi-Fi local; se o celular entrar em economia profunda de energia ou ficar apenas via relay DERP, o estado pode ficar indeterminado e nunca bloqueia no chute.
 
 ---

@@ -22,6 +22,11 @@ avisos_config.json
 avisos_state.json
 despertares.json
 rotinas.json
+downloads_state.json
+capturas_index.json
+tela_viva_config.json
+jogos_perfis.json
+foco_state.json
 backups/
 *.log
 *.bak

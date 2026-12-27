@@ -244,6 +244,12 @@
     "historico_limpar": {
       "action": "historico_limpar"
     },
+    "jogo_perfil_excluir": {
+      "action": "jogo_perfil_excluir"
+    },
+    "jogo_perfil_salvar": {
+      "action": "jogo_perfil_salvar"
+    },
     "midia_anterior": {
       "action": "send_key",
       "vk": 177
@@ -277,6 +283,18 @@
       "open_commands": [
         "abrir_spotify"
       ]
+    },
+    "modo_foco_encerrar": {
+      "action": "modo_foco_encerrar"
+    },
+    "modo_foco_iniciar": {
+      "action": "modo_foco_iniciar"
+    },
+    "modo_foco_pausar": {
+      "action": "modo_foco_pausar"
+    },
+    "modo_foco_retomar": {
+      "action": "modo_foco_retomar"
     },
     "modo_jogo": {
       "action": "modo_jogo",
@@ -436,6 +454,21 @@
     },
     "tela_cheia_alternar": {
       "action": "toggle_fullscreen"
+    },
+    "tela_viva_configurar": {
+      "action": "tela_viva_configurar"
+    },
+    "tela_viva_desligar": {
+      "action": "tela_viva_desligar"
+    },
+    "tela_viva_item_excluir": {
+      "action": "tela_viva_item_excluir"
+    },
+    "tela_viva_item_salvar": {
+      "action": "tela_viva_item_salvar"
+    },
+    "tela_viva_ligar": {
+      "action": "tela_viva_ligar"
     },
     "voltar_10s": {
       "action": "seek_seconds",

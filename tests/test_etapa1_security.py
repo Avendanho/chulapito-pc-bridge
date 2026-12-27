@@ -37,7 +37,9 @@ const ALLOWLIST = new Set(""" + json.dumps(allowlist) + r""");
 const FORBIDDEN = new Set([
   "fechar_janela", "enviar_texto", "digitar_texto", "enviar_link",
   "abrir_prime_video", "historico_limpar", "backup_criar",
-  "rotina_salvar", "rotina_alternar", "rotina_excluir", "presenca_configurar", "avisos_configurar"
+  "rotina_salvar", "rotina_alternar", "rotina_excluir", "presenca_configurar", "avisos_configurar",
+  "tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir",
+  "jogo_perfil_salvar", "jogo_perfil_excluir"
 ]);
 
 const expectMatch = [
@@ -71,6 +73,13 @@ const expectMatch = [
   ["dormir em 30 minutos", "modo_dormir", true],
   ["modo dormir desligar em 45 minutos", "modo_dormir", true],
   ["sair da call", "discord_sair_call", true],
+  ["modo foco", "modo_foco_iniciar", true],
+  ["modo foco 45 minutos", "modo_foco_iniciar", true],
+  ["pausar foco", "modo_foco_pausar", false],
+  ["retomar foco", "modo_foco_retomar", false],
+  ["encerrar foco", "modo_foco_encerrar", false],
+  ["ligar tela viva", "tela_viva_ligar", false],
+  ["desligar tela viva", "tela_viva_desligar", false],
 ];
 
 for (const [text, expectedCmd, expectedConfirm, expectedVol] of expectMatch) {
@@ -96,6 +105,9 @@ const expectReject = [
   "apagar tudo && calc.exe",
   "fechar chrome",
   "fechar janela",
+  "encerrar chrome",
+  "modo foco 4 minutos",
+  "modo foco 181 minutos",
   "digitar minha senha",
   "abrir https://evil.example.com",
   "<img src=x onerror=alert(1)> desligar",

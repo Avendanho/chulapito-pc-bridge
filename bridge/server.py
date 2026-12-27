@@ -17,7 +17,9 @@ from pathlib import Path
 import win_audio
 import win_system
 import bridge_features
+import ambient_display
 import download_manager
+import etapa3_features
 import screen_capture
 import wake_monitor
 import youtube_search
@@ -146,6 +148,9 @@ PROTECTED_PROCESSES = frozenset({
     # Antigravity
     "agy.exe",
     "antigravity.exe",
+    # Sunshine (streaming de jogos)
+    "sunshine.exe",
+    "sunshinesvc.exe",
     # Apps que nao devem ser fechados no modo jogo / servicos Acer
     "discord.exe",
     "steam.exe",
@@ -1538,6 +1543,11 @@ def _format_streaming_message(service_label, base_msg, placed, fechados, warning
 
 
 def close_all_streamings():
+    try:
+        if "AMBIENT_DISPLAY" in globals():
+            AMBIENT_DISPLAY.notify_activity_hide("streaming aberto")
+    except Exception:
+        pass
     """Fecha com seguranca todos os streamings abertos (YouTube da ponte, Prime Video e Crunchyroll)."""
     fechados = []
     avisos = []
@@ -1840,6 +1850,8 @@ def build_live_state():
         "discord": bridge_features.get_discord_status(snapshot_processes(), COMMANDS),
         "downloads_ativos": DOWNLOAD_MANAGER.active_count(),
         "gravacao_ativa": CAPTURE_MANAGER.get_recording_status(),
+        "foco": FOCUS_MANAGER.get_compact_state(),
+        "tela_viva": TELA_VIVA_STORE.get_compact_state(AMBIENT_DISPLAY.get_runtime_status()),
         "avisos_novos": ALERT_MANAGER.get_unread_count(),
         "ultimo_despertar": WAKE_MONITOR.get_latest_summary(),
         "rotina_iminente": ROUTINE_MANAGER.get_imminent_routine(),
@@ -1866,7 +1878,10 @@ PRESENCE_STATE = {
     "stop_event": None,
     "thread": None,
 }
-SENSITIVE_HISTORY_COMMANDS = frozenset({"enviar_texto", "digitar_texto", "clipboard_ler", "clipboard_escrever"})
+SENSITIVE_HISTORY_COMMANDS = frozenset({
+    "enviar_texto", "digitar_texto", "clipboard_ler", "clipboard_escrever",
+    "tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir",
+})
 
 
 def is_sunshine_installed():
@@ -1996,6 +2011,8 @@ def _friendly_app_name_for_hwnd(hwnd):
 
 
 def safe_history_summary(cmd_name, payload_res):
+    if cmd_name in ("tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir"):
+        return "tela viva atualizada" if payload_res.get("ok") else "falha ao atualizar tela viva"
     if cmd_name in ("capturar_tela", "gravacao_iniciar"):
         if payload_res.get("needs_confirmation"):
             return "aguardando confirmacao de privacidade"
@@ -2220,9 +2237,37 @@ def force_terminate_pid(pid):
         kernel32.CloseHandle(handle)
 
 
-def close_allowed_apps():
-    """Fecha apenas apps da lista fechada closable_apps: educadamente primeiro, forcando apos espera."""
+def find_running_work_apps_for(process_names):
+    """Retorna nomes amigaveis dos apps da lista que estao abertos agora (sem vazar titulos)."""
+    if not process_names:
+        return []
     own_pids = {os.getpid(), os.getppid()}
+    snap = snapshot_processes()
+    label_by_proc = {}
+    for item in CLOSABLE_APPS:
+        if isinstance(item, dict):
+            p = str(item.get("process", "")).strip().lower()
+            lbl = str(item.get("label", p)).strip() or p
+            if p and p not in PROTECTED_PROCESSES:
+                label_by_proc[p] = lbl
+    found = []
+    seen = set()
+    for entry in process_names:
+        low = str(entry or "").strip().lower()
+        if low in PROTECTED_PROCESSES or low not in label_by_proc or low in seen:
+            continue
+        if snap.get(low, set()) - own_pids:
+            seen.add(low)
+            found.append(label_by_proc[low])
+    return found
+
+
+def close_allowed_apps(only_processes=None):
+    """Fecha apenas apps da lista fechada closable_apps (ou subconjunto): educadamente primeiro, forcando apos espera."""
+    own_pids = {os.getpid(), os.getppid()}
+    only_set = None
+    if only_processes is not None:
+        only_set = {str(p).strip().lower() for p in only_processes if str(p).strip()}
     valid_entries = []
     erros = []
 
@@ -2233,6 +2278,8 @@ def close_allowed_apps():
         label = str(item.get("label", proc_name)).strip() or proc_name
         proc_lower = proc_name.lower()
         if not proc_lower:
+            continue
+        if only_set is not None and proc_lower not in only_set:
             continue
         if proc_lower in PROTECTED_PROCESSES:
             erros.append(f"{label} ({proc_name}) ignorado por protecao de seguranca")
@@ -3704,6 +3751,7 @@ def run_command(name, payload_data=None):
 
         with SCENE_LOCK:
             ACTIVE_SCENE = "modo_jogo_celular"
+        AMBIENT_DISPLAY.notify_activity_hide("modo_jogo_celular ativo")
 
         partes = [
             "Modo jogo celular pronto para conectar pelo Moonlight"
@@ -3845,6 +3893,7 @@ def run_command(name, payload_data=None):
         win_system.set_keep_awake(True)
         with SCENE_LOCK:
             ACTIVE_SCENE = "modo_cinema"
+        AMBIENT_DISPLAY.notify_activity_hide("modo_cinema ativo")
 
         avisos = list(open_res.get("warnings", []))
         if not br_res.get("ok"):
@@ -3953,25 +4002,63 @@ def run_command(name, payload_data=None):
         }
 
     if action == "abrir_jogo_steam":
-        extra = set(payload_data.keys()) - {"command", "id"}
+        extra = set(payload_data.keys()) - {"command", "id", "confirmado"}
         if extra:
             return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        confirmado = payload_data.get("confirmado", False)
+        if not isinstance(confirmado, bool):
+            return 400, {"ok": False, "error": "confirmado deve ser booleano", "command": name}
         game, err = bridge_features.validate_installed_steam_game(payload_data.get("id"))
         if err or not game:
             return 400, {"ok": False, "error": err or "jogo invalido", "command": name}
 
+        profile = GAME_PROFILES.get_profile(game["id"])
+        fechar_lista = list(profile.get("fechar_apps") or []) if profile else []
+        if fechar_lista and not confirmado:
+            abertos_trabalho = find_running_work_apps_for(fechar_lista)
+            if abertos_trabalho:
+                return 409, {
+                    "ok": False,
+                    "needs_confirmation": True,
+                    "apps_para_fechar": abertos_trabalho,
+                    "jogo": game,
+                    "perfil": profile,
+                    "command": name,
+                    "message": f"O perfil de {game['nome']} vai fechar: {', '.join(abertos_trabalho)}. Confirme para continuar.",
+                }
+
         capture_undo_snapshot()
+        AMBIENT_DISPLAY.notify_activity_hide(f"abrindo jogo {game['nome']}")
         win_system.set_keep_awake(False)
-        br_res = _restore_brightness_if_dimmed()
+        br_res = None
+        if profile and isinstance(profile.get("brilho"), int):
+            br_res = win_system.set_internal_brightness(max(etapa3_features.MIN_SAFE_BRIGHTNESS, profile["brilho"]))
+        else:
+            br_res = _restore_brightness_if_dimmed()
+
+        closed_info = {"fechados": [], "erros": []}
+        if fechar_lista:
+            closed_info = close_allowed_apps(only_processes=fechar_lista)
+
         close_stream = close_all_streamings()
-        avisos = list(close_stream.get("avisos", []))
+        avisos = list(close_stream.get("avisos", [])) + list(closed_info.get("erros", []))
         abertos = []
-        for aux_cmd in ("abrir_discord", "abrir_spotify"):
+        aux_cmds = []
+        if profile is None or profile.get("discord", True):
+            aux_cmds.append("abrir_discord")
+        aux_cmds.append("abrir_spotify")
+        for aux_cmd in aux_cmds:
             ok_a, msg_a = open_named_command(aux_cmd)
             if ok_a:
                 abertos.append(aux_cmd)
             else:
                 avisos.append(f"{aux_cmd}: {msg_a}")
+
+        if profile and isinstance(profile.get("volume"), int):
+            try:
+                win_audio.set_volume_percent(profile["volume"])
+            except Exception as exc:
+                avisos.append(f"volume: {exc}")
 
         # Snapshot de janelas antes de lancar o jogo para detectar se abriu fora do monitor principal
         before_wins = {w["titulo"] for w in list_open_apps_for_api().get("apps", [])}
@@ -4022,30 +4109,133 @@ def run_command(name, payload_data=None):
                         moved_primary = True
                     break
 
+        target_scene = profile.get("cena", "modo_jogo") if profile else "modo_jogo"
+        if target_scene == "modo_jogo_celular":
+            win_system.set_keep_awake(True)
         with SCENE_LOCK:
-            ACTIVE_SCENE = "modo_jogo"
+            ACTIVE_SCENE = target_scene
 
         partes = [f"Iniciando {game['nome']} pela Steam (monitor principal)"]
+        if profile:
+            partes.append("perfil personalizado aplicado")
         if moved_primary:
             partes.append("janela movida para o monitor principal")
         if close_stream["fechados"]:
             partes.append(f"streamings fechados: {', '.join(close_stream['fechados'])}")
+        if closed_info["fechados"]:
+            partes.append(f"apps fechados: {', '.join(closed_info['fechados'])}")
         if abertos:
             partes.append(f"abertos: {', '.join(abertos)}")
         if br_res and br_res.get("ok"):
-            partes.append(br_res["message"])
+            partes.append(br_res.get("message") or "brilho ajustado")
         if avisos:
             partes.append(f"avisos: {'; '.join(avisos)}")
         return 200, {
             "ok": True,
             "command": name,
-            "scene": "modo_jogo",
+            "scene": target_scene,
             "jogo": game,
+            "perfil_usado": profile,
             "streamings_fechados": close_stream["fechados"],
+            "apps_fechados": closed_info["fechados"],
             "abertos": abertos,
             "warnings": avisos,
             "message": " | ".join(partes),
         }
+
+    if action == "jogo_perfil_salvar":
+        extra = set(payload_data.keys()) - {"command", "id", "volume", "discord", "brilho", "cena", "fechar_apps"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return GAME_PROFILES.save_profile(
+            payload_data.get("id"),
+            volume=payload_data.get("volume"),
+            discord=payload_data.get("discord", True),
+            brilho=payload_data.get("brilho"),
+            cena=payload_data.get("cena", "modo_jogo"),
+            fechar_apps=payload_data.get("fechar_apps", []),
+        )
+
+    if action == "jogo_perfil_excluir":
+        extra = set(payload_data.keys()) - {"command", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return GAME_PROFILES.delete_profile(payload_data.get("id"))
+
+    if action == "tela_viva_ligar":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return AMBIENT_DISPLAY.show_now()
+
+    if action == "tela_viva_desligar":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return AMBIENT_DISPLAY.hide_now()
+
+    if action == "tela_viva_configurar":
+        extra = set(payload_data.keys()) - {"command", "ativo_ocioso", "minutos_ocioso", "canvas_ics_url", "remover_canvas_ics"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        ok_tv, msg_tv = TELA_VIVA_STORE.update_config(
+            ativo_ocioso=payload_data.get("ativo_ocioso"),
+            minutos_ocioso=payload_data.get("minutos_ocioso"),
+            canvas_ics_url=payload_data.get("canvas_ics_url"),
+            remover_canvas_ics=payload_data.get("remover_canvas_ics", False),
+        )
+        res = TELA_VIVA_STORE.get_public_payload(AMBIENT_DISPLAY.get_runtime_status())
+        res["ok"] = ok_tv
+        res["message" if ok_tv else "error"] = msg_tv
+        return (200 if ok_tv else 400), res
+
+    if action == "tela_viva_item_salvar":
+        extra = set(payload_data.keys()) - {"command", "tipo", "titulo", "prazo", "detalhe"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return TELA_VIVA_STORE.save_item(
+            payload_data.get("tipo", "tarefa"),
+            payload_data.get("titulo"),
+            prazo=payload_data.get("prazo", ""),
+            detalhe=payload_data.get("detalhe", ""),
+        )
+
+    if action == "tela_viva_item_excluir":
+        extra = set(payload_data.keys()) - {"command", "tipo", "id"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return TELA_VIVA_STORE.delete_item(payload_data.get("tipo", "tarefa"), payload_data.get("id"))
+
+    if action == "modo_foco_iniciar":
+        extra = set(payload_data.keys()) - {"command", "minutos", "volume_spotify", "fechar_distracoes", "abrir_canvas", "confirmado"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return FOCUS_MANAGER.start(
+            minutos=payload_data.get("minutos", 45),
+            volume_spotify=payload_data.get("volume_spotify", 20),
+            fechar_distracoes=payload_data.get("fechar_distracoes", []),
+            abrir_canvas=payload_data.get("abrir_canvas", True),
+            confirmado=payload_data.get("confirmado", False),
+            find_work_apps_fn=find_running_work_apps_for,
+        )
+
+    if action == "modo_foco_pausar":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return FOCUS_MANAGER.pause()
+
+    if action == "modo_foco_retomar":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return FOCUS_MANAGER.resume()
+
+    if action == "modo_foco_encerrar":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        return FOCUS_MANAGER.stop(completed=False)
 
     if action == "discord_control":
         extra = set(payload_data.keys()) - {"command"}
@@ -4506,7 +4696,43 @@ class Handler(BaseHTTPRequestHandler):
             if not self.authorized():
                 self.send_json(401, {"ok": False, "error": "token invalido"})
                 return
-            self.send_json(200, bridge_features.scan_installed_steam_games())
+            data_j = bridge_features.scan_installed_steam_games()
+            perfis = GAME_PROFILES.list_profiles()
+            for g in data_j.get("jogos", []):
+                g["perfil"] = perfis.get(g.get("id"))
+            data_j["perfis"] = perfis
+            data_j["closable_apps"] = [
+                {"label": str(it.get("label", it.get("process", ""))), "process": str(it.get("process", ""))}
+                for it in CLOSABLE_APPS
+                if isinstance(it, dict) and str(it.get("process", "")).strip().lower() not in PROTECTED_PROCESSES
+            ]
+            self.send_json(200, data_j)
+            return
+        if path == "/jogos/perfis":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, {
+                "ok": True,
+                "perfis": GAME_PROFILES.list_profiles(),
+                "closable_apps": [
+                    {"label": str(it.get("label", it.get("process", ""))), "process": str(it.get("process", ""))}
+                    for it in CLOSABLE_APPS
+                    if isinstance(it, dict) and str(it.get("process", "")).strip().lower() not in PROTECTED_PROCESSES
+                ],
+            })
+            return
+        if path == "/tela-viva":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, TELA_VIVA_STORE.get_public_payload(AMBIENT_DISPLAY.get_runtime_status()))
+            return
+        if path == "/foco":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, FOCUS_MANAGER.get_status())
             return
         if path.startswith("/steam-capa/"):
             if not self.authorized():
@@ -4702,12 +4928,154 @@ WAKE_MONITOR = wake_monitor.WakeMonitor(
 )
 
 
+TELA_VIVA_STORE = etapa3_features.TelaVivaStore(BASE / "tela_viva_config.json")
+GAME_PROFILES = etapa3_features.GameProfileStore(
+    BASE / "jogos_perfis.json",
+    closable_apps_provider=lambda: CLOSABLE_APPS,
+    protected_processes_provider=lambda: PROTECTED_PROCESSES,
+    validate_installed_fn=lambda gid: bridge_features.validate_installed_steam_game(gid)[0],
+)
+
+
+def _ambient_should_hide(ambient_hwnd):
+    if get_active_streaming_info() is not None:
+        return "streaming aberto no segundo monitor"
+    with SCENE_LOCK:
+        sc = ACTIVE_SCENE
+    if sc in ("modo_cinema", "modo_jogo", "modo_jogo_celular"):
+        return f"cena {sc} ativa"
+    game_dir = bridge_features.detect_running_steam_game()
+    if game_dir:
+        return "jogo da Steam em execucao"
+    sec, _ = get_secondary_monitor()
+    if sec:
+        sec_dev = sec.get("device")
+        found_user_win = False
+
+        def _chk_sec_cb(hwnd, _lp):
+            nonlocal found_user_win
+            if ambient_hwnd and int(hwnd) == int(ambient_hwnd):
+                return True
+            if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+                return True
+            ex = user32.GetWindowLongW(hwnd, -20)
+            if ex & 0x00000080:  # WS_EX_TOOLWINDOW
+                return True
+            t = get_window_title(hwnd).strip()
+            if not t:
+                return True
+            m = get_window_monitor(hwnd)
+            if m and m.get("device") == sec_dev:
+                found_user_win = True
+                return False
+            return True
+
+        try:
+            user32.EnumWindows(WNDENUMPROC(_chk_sec_cb), 0)
+        except Exception:
+            pass
+        if found_user_win:
+            return "janela aberta no segundo monitor"
+    return ""
+
+
+def _ambient_dashboard_data():
+    try:
+        midia = win_system.get_media_session(force_refresh=False)
+    except Exception:
+        midia = {"active": False}
+    try:
+        cpu = win_system.get_cpu_percent()
+    except Exception:
+        cpu = 0
+    try:
+        ram = win_system.get_ram_info()
+    except Exception:
+        ram = {}
+    try:
+        gpu = win_system.get_gpu_info()
+    except Exception:
+        gpu = {}
+    try:
+        bat = win_system.get_battery_info()
+    except Exception:
+        bat = {}
+    return {
+        "midia": midia,
+        "cpu_percent": cpu,
+        "ram": ram,
+        "gpu": gpu,
+        "bateria": bat,
+        "foco": FOCUS_MANAGER.get_compact_state(),
+        "tarefas": TELA_VIVA_STORE.get_all_tasks_public(),
+        "entregas": TELA_VIVA_STORE.get_public_payload().get("entregas", []),
+    }
+
+
+AMBIENT_DISPLAY = ambient_display.AmbientDisplayManager(
+    TELA_VIVA_STORE,
+    get_secondary_monitor_fn=lambda: get_secondary_monitor()[0],
+    get_idle_seconds_fn=win_system.get_idle_seconds,
+    should_hide_fn=_ambient_should_hide,
+    get_dashboard_data_fn=_ambient_dashboard_data,
+)
+
+
+def _focus_start_env(close_list, abrir_canvas):
+    global ACTIVE_SCENE
+    with SCENE_LOCK:
+        prev_scene = ACTIVE_SCENE
+    capture_undo_snapshot()
+    if close_list:
+        close_allowed_apps(only_processes=close_list)
+    close_all_streamings()
+    _restore_brightness_if_dimmed()
+    if abrir_canvas and "modo_estudo" in COMMANDS:
+        spec_est = COMMANDS["modo_estudo"]
+        canvas_url = str(spec_est.get("canvas_url", "https://canvas.exemplo.edu.br"))
+        profile = str(spec_est.get("chrome_profile", "Default"))
+        try:
+            open_url_in_chrome(canvas_url, new_window=True, profile_directory=profile)
+        except Exception:
+            pass
+    try:
+        open_named_command("abrir_spotify")
+    except Exception:
+        pass
+    with SCENE_LOCK:
+        ACTIVE_SCENE = "modo_estudo"
+    return {"prev_scene": prev_scene}
+
+
+def _focus_restore_scene(prev_scene):
+    global ACTIVE_SCENE
+    with SCENE_LOCK:
+        ACTIVE_SCENE = prev_scene or "normal"
+
+
+FOCUS_MANAGER = etapa3_features.FocusSessionManager(
+    BASE / "foco_state.json",
+    closable_apps_provider=lambda: CLOSABLE_APPS,
+    protected_processes_provider=lambda: PROTECTED_PROCESSES,
+    get_audio_fn=win_audio.get_audio_state,
+    set_volume_fn=win_audio.set_volume_percent,
+    get_brightness_fn=win_system.get_internal_brightness,
+    set_brightness_fn=win_system.set_internal_brightness,
+    on_start_env_fn=_focus_start_env,
+    on_restore_scene_fn=_focus_restore_scene,
+    next_task_fn=TELA_VIVA_STORE.get_next_canvas_task,
+    alert_manager=ALERT_MANAGER,
+)
+
+
 if __name__ == "__main__":
     win_system.record_history("ponte_iniciada", True, f"servidor iniciado em http://{HOST}:{PORT}")
     ALERT_MANAGER.emit("ponte_reiniciada", f"Ponte reiniciou e voltou ao ar ({SERVER_STARTED_AT})")
     ALERT_MANAGER.start()
     ROUTINE_MANAGER.start()
     WAKE_MONITOR.start()
+    if os.environ.get("CHULAPITO_DISABLE_AMBIENT") != "1" and os.environ.get("CHULAPITO_DISABLE_WAKE_HOOKS") != "1":
+        AMBIENT_DISPLAY.start()
     server = BridgeServer((HOST, PORT), Handler)
     print(f"Chulapito PC Bridge rodando em http://{HOST}:{PORT}", flush=True)
     print("Comandos permitidos:", ", ".join(sorted(COMMANDS.keys())), flush=True)
@@ -4716,6 +5084,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         pass
     finally:
+        AMBIENT_DISPLAY.stop()
         WAKE_MONITOR.stop()
         ALERT_MANAGER.stop()
         ROUTINE_MANAGER.stop()

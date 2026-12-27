@@ -49,6 +49,7 @@ DEFAULT_ALERT_CONFIG = {
     "despertar_inesperado": True,
     "modo_dormir_iminente": True,
     "presenca_bloqueio_iminente": True,
+    "foco_concluido": True,
 }
 ALERT_LABELS = {
     "bateria_baixa": "Bateria baixa fora da tomada (<= 20%)",
@@ -59,6 +60,7 @@ ALERT_LABELS = {
     "reuniao_comecando": "Reuniao aberta/iniciada (Meet, Zoom, Teams)",
     "temperatura_alta": "GPU (>= 85°C) ou CPU (>= 90°C) quente por tempo sustentado",
     "ponte_reiniciada": "Ponte reiniciou e voltou ao ar",
+    "foco_concluido": "Sessao de foco de estudo concluida",
     "despertar_inesperado": "Notebook acordou de suspensão sem comando meu",
     "modo_dormir_iminente": "Modo dormir prestes a executar",
     "presenca_bloqueio_iminente": "Presenca prestes a bloquear o notebook",
@@ -253,6 +255,62 @@ def scan_installed_steam_games():
         "total": len(games),
         "aviso": aviso,
     }
+
+
+def detect_running_steam_game():
+    """Detecta jogo Steam rodando inspecionando caminhos de processo em \\steamapps\\common\\
+    (evita HKCU\\Software\\Valve\\Steam RunningAppID que falha com WinError 5 nesta maquina).
+    """
+    try:
+        TH32CS_SNAPPROCESS = 0x00000002
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+        class _PROCESSENTRY32W(ctypes.Structure):
+            _fields_ = [
+                ("dwSize", wintypes.DWORD),
+                ("cntUsage", wintypes.DWORD),
+                ("th32ProcessID", wintypes.DWORD),
+                ("th32DefaultHeapID", ctypes.c_size_t),
+                ("th32ModuleID", wintypes.DWORD),
+                ("cntThreads", wintypes.DWORD),
+                ("th32ParentProcessID", wintypes.DWORD),
+                ("pcPriClassBase", ctypes.c_long),
+                ("dwFlags", wintypes.DWORD),
+                ("szExeFile", wintypes.WCHAR * 260),
+            ]
+
+        excluded_dirs = ("wallpaper_engine", "steamworks shared", "steamlinuxruntime", "proton")
+        snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+        if snap == wintypes.HANDLE(-1).value or not snap:
+            return None
+        try:
+            pe = _PROCESSENTRY32W()
+            pe.dwSize = ctypes.sizeof(_PROCESSENTRY32W)
+            ok = kernel32.Process32FirstW(snap, ctypes.byref(pe))
+            buf = ctypes.create_unicode_buffer(1024)
+            while ok:
+                pid = int(pe.th32ProcessID)
+                if pid > 4:
+                    hproc = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+                    if hproc:
+                        try:
+                            sz = wintypes.DWORD(len(buf))
+                            if kernel32.QueryFullProcessImageNameW(hproc, 0, buf, ctypes.byref(sz)):
+                                low = buf.value.lower()
+                                idx = low.find("\\steamapps\\common\\")
+                                if idx >= 0:
+                                    folder = low[idx + len("\\steamapps\\common\\"):].split("\\", 1)[0]
+                                    if folder and not any(ex in folder for ex in excluded_dirs):
+                                        return folder
+                        finally:
+                            kernel32.CloseHandle(hproc)
+                ok = kernel32.Process32NextW(snap, ctypes.byref(pe))
+        finally:
+            kernel32.CloseHandle(snap)
+    except Exception:
+        return None
+    return None
 
 
 def validate_installed_steam_game(game_id):
@@ -783,34 +841,6 @@ class AlertManager:
                     for m in manifests:
                         if m["downloading"]:
                             self._steam_downloading[m["appid"]] = m["name"]
-
-        # 4) Call ativa no Discord (microfone em uso via ConsentStore — sem OAuth nem conteudo pessoal)
-        if cfg.get("chamada_discord"):
-            in_discord_call = _check_mic_active_in_registry(("discord.exe",))
-            if in_discord_call:
-                self._discord_call_absent = 0
-                if not self._discord_call_latched:
-                    self._discord_call_latched = True
-                    self.emit("chamada_discord", "Call ativa no Discord (microfone em uso).")
-            elif self._discord_call_latched:
-                self._discord_call_absent += 1
-                if self._discord_call_absent >= 3:
-                    self._discord_call_latched = False
-                    self._discord_call_absent = 0
-
-        # 5) Reuniao aberta/iniciada (Meet, Zoom, Teams — apenas plataforma, sem titulo nem codigo)
-        if cfg.get("reuniao_comecando"):
-            platform = _detect_meeting_platform()
-            if platform:
-                self._meeting_absent = 0
-                if not self._meeting_latched:
-                    self._meeting_latched = True
-                    self.emit("reuniao_comecando", f"Reuniao iniciada ({platform}).")
-            elif self._meeting_latched:
-                self._meeting_absent += 1
-                if self._meeting_absent >= 3:
-                    self._meeting_latched = False
-                    self._meeting_absent = 0
                     self._steam_initialized = True
                 else:
                     for appid, prev_name in list(self._steam_downloading.items()):
