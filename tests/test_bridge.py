@@ -327,7 +327,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
     def test_offline_shell_and_sw_timeout_security(self):
         st_sw, sw_text = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v16", sw_text)
+        self.assertIn("chulapito-shell-v17", sw_text)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
         self.assertIn("noCachePrefixes", sw_text)
         self.assertIn("/despertares", sw_text)
@@ -402,6 +402,29 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         self.assertEqual(st_est, 200)
         self.assertIn("mouse_cursor", est)
         self.assertIn("level", est["mouse_cursor"])
+
+    def test_voice_ui_and_modo_dormir_bounds(self):
+        st_p, html = self._req("GET", "/painel", token=None)
+        self.assertEqual(st_p, 200)
+        self.assertIn('id="voice-sheet-scrim"', html)
+        self.assertIn("parseVoiceCommand", html)
+        self.assertIn("reconhecimento nativo do navegador", html)
+        self.assertNotIn("eval(", html)
+        self.assertNotIn("new Function(", html)
+        self.assertNotIn(TEST_TOKEN, html)
+
+        # modo_dormir valida faixa de minutos, acao_final e campos extras
+        for bad in (
+            {"command": "modo_dormir", "minutos": 0, "acao_final": "suspender"},
+            {"command": "modo_dormir", "minutos": -5, "acao_final": "suspender"},
+            {"command": "modo_dormir", "minutos": 181, "acao_final": "suspender"},
+            {"command": "modo_dormir", "minutos": True, "acao_final": "suspender"},
+            {"command": "modo_dormir", "minutos": "30", "acao_final": "suspender"},
+            {"command": "modo_dormir", "minutos": 30, "acao_final": "formatar"},
+            {"command": "modo_dormir", "minutos": 30, "acao_final": "suspender", "extra": 1},
+        ):
+            st_b, _ = self._req("POST", "/command", bad)
+            self.assertEqual(st_b, 400, f"modo_dormir invalido deveria retornar 400: {bad!r}")
 
 
 if __name__ == "__main__":

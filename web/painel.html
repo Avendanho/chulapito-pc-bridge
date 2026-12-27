@@ -1893,6 +1893,162 @@
       .state-screen { margin-top: 64px; }
     }
 
+    /* Voice command control (Direção B — zero gradients, zero blur, zero emoji) */
+    .voice-key {
+      width: 100%;
+      min-height: 54px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .voice-key-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .voice-key-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .voice-key-hint {
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      flex: 0 0 auto;
+    }
+    .voice-key.is-holding,
+    .voice-key.is-listening {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .voice-key.is-holding .led,
+    .voice-key.is-listening .led {
+      background: var(--accent-fill);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .voice-key.is-holding .ico,
+    .voice-key.is-listening .ico { color: var(--accent-text); }
+    .voice-sheet-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: calc(100dvh - 80px);
+      overflow-y: auto;
+    }
+    .voice-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.015em;
+    }
+    .voice-readout {
+      background: var(--surface-recessed);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      min-height: 68px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+    .voice-transcript {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.38;
+      overflow-wrap: anywhere;
+    }
+    .voice-transcript.is-interim {
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+    .voice-preview {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent-text);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .voice-preview.is-ok { color: var(--success); }
+    .voice-preview.is-err { color: var(--danger-text); }
+    .voice-extra-text {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-soft);
+      line-height: 1.42;
+      overflow-wrap: anywhere;
+    }
+    .voice-examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .voice-chip {
+      min-height: 40px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .voice-privacy {
+      margin: 0;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+    .voice-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .voice-actions > button { min-height: 52px; }
+    .voice-actions > button.is-full { grid-column: 1 / -1; }
+    .remote-only-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    @media (max-width: 360px) {
+      .voice-key-hint { display: none; }
+    }
+    @media (min-width: 960px) and (min-height: 560px) {
+      #voice-sheet-scrim.is-bottom {
+        align-items: center;
+        padding: 16px;
+      }
+      #voice-sheet {
+        max-width: 480px;
+        border: 1px solid var(--divider);
+        border-radius: var(--radius-lg);
+        padding-bottom: 0;
+      }
+    }
+    @media (max-height: 540px) {
+      #voice-sheet {
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation: none !important;
@@ -1929,6 +2085,14 @@
           <span>Buscar…</span>
         </span>
         <span class="kbd">^K</span>
+      </button>
+
+      <button id="side-voice-btn" type="button" class="side-search key" aria-label="Comando por voz">
+        <span class="side-search-left">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M8 21h8"/></svg>
+          <span>Comando de voz</span>
+        </span>
+        <span class="kbd">^M</span>
       </button>
 
       <nav class="side-nav" aria-label="Páginas do painel">
@@ -2014,6 +2178,9 @@
           <button id="install-btn" type="button" class="icon-btn hidden" aria-label="Instalar aplicativo">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v4h16v-4"/></svg>
           </button>
+          <button id="voice-topbar-btn" type="button" class="icon-btn" aria-label="Comando por voz">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M8 21h8"/></svg>
+          </button>
           <button id="search-open-btn" type="button" class="icon-btn" aria-label="Buscar comando">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </button>
@@ -2026,7 +2193,12 @@
           <span class="led is-accent" aria-hidden="true"></span>
           <strong class="silk-label" style="color:var(--text)">Modo só controle</strong>
         </div>
-        <button id="exit-remote-only-btn" class="key btn-key is-danger" type="button" style="padding:0 14px">Sair</button>
+        <div class="remote-only-actions">
+          <button id="remote-only-voice-btn" class="icon-btn" type="button" aria-label="Comando por voz">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M8 21h8"/></svg>
+          </button>
+          <button id="exit-remote-only-btn" class="key btn-key is-danger" type="button" style="padding:0 14px">Sair</button>
+        </div>
       </div>
 
       <div class="main-wrap">
@@ -2225,6 +2397,19 @@
               </div>
 
               <div class="col-stack">
+                <section class="module" aria-label="Comando por voz">
+                  <div class="module-body">
+                    <button type="button" id="home-voice-btn" class="key voice-key" data-voice-hold="true" aria-label="Falar comando por voz">
+                      <span class="voice-key-left">
+                        <span class="led is-accent" aria-hidden="true"></span>
+                        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M8 21h8"/></svg>
+                        <span class="voice-key-title">Falar comando</span>
+                      </span>
+                      <span class="voice-key-hint">Segure ou toque</span>
+                    </button>
+                  </div>
+                </section>
+
                 <section class="module" aria-labelledby="vol-home-heading">
                   <div class="module-head">
                     <h2 class="silk-label" id="vol-home-heading">Saída / Volume</h2>
@@ -2362,6 +2547,15 @@
                         <span class="silk-value">s</span>
                       </div>
                     </div>
+
+                    <button type="button" id="remote-voice-btn" class="key voice-key" data-voice-hold="true" aria-label="Falar comando por voz">
+                      <span class="voice-key-left">
+                        <span class="led is-accent" aria-hidden="true"></span>
+                        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M8 21h8"/></svg>
+                        <span class="voice-key-title">Falar comando</span>
+                      </span>
+                      <span class="voice-key-hint">Segure ou toque</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -3205,6 +3399,32 @@
     </div>
   </div>
 
+  <!-- GAVETA DE COMANDO POR VOZ -->
+  <div id="voice-sheet-scrim" class="scrim is-bottom hidden" role="dialog" aria-modal="true" aria-labelledby="voice-title" aria-describedby="voice-transcript">
+    <div id="voice-sheet" class="sheet">
+      <div class="sheet-head">
+        <span style="display:inline-flex;align-items:center;gap:8px;min-width:0">
+          <span class="led is-accent" id="voice-led" aria-hidden="true"></span>
+          <span class="silk-label" id="voice-kicker">Voz · Pronto</span>
+        </span>
+        <button id="voice-close-btn" class="key btn-key" type="button" style="min-height:48px;padding:0 12px">Fechar</button>
+      </div>
+      <div class="voice-sheet-body">
+        <h2 id="voice-title" class="voice-title">Pode falar...</h2>
+        <div class="voice-readout" aria-live="polite">
+          <div id="voice-transcript" class="voice-transcript is-interim">Ex.: "modo cinema", "volume 40", "pausar"</div>
+          <div id="voice-preview" class="voice-preview hidden"></div>
+        </div>
+        <div id="voice-extra" class="stack-gap hidden"></div>
+        <div class="voice-actions">
+          <button id="voice-secondary-btn" class="key btn-key" type="button">Cancelar</button>
+          <button id="voice-primary-btn" class="btn-exec" type="button">Parar de ouvir</button>
+        </div>
+        <p class="voice-privacy">A voz usa apenas o reconhecimento nativo do navegador (no Chrome, serviço do Google). Nenhum áudio vai para servidor próprio nem fica salvo no notebook — apenas o comando permitido é enviado.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL DE CONFIRMACAO -->
   <div id="confirm-modal" class="scrim hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
     <div id="modal-box" class="modal-box">
@@ -3903,7 +4123,8 @@
         { title: "Cancelar desligar ou reiniciar", sub: "Sistema · Cancela agendamento", kw: "cancelar desligar abortar", action: "cmd", cmd: "cancelar_desligar" },
         { title: "Reiniciar notebook", sub: "Sistema · Pede confirmação", kw: "reiniciar restart reboot", action: "modal_reiniciar" },
         { title: "Fazer backup", sub: "Sistema · Cópia segura das configurações", kw: "backup copia seguranca", action: "cmd", cmd: "backup_criar" },
-        { title: "Testar conexão", sub: "Confere se o notebook responde", kw: "status ping teste ponte conexao", action: "cmd", cmd: "status" }
+        { title: "Testar conexão", sub: "Confere se o notebook responde", kw: "status ping teste ponte conexao", action: "cmd", cmd: "status" },
+        { title: "Comando por voz", sub: "Fale em português (modo cinema, volume, pausar...)", kw: "voz falar microfone audio ditado comando", action: "voice" }
       ];
 
       function openSearch() {
@@ -3967,6 +4188,7 @@
             else if (item.action === "modal_discord_sair") confirmDiscordSairCall(null);
             else if (item.action === "canvas") sendCommand("enviar_link", { url: "https://canvas.exemplo.edu.br", monitor: "principal" }, null);
             else if (item.action === "steam_game") sendCommand("abrir_jogo_steam", { id: item.gameId }, null);
+            else if (item.action === "voice") startVoiceSession({ mode: "tap" });
             else if (item.action === "cmd") sendCommand(item.cmd, null, null);
           });
           searchResults.appendChild(btn);
@@ -3979,11 +4201,23 @@
       searchInput.addEventListener("input", renderSearch);
       searchOverlay.addEventListener("click", function (ev) { if (ev.target === searchOverlay) closeSearch(); });
 
-      /* Global keyboard shortcuts: Escape & Ctrl+K */
+      /* Global keyboard shortcuts: Escape, Ctrl+K & Ctrl+M */
       window.addEventListener("keydown", function (ev) {
+        const tg = ev.target && ev.target.tagName;
+        const typing = tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT";
         if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k" && !mainDeck.classList.contains("hidden")) {
           ev.preventDefault();
           openSearch();
+          return;
+        }
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "m" && !typing && !mainDeck.classList.contains("hidden")) {
+          ev.preventDefault();
+          startVoiceSession({ mode: "tap" });
+          return;
+        }
+        if (!voiceSheetScrim.classList.contains("hidden")) {
+          if (ev.key === "Escape") { ev.preventDefault(); closeVoiceSheet(); }
+          else trapTabKey(ev, voiceSheet);
           return;
         }
         if (!confirmModal.classList.contains("hidden")) {
@@ -5365,7 +5599,15 @@
         modalLed.className = "led " + (isWarn ? "is-accent" : "is-danger");
         modalTitle.textContent = opts.title;
         modalDesc.textContent = opts.desc;
-        if (opts.listHtml) { modalList.innerHTML = opts.listHtml; modalList.classList.remove("hidden"); }
+        if (opts.listLines && Array.isArray(opts.listLines)) {
+          modalList.innerHTML = "";
+          opts.listLines.forEach(function (line) {
+            const div = document.createElement("div");
+            div.textContent = String(line);
+            modalList.appendChild(div);
+          });
+          modalList.classList.remove("hidden");
+        } else if (opts.listHtml) { modalList.innerHTML = opts.listHtml; modalList.classList.remove("hidden"); }
         else modalList.classList.add("hidden");
         modalConfirm.textContent = opts.confirmText || "Confirmar";
         modalConfirm.className = isWarn ? "btn-exec" : "btn-danger-solid";
@@ -5377,7 +5619,7 @@
       function closeModal() {
         confirmModal.classList.add("hidden");
         pendingAction = null;
-        if (searchOverlay.classList.contains("hidden") && moreSheetScrim.classList.contains("hidden")) setShellInert(false);
+        if (searchOverlay.classList.contains("hidden") && moreSheetScrim.classList.contains("hidden") && voiceSheetScrim.classList.contains("hidden")) setShellInert(false);
         if (lastFocusBeforeDialog && typeof lastFocusBeforeDialog.focus === "function") {
           lastFocusBeforeDialog.focus();
           lastFocusBeforeDialog = null;
@@ -5426,6 +5668,671 @@
       modalCancel.addEventListener("click", closeModal);
       confirmModal.addEventListener("click", function (ev) { if (ev.target === confirmModal) closeModal(); });
       modalConfirm.addEventListener("click", function () { const fn = pendingAction; closeModal(); if (fn) fn(); });
+
+      /* --- COMANDO POR VOZ (PT-BR, LISTA FECHADA, HIBRIDO SEGURAR/TOQUE) --- */
+      const voiceSheetScrim = document.getElementById("voice-sheet-scrim");
+      const voiceSheet = document.getElementById("voice-sheet");
+      const voiceLed = document.getElementById("voice-led");
+      const voiceKicker = document.getElementById("voice-kicker");
+      const voiceTitle = document.getElementById("voice-title");
+      const voiceTranscriptEl = document.getElementById("voice-transcript");
+      const voicePreviewEl = document.getElementById("voice-preview");
+      const voiceExtraEl = document.getElementById("voice-extra");
+      const voicePrimaryBtn = document.getElementById("voice-primary-btn");
+      const voiceSecondaryBtn = document.getElementById("voice-secondary-btn");
+      const voiceCloseBtn = document.getElementById("voice-close-btn");
+      const voiceHoldBtns = Array.from(document.querySelectorAll("[data-voice-hold='true']"));
+
+      const VOICE_EXAMPLES = [
+        "Modo cinema",
+        "Volume 30",
+        "Pausar",
+        "Pular abertura",
+        "Bloquear notebook",
+        "Dormir em 30 minutos"
+      ];
+      const VOICE_MAX_CHARS = 160;
+      const VOICE_HOLD_THRESHOLD_MS = 420;
+      const VOICE_RELEASE_TAIL_MS = 450;
+      const VOICE_WATCHDOG_MS = 12000;
+
+      function parseVoiceCommand(rawText) {
+        if (typeof rawText !== "string") return null;
+        const trimmed = rawText.trim();
+        if (!trimmed || trimmed.length > VOICE_MAX_CHARS) return null;
+        const norm = trimmed
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[.,!?;:"'()[\]{}]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!norm) return null;
+        // Bloqueia explicitamente comandos perigosos ou livres (janelas, texto, links, shell).
+        if (/\b(fechar|encerrar|matar|kill|digitar|escrever|enviar|mandar|link|url|http|https|script|cmd|powershell|bash|shell|terminal|apagar|deletar|excluir|historico|backup|rotina)\b|&&|\|\||[<>]/.test(norm)) {
+          return null;
+        }
+
+        // 1) Volume especifico 0..100 (rejeita negativos, decimais e > 100)
+        const volMatch = norm.match(/^(?:colocar |ajustar |deixar |definir |botar |por )?(?:o )?(?:volume|som)(?: (?:em|para|no|na))? (-?\d+(?:[.,]\d+)?)\s*(?:%|por cento)?$/);
+        if (volMatch) {
+          const rawNum = volMatch[1];
+          if (rawNum.indexOf(".") !== -1 || rawNum.indexOf(",") !== -1 || rawNum.indexOf("-") !== -1) return null;
+          const v = parseInt(rawNum, 10);
+          if (isNaN(v) || v < 0 || v > 100) return null;
+          return { command: "volume_definir", extra: { volume: v }, label: "Volume em " + v + "%", requiresConfirm: false };
+        }
+        if (/^(?:aumentar|subir|levantar)(?: o)? (?:volume|som)$|^(?:volume|som) (?:mais|acima)$|^mais alto$/.test(norm)) {
+          return { command: "volume_mais", extra: null, label: "Aumentar volume", requiresConfirm: false };
+        }
+        if (/^(?:baixar|abaixar|diminuir)(?: o)? (?:volume|som)$|^(?:volume|som) (?:menos|abaixo)$|^mais baixo$/.test(norm)) {
+          return { command: "volume_menos", extra: null, label: "Diminuir volume", requiresConfirm: false };
+        }
+        if (/^(?:mudo|mutar|silenciar|desmutar|tirar (?:o )?som|sem som|alternar (?:o )?mudo)$/.test(norm)) {
+          return { command: "volume_mudo", extra: null, label: "Alternar mudo", requiresConfirm: false };
+        }
+
+        // 2) Midia & streaming
+        if (/^(?:pausar|pause|play|tocar|continuar|retomar|play pause|reproduzir)(?: (?:o |a )?(?:video|musica|midia|serie|filme))?$/.test(norm)) {
+          return { command: "midia_play_pause", extra: null, label: "Play / Pause", requiresConfirm: false };
+        }
+        if (/^(?:proxima|proximo|pular musica|avancar faixa|proxima musica|proxima faixa|proximo video)$/.test(norm)) {
+          return { command: "midia_proxima", extra: null, label: "Próxima faixa", requiresConfirm: false };
+        }
+        if (/^(?:anterior|voltar musica|faixa anterior|musica anterior|video anterior)$/.test(norm)) {
+          return { command: "midia_anterior", extra: null, label: "Faixa anterior", requiresConfirm: false };
+        }
+        if (/^(?:tela cheia|sair da tela cheia|alternar tela cheia|entrar em tela cheia|fullscreen)$/.test(norm)) {
+          return { command: "tela_cheia_alternar", extra: null, label: "Alternar tela cheia", requiresConfirm: false };
+        }
+        const skipMatch = norm.match(/^pular (?:a )?abertura(?: (\d+) segundos?)?$/);
+        if (skipMatch) {
+          if (skipMatch[1]) {
+            const s = parseInt(skipMatch[1], 10);
+            if (isNaN(s) || s < 10 || s > 180) return null;
+            return { command: "pular_abertura", extra: { segundos: s }, label: "Pular abertura (" + s + "s)", requiresConfirm: false };
+          }
+          return { command: "pular_abertura", extra: null, label: "Pular abertura", requiresConfirm: false };
+        }
+        if (/^avancar(?: (?:10|dez)(?: segundos?)?)?$/.test(norm)) {
+          return { command: "avancar_10s", extra: null, label: "Avançar 10 segundos", requiresConfirm: false };
+        }
+        if (/^(?:voltar|retroceder)(?: (?:10|dez)(?: segundos?)?)?$/.test(norm)) {
+          return { command: "voltar_10s", extra: null, label: "Voltar 10 segundos", requiresConfirm: false };
+        }
+
+        // 3) Apps de streaming (Prime Video APENAS pelo app!)
+        if (/^(?:abrir (?:o )?)?youtube$/.test(norm)) {
+          return { command: "abrir_youtube", extra: null, label: "Abrir YouTube", requiresConfirm: false };
+        }
+        if (/^(?:abrir (?:o )?)?prime(?: video)?$/.test(norm)) {
+          return { command: "abrir_prime_video_app", extra: null, label: "Abrir Prime Video", requiresConfirm: false };
+        }
+        if (/^(?:abrir (?:a |o )?)?crunchyroll$/.test(norm)) {
+          return { command: "abrir_crunchyroll", extra: null, label: "Abrir Crunchyroll", requiresConfirm: false };
+        }
+
+        // 4) Cenas seguras, brilho e status
+        if (/^(?:sair (?:do )?(?:modo )?cinema|desligar (?:o )?(?:modo )?cinema)$/.test(norm)) {
+          return { command: "sair_modo_cinema", extra: null, label: "Sair do modo cinema", requiresConfirm: false };
+        }
+        const cinemaMatch = norm.match(/^(?:ligar |ativar |modo )?cinema(?: (?:no |na )?(youtube|prime(?: video)?|crunchyroll))?$/);
+        if (cinemaMatch) {
+          const svcRaw = cinemaMatch[1] || "";
+          if (svcRaw.indexOf("crunchy") !== -1) {
+            return { command: "modo_cinema", extra: { streaming: "crunchyroll" }, label: "Modo cinema (Crunchyroll)", requiresConfirm: false };
+          }
+          if (svcRaw.indexOf("prime") !== -1) {
+            return { command: "modo_cinema", extra: { streaming: "prime_video" }, label: "Modo cinema (Prime Video)", requiresConfirm: false };
+          }
+          if (svcRaw === "youtube") {
+            return { command: "modo_cinema", extra: { streaming: "youtube" }, label: "Modo cinema (YouTube)", requiresConfirm: false };
+          }
+          return { command: "modo_cinema", extra: {}, label: "Modo cinema", requiresConfirm: false };
+        }
+        if (/^(?:ligar |ativar )?modo estudo$|^estudar$|^estudo$/.test(norm)) {
+          return { command: "modo_estudo", extra: null, label: "Modo estudo", requiresConfirm: false };
+        }
+        if (/^(?:brilho minimo|diminuir (?:o )?brilho|abaixar (?:o )?brilho|baixar (?:o )?brilho|deixar tela escura)$/.test(norm)) {
+          return { command: "brilho_minimo", extra: null, label: "Brilho mínimo", requiresConfirm: false };
+        }
+        if (/^(?:restaurar (?:o )?brilho|brilho normal|aumentar (?:o )?brilho|subir (?:o )?brilho|voltar brilho)$/.test(norm)) {
+          return { command: "brilho_restaurar", extra: null, label: "Restaurar brilho", requiresConfirm: false };
+        }
+        if (/^(?:desfazer(?: (?:o )?(?:ultimo )?modo)?|voltar (?:pro |para o )?modo anterior)$/.test(norm)) {
+          return { command: "desfazer_ultimo_modo", extra: null, label: "Desfazer último modo", requiresConfirm: false };
+        }
+        if (/^cancelar (?:o )?(?:desligamento|desligar|reinicio|reiniciar)$/.test(norm)) {
+          return { command: "cancelar_desligar", extra: null, label: "Cancelar desligamento", requiresConfirm: false };
+        }
+        if (/^cancelar (?:o )?(?:modo )?(?:dormir|sono|timer)$/.test(norm)) {
+          return { command: "cancelar_modo_dormir", extra: null, label: "Cancelar timer de sono", requiresConfirm: false };
+        }
+        if (/^(?:status|testar conexao|notebook ligado|esta ligado)$/.test(norm)) {
+          return { command: "status", extra: null, label: "Testar conexão", requiresConfirm: false };
+        }
+
+        // 5) Comandos que EXIGEM confirmacao antes de executar
+        if (/^(?:ligar |ativar )?modo jogo$|^jogar$/.test(norm)) {
+          return {
+            command: "modo_jogo",
+            extra: null,
+            label: "Ativar Modo Jogo",
+            requiresConfirm: true,
+            variant: "warn",
+            confirmTitle: "Ativar Modo jogo?",
+            confirmDesc: "Vai fechar apps de trabalho educadamente e abrir Discord, Steam, Spotify e NitroSense.",
+            confirmBtn: "Ativar modo jogo"
+          };
+        }
+        if (/^(?:bloquear|travar)(?: (?:o |a )?(?:notebook|pc|computador|tela))?$/.test(norm)) {
+          return {
+            command: "bloquear",
+            extra: null,
+            label: "Bloquear notebook",
+            requiresConfirm: true,
+            variant: "danger",
+            confirmTitle: "Bloquear o notebook?",
+            confirmDesc: "A tela será bloqueada na hora e o brilho volta ao normal antes.",
+            confirmBtn: "Bloquear agora"
+          };
+        }
+        if (/^desligar(?: (?:o )?(?:notebook|pc|computador))?$/.test(norm)) {
+          return {
+            command: "desligar",
+            extra: null,
+            label: "Desligar notebook",
+            requiresConfirm: true,
+            variant: "danger",
+            confirmTitle: "Desligar o notebook?",
+            confirmDesc: "O brilho volta ao normal e o notebook desliga em 30 segundos. Salve o que estiver aberto.",
+            confirmBtn: "Desligar agora"
+          };
+        }
+        if (/^reiniciar(?: (?:o )?(?:notebook|pc|computador))?$/.test(norm)) {
+          return {
+            command: "reiniciar",
+            extra: null,
+            label: "Reiniciar notebook",
+            requiresConfirm: true,
+            variant: "danger",
+            confirmTitle: "Reiniciar o notebook?",
+            confirmDesc: "O brilho volta ao normal e o notebook reinicia em 30 segundos.",
+            confirmBtn: "Reiniciar agora"
+          };
+        }
+        const sleepMatch = norm.match(/^(?:modo dormir|dormir)(?: (desligar|suspender))?(?: (?:em |por )?(-?\d+)\s*(?:minutos?|min)?)?(?: (desligar|suspender))?$/);
+        if (sleepMatch) {
+          const actRaw = sleepMatch[1] || sleepMatch[3] || "suspender";
+          let mins = 30;
+          if (sleepMatch[2] !== undefined) {
+            if (sleepMatch[2].indexOf("-") !== -1) return null;
+            mins = parseInt(sleepMatch[2], 10);
+            if (isNaN(mins) || mins < 1 || mins > 180) return null;
+          }
+          const isOff = actRaw === "desligar";
+          return {
+            command: "modo_dormir",
+            extra: { minutos: mins, acao_final: actRaw },
+            label: "Dormir em " + mins + " min (" + actRaw + ")",
+            requiresConfirm: true,
+            variant: isOff ? "danger" : "warn",
+            confirmTitle: "Ativar timer de sono?",
+            confirmDesc: "Em " + mins + " minutos o som baixa aos poucos, o vídeo pausa, o brilho volta e o notebook vai " + actRaw + ".",
+            confirmBtn: "Ativar timer"
+          };
+        }
+        if (/^(?:sair da call|sair da chamada|desconectar(?: do)? discord)$/.test(norm)) {
+          return {
+            command: "discord_sair_call",
+            extra: null,
+            label: "Sair da call no Discord",
+            requiresConfirm: true,
+            variant: "danger",
+            confirmTitle: "Sair da chamada no Discord?",
+            confirmDesc: "Você será desconectado da sala de voz atual sem tirar o foco do jogo.",
+            confirmBtn: "Sair da call"
+          };
+        }
+        return null;
+      }
+      window.__chulapitoParseVoice = parseVoiceCommand;
+
+      let voiceRec = null;
+      let voiceState = "idle";
+      let voiceDispatched = false;
+      let voiceWatchdogTimer = null;
+      let voiceReleaseTimer = null;
+      let voiceAutoCloseTimer = null;
+      let voicePressStartTs = 0;
+      let voiceHoldActive = false;
+      let voiceLastInterim = "";
+      let voiceHoldMode = "tap";
+
+      function clearVoiceTimers() {
+        if (voiceWatchdogTimer) { clearTimeout(voiceWatchdogTimer); voiceWatchdogTimer = null; }
+        if (voiceReleaseTimer) { clearTimeout(voiceReleaseTimer); voiceReleaseTimer = null; }
+        if (voiceAutoCloseTimer) { clearTimeout(voiceAutoCloseTimer); voiceAutoCloseTimer = null; }
+      }
+      function setVoiceHoldVisual(cls) {
+        voiceHoldBtns.forEach(function (b) {
+          b.classList.remove("is-holding", "is-listening");
+          if (cls) b.classList.add(cls);
+        });
+      }
+      function showVoiceSheet() {
+        if (voiceSheetScrim.classList.contains("hidden")) {
+          lastFocusBeforeDialog = document.activeElement;
+          voiceSheetScrim.classList.remove("hidden");
+          setShellInert(true);
+        }
+      }
+      function stopVoiceRecognitionOnly(abortNow) {
+        clearVoiceTimers();
+        const r = voiceRec;
+        voiceRec = null;
+        if (r) {
+          try { if (abortNow) r.abort(); else r.stop(); } catch (e) {}
+        }
+        setVoiceHoldVisual("");
+      }
+      function closeVoiceSheet() {
+        stopVoiceRecognitionOnly(true);
+        voiceState = "idle";
+        voiceSheetScrim.classList.add("hidden");
+        if (confirmModal.classList.contains("hidden") && searchOverlay.classList.contains("hidden") && moreSheetScrim.classList.contains("hidden")) {
+          setShellInert(false);
+        }
+        if (lastFocusBeforeDialog && typeof lastFocusBeforeDialog.focus === "function") {
+          lastFocusBeforeDialog.focus();
+          lastFocusBeforeDialog = null;
+        }
+      }
+      function setVoiceUI(cfg) {
+        showVoiceSheet();
+        voiceLed.className = "led " + (cfg.led || "is-accent");
+        voiceKicker.textContent = cfg.kicker || "Voz";
+        voiceTitle.textContent = cfg.title || "Comando por voz";
+        voiceTranscriptEl.textContent = cfg.transcript || "";
+        voiceTranscriptEl.className = "voice-transcript" + (cfg.interim ? " is-interim" : "");
+        if (cfg.preview) {
+          voicePreviewEl.textContent = cfg.preview;
+          voicePreviewEl.className = "voice-preview" + (cfg.previewKind ? " is-" + cfg.previewKind : "");
+          voicePreviewEl.classList.remove("hidden");
+        } else {
+          voicePreviewEl.textContent = "";
+          voicePreviewEl.classList.add("hidden");
+        }
+        voiceExtraEl.innerHTML = "";
+        if (cfg.extraText || cfg.showExamples) {
+          if (cfg.extraText) {
+            const p = document.createElement("p");
+            p.className = "voice-extra-text";
+            p.textContent = cfg.extraText;
+            voiceExtraEl.appendChild(p);
+          }
+          if (cfg.showExamples) {
+            const wrap = document.createElement("div");
+            wrap.className = "voice-examples";
+            VOICE_EXAMPLES.forEach(function (ex) {
+              const chip = document.createElement("button");
+              chip.type = "button";
+              chip.className = "key voice-chip";
+              chip.textContent = ex;
+              chip.addEventListener("click", function () {
+                const parsed = parseVoiceCommand(ex);
+                if (parsed) handleParsedVoiceIntent(parsed, ex);
+              });
+              wrap.appendChild(chip);
+            });
+            voiceExtraEl.appendChild(wrap);
+          }
+          voiceExtraEl.classList.remove("hidden");
+        } else {
+          voiceExtraEl.classList.add("hidden");
+        }
+        voiceSecondaryBtn.textContent = cfg.secondaryText || "Fechar";
+        voiceSecondaryBtn.onclick = cfg.onSecondary || closeVoiceSheet;
+        voiceSecondaryBtn.classList.toggle("hidden", Boolean(cfg.hideSecondary));
+        voicePrimaryBtn.textContent = cfg.primaryText || "Tentar de novo";
+        voicePrimaryBtn.className = (cfg.primaryClass || "btn-exec") + (cfg.hideSecondary ? " is-full" : "");
+        voicePrimaryBtn.onclick = cfg.onPrimary || function () { startVoiceSession({ mode: "tap" }); };
+      }
+
+      async function executeVoiceIntent(intent, heardText) {
+        if (isNotebookOffline) {
+          setVoiceUI({
+            led: "is-warn",
+            kicker: "Voz · Notebook dormindo",
+            title: "Notebook dormindo ou sem resposta",
+            transcript: '"' + heardText + '"',
+            preview: "Entendi: " + intent.label,
+            previewKind: "err",
+            extraText: "Acorde o notebook no botão de energia ou confira o Tailscale no celular.",
+            primaryText: "Tentar de novo",
+            secondaryText: "Fechar"
+          });
+          return;
+        }
+        voiceState = "sending";
+        setVoiceUI({
+          led: "is-info",
+          kicker: "Voz · Enviando",
+          title: "Fazendo no notebook...",
+          transcript: '"' + heardText + '"',
+          preview: intent.label,
+          hideSecondary: false,
+          primaryText: "Fechar",
+          primaryClass: "key btn-key",
+          onPrimary: closeVoiceSheet,
+          secondaryText: "Cancelar",
+          onSecondary: closeVoiceSheet
+        });
+        const res = await sendCommand(intent.command, intent.extra, null);
+        if (res && res.ok) {
+          const okInfo = buildFriendlySuccess(intent.command, res.data, intent.extra);
+          setVoiceUI({
+            led: okInfo.kind === "warn" ? "is-warn" : "is-green",
+            kicker: "Voz · Pronto",
+            title: okInfo.title,
+            transcript: '"' + heardText + '"',
+            preview: okInfo.msg,
+            previewKind: okInfo.kind === "warn" ? "" : "ok",
+            primaryText: "Falar outro",
+            secondaryText: "Fechar"
+          });
+          voiceAutoCloseTimer = setTimeout(function () {
+            if (!voiceSheetScrim.classList.contains("hidden") && voiceKicker.textContent === "Voz · Pronto") {
+              closeVoiceSheet();
+            }
+          }, 2200);
+        } else if (res && res.status === 401) {
+          closeVoiceSheet();
+        } else if (res && res.status === 0) {
+          setVoiceUI({
+            led: "is-warn",
+            kicker: "Voz · Notebook dormindo",
+            title: "Notebook dormindo ou sem resposta",
+            transcript: '"' + heardText + '"',
+            preview: "Entendi: " + intent.label,
+            previewKind: "err",
+            extraText: "Acorde o notebook no botão de energia ou confira o Tailscale no celular.",
+            primaryText: "Tentar de novo",
+            secondaryText: "Fechar"
+          });
+        } else {
+          const errInfo = buildFriendlyError(res ? res.status : 0, intent.command, res && res.data ? res.data.error : "", res ? res.data : null);
+          setVoiceUI({
+            led: errInfo.kind === "warn" ? "is-warn" : "is-danger",
+            kicker: "Voz · Atenção",
+            title: errInfo.title,
+            transcript: '"' + heardText + '"',
+            preview: errInfo.msg,
+            previewKind: "err",
+            primaryText: "Tentar de novo",
+            secondaryText: "Fechar"
+          });
+        }
+      }
+
+      function handleParsedVoiceIntent(intent, heardText) {
+        if (intent.requiresConfirm) {
+          closeVoiceSheet();
+          openModal({
+            variant: intent.variant || "warn",
+            title: intent.confirmTitle || "Confirmar comando de voz?",
+            desc: intent.confirmDesc || "",
+            listLines: ['Você disse: "' + heardText + '"', "Ação: " + intent.label],
+            confirmText: intent.confirmBtn || "Confirmar",
+            onConfirm: function () { sendCommand(intent.command, intent.extra, null); }
+          });
+          return;
+        }
+        executeVoiceIntent(intent, heardText);
+      }
+
+      function handleVoiceUnknown(heardText) {
+        setVoiceUI({
+          led: "is-warn",
+          kicker: "Voz · Não entendi",
+          title: heardText ? "Não reconheci um comando seguro" : "Não consegui te ouvir",
+          transcript: heardText ? ('Ouvi: "' + heardText + '"') : "Nenhum som foi captado.",
+          interim: !heardText,
+          extraText: "Você pode dizer:",
+          showExamples: true,
+          primaryText: "Tentar de novo",
+          secondaryText: "Fechar"
+        });
+      }
+
+      function startVoiceSession(opts) {
+        const mode = (opts && opts.mode) || "tap";
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR || !window.isSecureContext) {
+          setVoiceUI({
+            led: "",
+            kicker: "Voz · Indisponível",
+            title: "Voz não disponível neste navegador",
+            transcript: "Abra o painel pelo Chrome do celular para usar comandos por voz.",
+            interim: true,
+            extraText: "Você pode usar a busca e todos os botões normalmente.",
+            primaryText: "Abrir busca",
+            onPrimary: function () { closeVoiceSheet(); openSearch(); },
+            secondaryText: "Fechar"
+          });
+          return;
+        }
+        stopVoiceRecognitionOnly(true);
+        voiceDispatched = false;
+        voiceLastInterim = "";
+        voiceHoldMode = mode;
+        voiceState = "starting";
+
+        const rec = new SR();
+        voiceRec = rec;
+        rec.lang = "pt-BR";
+        rec.continuous = false;
+        rec.interimResults = true;
+        rec.maxAlternatives = 3;
+
+        setVoiceHoldVisual(mode === "hold" ? "is-holding" : "is-listening");
+        setVoiceUI({
+          led: "is-accent",
+          kicker: "Voz · Ouvindo",
+          title: mode === "hold" ? "Ouvindo enquanto segura..." : "Pode falar...",
+          transcript: 'Ex.: "modo cinema", "volume 40", "pausar"',
+          interim: true,
+          extraText: mode === "hold" ? "Solte o botão quando terminar de falar." : "Fale normalmente ou toque abaixo quando terminar.",
+          primaryText: "Parar de ouvir",
+          onPrimary: function () {
+            if (voiceRec) {
+              try { voiceRec.stop(); } catch (e) {}
+            }
+          },
+          secondaryText: "Cancelar",
+          onSecondary: closeVoiceSheet
+        });
+
+        voiceWatchdogTimer = setTimeout(function () {
+          if (voiceRec === rec && !voiceDispatched) {
+            try { rec.stop(); } catch (e) {}
+            setTimeout(function () {
+              if (voiceRec === rec && !voiceDispatched) {
+                stopVoiceRecognitionOnly(true);
+                handleVoiceUnknown(voiceLastInterim);
+              }
+            }, 1200);
+          }
+        }, VOICE_WATCHDOG_MS);
+
+        rec.onaudiostart = function () {
+          if (voiceRec !== rec) return;
+          voiceState = "listening";
+          haptic(18);
+        };
+
+        rec.onresult = function (ev) {
+          if (voiceRec !== rec || voiceDispatched) return;
+          let finalText = "";
+          let interimText = "";
+          let alts = [];
+          for (let i = 0; i < ev.results.length; i++) {
+            const res = ev.results[i];
+            if (!res || !res[0]) continue;
+            if (res.isFinal) {
+              finalText += (finalText ? " " : "") + res[0].transcript;
+              if (i === ev.results.length - 1) {
+                for (let j = 0; j < res.length; j++) {
+                  if (res[j] && res[j].transcript) alts.push(res[j].transcript);
+                }
+              }
+            } else {
+              interimText += (interimText ? " " : "") + res[0].transcript;
+            }
+          }
+          if (interimText) {
+            voiceLastInterim = interimText.trim();
+            voiceTranscriptEl.textContent = voiceLastInterim;
+            voiceTranscriptEl.className = "voice-transcript is-interim";
+          }
+          if (finalText.trim()) {
+            voiceDispatched = true;
+            const heard = finalText.trim();
+            const candidates = [heard].concat(alts);
+            stopVoiceRecognitionOnly(false);
+            let matched = null;
+            let matchedText = heard;
+            for (let k = 0; k < candidates.length; k++) {
+              const p = parseVoiceCommand(candidates[k]);
+              if (p) { matched = p; matchedText = candidates[k].trim(); break; }
+            }
+            if (matched) handleParsedVoiceIntent(matched, matchedText);
+            else handleVoiceUnknown(heard);
+          }
+        };
+
+        rec.onerror = function (ev) {
+          if (voiceRec !== rec || voiceDispatched) return;
+          const code = (ev && ev.error) || "";
+          stopVoiceRecognitionOnly(true);
+          if (code === "aborted") return;
+          if (code === "not-allowed" || code === "service-not-allowed") {
+            setVoiceUI({
+              led: "is-danger",
+              kicker: "Voz · Microfone bloqueado",
+              title: "Microfone bloqueado",
+              transcript: "Não consegui abrir o microfone neste navegador.",
+              interim: true,
+              extraText: "Toque no ícone ao lado do endereço lá em cima, abra Permissões e ative o Microfone. (Alguns navegadores alternativos desativam o reconhecimento de voz.)",
+              primaryText: "Tentar de novo",
+              secondaryText: "Fechar"
+            });
+          } else if (code === "no-speech") {
+            handleVoiceUnknown("");
+          } else if (code === "audio-capture") {
+            setVoiceUI({
+              led: "is-warn",
+              kicker: "Voz · Microfone ocupado",
+              title: "Microfone indisponível",
+              transcript: "Outro aplicativo pode estar usando o microfone agora.",
+              interim: true,
+              primaryText: "Tentar de novo",
+              secondaryText: "Fechar"
+            });
+          } else if (code === "network") {
+            setVoiceUI({
+              led: "is-warn",
+              kicker: "Voz · Sem rede",
+              title: "Sem conexão para reconhecer a voz",
+              transcript: "O serviço de voz do navegador não respondeu agora.",
+              interim: true,
+              primaryText: "Tentar de novo",
+              secondaryText: "Fechar"
+            });
+          } else {
+            handleVoiceUnknown(voiceLastInterim);
+          }
+        };
+
+        rec.onend = function () {
+          if (voiceRec !== rec) return;
+          stopVoiceRecognitionOnly(false);
+          if (!voiceDispatched) {
+            if (voiceLastInterim) {
+              voiceDispatched = true;
+              const matched = parseVoiceCommand(voiceLastInterim);
+              if (matched) handleParsedVoiceIntent(matched, voiceLastInterim);
+              else handleVoiceUnknown(voiceLastInterim);
+            } else if (!voiceSheetScrim.classList.contains("hidden") && voiceKicker.textContent === "Voz · Ouvindo") {
+              handleVoiceUnknown("");
+            }
+          }
+        };
+
+        try {
+          rec.start();
+        } catch (e) {
+          stopVoiceRecognitionOnly(true);
+          handleVoiceUnknown("");
+        }
+      }
+
+      voiceHoldBtns.forEach(function (btn) {
+        btn.addEventListener("pointerdown", function (ev) {
+          if (ev.button && ev.button !== 0) return;
+          ev.preventDefault();
+          voiceHoldActive = true;
+          voicePressStartTs = Date.now();
+          try { btn.setPointerCapture(ev.pointerId); } catch (e) {}
+          startVoiceSession({ mode: "hold" });
+        });
+        function endHold(ev) {
+          if (!voiceHoldActive) return;
+          voiceHoldActive = false;
+          const heldMs = Date.now() - voicePressStartTs;
+          setVoiceHoldVisual(voiceRec ? "is-listening" : "");
+          if (heldMs < VOICE_HOLD_THRESHOLD_MS) {
+            // Toque curto: permanece ouvindo em modo maos-livres ate fim automatico ou toque em "Parar de ouvir".
+            voiceHoldMode = "tap";
+            if (voiceRec && !voiceDispatched) {
+              voiceTitle.textContent = "Pode falar...";
+            }
+          } else if (voiceRec && !voiceDispatched) {
+            // Segurou e soltou: pequena cauda de 450ms para nao cortar a ultima palavra.
+            voiceTitle.textContent = "Entendendo...";
+            const targetRec = voiceRec;
+            voiceReleaseTimer = setTimeout(function () {
+              if (voiceRec === targetRec && !voiceDispatched) {
+                try { targetRec.stop(); } catch (e) {}
+              }
+            }, VOICE_RELEASE_TAIL_MS);
+          }
+        }
+        btn.addEventListener("pointerup", endHold);
+        btn.addEventListener("pointercancel", function () {
+          voiceHoldActive = false;
+          if (Date.now() - voicePressStartTs < 150) closeVoiceSheet();
+          else setVoiceHoldVisual(voiceRec ? "is-listening" : "");
+        });
+        btn.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            startVoiceSession({ mode: "tap" });
+          }
+        });
+      });
+
+      document.getElementById("voice-topbar-btn").addEventListener("click", function () { startVoiceSession({ mode: "tap" }); });
+      document.getElementById("side-voice-btn").addEventListener("click", function () { startVoiceSession({ mode: "tap" }); });
+      document.getElementById("remote-only-voice-btn").addEventListener("click", function () { startVoiceSession({ mode: "tap" }); });
+      voiceCloseBtn.addEventListener("click", closeVoiceSheet);
+      voiceSheetScrim.addEventListener("click", function (ev) { if (ev.target === voiceSheetScrim) closeVoiceSheet(); });
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden && voiceRec) stopVoiceRecognitionOnly(true);
+      });
+      window.addEventListener("pagehide", function () {
+        if (voiceRec) stopVoiceRecognitionOnly(true);
+      });
 
       /* --- SERVICE WORKER + PWA --- */
       let swRegistration = null;

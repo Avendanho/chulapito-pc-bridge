@@ -1,6 +1,10 @@
 # Ver no PC (app Android companheiro)
 
-App Android pessoal do sistema Chulapito PC Bridge. Ele adiciona o botão **Ver no PC** nos controles rápidos do Android e um alvo de compartilhamento para mandar o vídeo do celular para o notebook abrir no segundo monitor em tela cheia.
+App Android pessoal do sistema Chulapito PC Bridge. Ele inclui:
+
+- **Botões nos controles rápidos**: **Ver no PC**, **Modo Cinema** (direto), **Modo Jogo** (pede confirmação antes) e **Bloquear PC** (pede confirmação antes).
+- **Widget na tela inicial (4×2)**: atalhos para **Cinema**, **Jogo** (duplo toque em 5s para confirmar), **Estudo**, volume (**−**, **Mudo**, **+**) e **Pausar**, com retorno amigável na própria faixa do widget.
+- **Alvo de compartilhamento (`Compartilhar → Ver no PC`)**: manda o link exato para abrir no segundo monitor em tela cheia.
 
 ## Antes de compilar
 

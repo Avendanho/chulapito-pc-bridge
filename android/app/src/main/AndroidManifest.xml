@@ -50,6 +50,64 @@
         </service>
 
         <service
+            android:name=".ModoCinemaTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_cinema"
+            android:label="Modo Cinema"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
+        <service
+            android:name=".ModoJogoTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_game"
+            android:label="Modo Jogo"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
+        <service
+            android:name=".BloquearPcTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_lock"
+            android:label="Bloquear PC"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
+        <receiver
+            android:name=".ChulapitoWidgetProvider"
+            android:exported="true"
+            android:label="Chulapito">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/chulapito_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetActionReceiver"
+            android:exported="false" />
+
+        <service
             android:name=".MediaNotificationListener"
             android:exported="false"
             android:label="Ver no PC mídia"

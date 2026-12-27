@@ -33,8 +33,8 @@ mkdir -p "$GEN" "$CLASSES" "$DEX"
   --java "$GEN" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 2 \
-  --version-name 1.1 \
+  --version-code 3 \
+  --version-name 1.2 \
   "$OUT/res.zip"
 
 mapfile -t SOURCES < <(find "$ROOT/app/src/main/java" "$GEN" -name '*.java' | sort)
@@ -63,7 +63,7 @@ if [[ ! -f "$KEYSTORE" ]]; then
     -keypass android \
     -alias chulapito-debug \
     -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=Chulapito Debug, OU=Personal, O=você, L=BH, ST=MG, C=BR" >/dev/null
+    -dname "CN=Chulapito Debug, OU=Personal, O=Local, L=Local, ST=BR, C=BR" >/dev/null
 fi
 
 "$BUILD_TOOLS/apksigner" sign \

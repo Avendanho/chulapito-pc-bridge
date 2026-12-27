@@ -24,3 +24,41 @@ jobs:
 
       - name: Executar testes automatizados
         run: python -m unittest discover -s tests -v
+
+  build-android-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compilar recursos, Java e DEX do app Android (sem publicar APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT_DIR="$(ls -d "$SDK"/build-tools/34.* | sort -V | tail -n 1)"
+          ANDROID_JAR="$SDK/platforms/android-34/android.jar"
+          OUT="/tmp/chulapito-android-ci"
+          rm -rf "$OUT"
+          mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
+          "$BT_DIR/aapt2" compile --dir android/app/src/main/res -o "$OUT/res.zip"
+          "$BT_DIR/aapt2" link \
+            -o "$OUT/unsigned.apk" \
+            -I "$ANDROID_JAR" \
+            --manifest android/app/src/main/AndroidManifest.xml \
+            --java "$OUT/gen" \
+            --min-sdk-version 26 \
+            --target-sdk-version 34 \
+            --version-code 3 \
+            --version-name 1.2 \
+            "$OUT/res.zip"
+          mapfile -t SOURCES < <(find android/app/src/main/java "$OUT/gen" -name '*.java' | sort)
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$ANDROID_JAR" -d "$OUT/classes" "${SOURCES[@]}"
+          "$BT_DIR/d8" --lib "$ANDROID_JAR" --min-api 26 --output "$OUT/dex" $(find "$OUT/classes" -name '*.class' | sort)
+          ls -lh "$OUT/dex/classes.dex"

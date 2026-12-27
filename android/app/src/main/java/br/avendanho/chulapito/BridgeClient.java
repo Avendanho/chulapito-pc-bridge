@@ -23,6 +23,7 @@ final class BridgeClient {
     static final String HOST = "seu-pc.sua-rede.ts.net";
     static final String BASE_URL = "https://" + HOST;
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final ExecutorService EXECUTOR_FAST = Executors.newFixedThreadPool(2);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     interface Callback {
@@ -32,22 +33,28 @@ final class BridgeClient {
     private BridgeClient() {}
 
     static void postCommand(Context context, JSONObject payload, Callback callback) {
-        request(context, "/command", "POST", payload, callback);
+        request(context, "/command", "POST", payload, 8000, 15000, EXECUTOR, callback);
+    }
+
+    /** Caminho rápido para widget e controles rápidos (timeout total <= 7,5s, abaixo do limite de ANR). */
+    static void postCommandFast(Context context, JSONObject payload, Callback callback) {
+        request(context, "/command", "POST", payload, 3000, 4500, EXECUTOR_FAST, callback);
     }
 
     static void testConnection(Context context, Callback callback) {
-        request(context, "/estado", "GET", null, callback);
+        request(context, "/estado", "GET", null, 8000, 15000, EXECUTOR, callback);
     }
 
     private static void request(Context context, String path, String method,
-                                JSONObject payload, Callback callback) {
+                                JSONObject payload, int connectTimeoutMs, int readTimeoutMs,
+                                ExecutorService executor, Callback callback) {
         Context appContext = context.getApplicationContext();
         String token = TokenStore.getToken(appContext);
         if (token == null || token.trim().isEmpty()) {
             deliver(callback, false, "Cole o token no app Ver no PC primeiro.");
             return;
         }
-        EXECUTOR.execute(() -> {
+        executor.execute(() -> {
             HttpsURLConnection connection = null;
             try {
                 URL url = new URL(BASE_URL + path);
@@ -56,8 +63,8 @@ final class BridgeClient {
                 }
                 connection = (HttpsURLConnection) url.openConnection();
                 connection.setInstanceFollowRedirects(false);
-                connection.setConnectTimeout(8000);
-                connection.setReadTimeout(15000);
+                connection.setConnectTimeout(connectTimeoutMs);
+                connection.setReadTimeout(readTimeoutMs);
                 connection.setRequestMethod(method);
                 connection.setRequestProperty("Accept", "application/json");
                 connection.setRequestProperty("X-Chulapito-Token", token.trim());
@@ -82,7 +89,7 @@ final class BridgeClient {
                 }
             } catch (Exception e) {
                 deliver(callback, false,
-                        "Não alcancei o notebook. Confira se o Tailscale está ligado no celular e se o notebook está acordado.");
+                        "Notebook dormindo ou sem resposta. Confira o Tailscale no celular.");
             } finally {
                 if (connection != null) connection.disconnect();
             }

@@ -77,8 +77,11 @@ public final class MainActivity extends Activity {
         root.addView(button("Enviar vídeo atual agora", v -> MediaFinder.sendCurrentToPc(this)));
         root.addView(spacer(20));
 
-        root.addView(text("3. Botão nos controles rápidos da Samsung", 20, Color.WHITE, true));
-        root.addView(text("Arraste de cima para baixo duas vezes, toque no lápis de editar, procure Ver no PC e arraste para os botões ativos. Depois é só abrir um vídeo no YouTube, arrastar para baixo e tocar em Ver no PC.",
+        root.addView(text("3. Botões nos controles rápidos e widget", 20, Color.WHITE, true));
+        root.addView(text("Arraste de cima para baixo duas vezes, toque em editar e adicione os botões Ver no PC, Modo Cinema, Modo Jogo e Bloquear PC. Modo Jogo e Bloquear PC sempre pedem confirmação na tela antes de executar.",
+                16, Color.rgb(230, 236, 242), false));
+        root.addView(spacer(14));
+        root.addView(text("Widget na tela inicial: segure em um espaço vazio da tela inicial, toque em Widgets, procure por Chulapito (4×2) e adicione para controlar modos, volume e pausa com um toque.",
                 16, Color.rgb(230, 236, 242), false));
         root.addView(spacer(16));
         root.addView(text("Também funciona pelo Compartilhar: no YouTube, Prime Video ou Crunchyroll, toque em Compartilhar e escolha Ver no PC. Assim vai o link exato.",
