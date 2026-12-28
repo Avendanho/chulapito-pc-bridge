@@ -4023,6 +4023,7 @@ def run_command(name, payload_data=None):
                 detalhes.append(f"reaberto {STREAMING_SERVICES[prev_stream]['label']}")
         with SCENE_LOCK:
             ACTIVE_SCENE = snap.get("scene") or "normal"
+            LAST_SCENE_UNDO = None
         return 200, {
             "ok": True,
             "command": name,

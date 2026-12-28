@@ -327,7 +327,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
     def test_offline_shell_and_sw_timeout_security(self):
         st_sw, sw_text = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v22", sw_text)
+        self.assertIn("chulapito-shell-v23", sw_text)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
         self.assertIn("noCachePrefixes", sw_text)
         for pfx in ("/despertares", "/clipboard", "/downloads", "/capturas", "/captura", "/tela-viva", "/jogos/perfis", "/foco", "/saude", "/intencoes", "/convidado", "/convidados"):
@@ -340,6 +340,9 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         self.assertEqual(st_p, 200)
         self.assertIn("#121315", html)
         self.assertNotIn("backdrop-filter:", html)
+        self.assertIn("blur(4px) brightness(0.55)", html)
+        self.assertIn("skipUndo", html)
+        self.assertIn("syncSidebarTooltips", html)
         self.assertIn('id="offline-screen"', html)
         self.assertIn("Acorde ele no botão de energia ou confira o Tailscale no celular", html)
         self.assertIn("fetchWithTimeout", html)
@@ -431,7 +434,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         # 1) sw.js v22 + guest bypass + noCachePrefixes
         st_sw, sw_txt = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v22", sw_txt)
+        self.assertIn("chulapito-shell-v23", sw_txt)
         self.assertIn('"/audio"', sw_txt)
         self.assertIn('"/baterias"', sw_txt)
         self.assertIn("X-Chulapito-Guest", sw_txt)

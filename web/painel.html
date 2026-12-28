@@ -44,6 +44,9 @@
       --key-bevel-top: rgba(255, 255, 255, 0.06);
       --key-bevel-bot: rgba(0, 0, 0, 0.50);
       --scrim: rgba(8, 9, 11, 0.78);
+      --drawer-scrim: rgba(8, 9, 11, 0.22);
+      --shadow-drawer: 8px 0 28px rgba(0, 0, 0, 0.45);
+      --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.45);
       --focus-ring: #E3B341;
       --hat-tile: #22252A;
       --hat-straw: #E3B341;
@@ -93,6 +96,9 @@
       --key-bevel-top: rgba(255, 255, 255, 0.78);
       --key-bevel-bot: rgba(0, 0, 0, 0.14);
       --scrim: rgba(22, 23, 26, 0.56);
+      --drawer-scrim: rgba(8, 9, 11, 0.22);
+      --shadow-drawer: 8px 0 24px rgba(22, 23, 26, 0.18);
+      --shadow-toast: 0 8px 20px rgba(22, 23, 26, 0.16);
       --focus-ring: #16171A;
       --hat-tile: #E2E2DD;
       --hat-straw: #E3B341;
@@ -592,7 +598,6 @@
 
     /* Shell & Sidebar */
     .shell { width: 100%; }
-    .sidebar { display: none; }
 
     .main-wrap {
       padding: 12px 12px 0;
@@ -1711,133 +1716,6 @@
     @media (min-width: 960px) and (min-height: 560px) {
       body { padding-bottom: 0; }
       .topbar, .bottom-nav { display: none !important; }
-      .shell.with-sidebar {
-        display: grid;
-        grid-template-columns: 224px minmax(0, 1fr);
-        min-height: 100dvh;
-      }
-      .shell.with-sidebar .sidebar {
-        display: flex;
-        flex-direction: column;
-        position: sticky;
-        top: 0;
-        height: 100dvh;
-        max-height: 100dvh;
-        overflow-y: auto;
-        padding: 18px 12px 14px;
-        background: var(--surface-1);
-        border-right: 1px solid var(--divider);
-        gap: 14px;
-      }
-      .side-brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 0 4px 14px;
-        border-bottom: 1px solid var(--divider);
-      }
-      .side-brand-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-      .side-brand-top { display: flex; align-items: center; gap: 6px; }
-      .side-brand-name { font-size: 0.9rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .side-brand-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-family: var(--font-mono);
-        font-variant-numeric: tabular-nums;
-        font-size: 0.68rem;
-        font-weight: 600;
-        color: var(--success);
-        letter-spacing: 0.04em;
-      }
-      .side-brand-status.is-offline { color: var(--warning); }
-      .side-search {
-        min-height: 40px;
-        padding: 0 9px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        color: var(--text-muted);
-        font-size: 0.8rem;
-      }
-      .side-search-left { display: flex; align-items: center; gap: 8px; }
-      .kbd {
-        font-family: var(--font-mono);
-        font-size: 0.625rem;
-        padding: 2px 4px;
-        border-radius: 3px;
-        background: var(--bg);
-        color: var(--text-muted);
-        border: 1px solid var(--divider);
-      }
-      .side-nav { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; }
-      .side-group { display: flex; flex-direction: column; gap: 2px; }
-      .side-group + .side-group { padding-top: 10px; border-top: 1px solid var(--divider); }
-      .side-group-label {
-        font-family: var(--font-mono);
-        font-size: 0.625rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.09em;
-        color: var(--text-muted);
-        padding: 0 9px 5px;
-      }
-      .side-link {
-        position: relative;
-        min-height: 38px;
-        padding: 0 9px;
-        border-radius: var(--radius-sm);
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        color: var(--text-muted);
-        font-size: 0.84rem;
-        font-weight: 500;
-        text-align: left;
-        border: 1px solid transparent;
-        transition: background-color 120ms var(--ease), color 120ms var(--ease);
-      }
-      .side-link:hover { background: var(--surface-2); color: var(--text); }
-      .side-link.active {
-        background: var(--surface-2);
-        border-color: var(--divider);
-        color: var(--text);
-        font-weight: 600;
-      }
-      .side-link.active::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 6px;
-        bottom: 6px;
-        width: 2px;
-        background: var(--accent-fill);
-      }
-      .side-link.active .ico { color: var(--accent-text); }
-      .side-footer {
-        padding-top: 12px;
-        border-top: 1px solid var(--divider);
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
-      }
-      .side-util {
-        min-height: 38px;
-        padding: 0 8px;
-        border-radius: var(--radius-sm);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-        color: var(--text-muted);
-        font-family: var(--font-mono);
-        font-size: 0.68rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-      .side-util.span-2 { grid-column: span 2; }
 
       .main-wrap {
         padding: 24px 34px 28px;
@@ -2337,66 +2215,195 @@
     .btn-exec.is-tapping:not(:disabled),
     .btn-danger-solid.is-tapping:not(:disabled) { transform: translateY(1px); }
 
-    /* Unified shell & collapsible sidebar */
+    /* === UNIFIED SHELL, RAIL & DRAWER (ZERO SHIFT, ZERO backdrop-filter) === */
     .shell { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100dvh; }
     .shell.with-sidebar { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
-    .content-col { min-width: 0; max-width: 100%; display: flex; flex-direction: column; }
+    .shell.with-sidebar > .sidebar { grid-column: 1; grid-row: 1; }
+    .shell.with-sidebar > .content-col { grid-column: 2; grid-row: 1; }
+    .content-col {
+      min-width: 0;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      transition: filter 180ms ease;
+    }
     .main-wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 10px 12px 24px; min-width: 0; }
     @media (max-width: 399px) {
       :root { --rail-w: 52px; }
       .main-wrap { padding: 8px 8px 24px; }
     }
-    @media (min-width: 960px) and (min-height: 560px) {
-      .shell.with-sidebar { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
-      .shell.with-sidebar.is-collapsed { grid-template-columns: 64px minmax(0, 1fr); }
-      .main-wrap { padding: 20px 24px 36px; }
-      .topbar { display: none !important; }
+
+    /* Page heading visível em todos os tamanhos (compacto no mobile/PWA estreito) */
+    .page-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--divider);
+    }
+    .page-heading h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .page-heading span {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
     }
 
+    /* Sidebar base (vale para 390px, 412px, 760px, 915x412 e 1280px!) */
     .sidebar {
       position: sticky;
       top: 0;
       height: 100dvh;
+      max-height: 100dvh;
       overflow-y: auto;
       overscroll-behavior: contain;
       background: var(--surface-1);
       border-right: 1px solid var(--divider);
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 10px 6px calc(10px + env(safe-area-inset-bottom, 0px));
+      gap: 10px;
+      padding: 12px 8px calc(12px + env(safe-area-inset-bottom, 0px));
       z-index: 40;
       touch-action: pan-y;
     }
+    .shell.is-collapsed .sidebar { padding-inline: 6px; gap: 8px; }
     .shell.is-collapsed .side-hide-collapsed { display: none !important; }
     .shell:not(.is-collapsed) .side-only-collapsed { display: none !important; }
-    .side-top-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px; }
-    .shell.is-collapsed .side-top-row { flex-direction: column; gap: 6px; }
-    .side-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .side-toggle-btn { flex: 0 0 auto; min-width: 38px; min-height: 38px; width: 38px; height: 38px; }
-    .side-nav { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; }
-    .side-group { display: flex; flex-direction: column; gap: 2px; }
-    .side-link {
-      min-height: 44px;
+
+    .side-top-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px 10px;
+      border-bottom: 1px solid var(--divider);
+    }
+    .shell.is-collapsed .side-top-row { flex-direction: column; gap: 6px; padding: 0 0 8px; }
+    .side-brand { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 0; border-bottom: 0; }
+    .shell.is-collapsed .side-brand { justify-content: center; width: 100%; }
+    .side-brand-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .side-brand-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .side-brand-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.1;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .side-brand-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--success);
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+    .side-brand-status.is-offline { color: var(--warning); }
+    .side-toggle-btn { flex: 0 0 auto; min-width: 36px; min-height: 36px; width: 36px; height: 36px; }
+
+    /* Search & Voice buttons na sidebar */
+    .side-search {
+      width: 100%;
+      min-height: 38px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--text-soft);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      text-align: left;
+    }
+    .side-search:hover:not(:disabled) { color: var(--text); }
+    .side-search-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+    .side-search-left .ico { color: var(--text-muted); flex: 0 0 auto; }
+    .side-search:hover .side-search-left .ico { color: var(--text); }
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      font-weight: 600;
+      line-height: 1;
+      padding: 3px 5px;
+      border-radius: 3px;
+      background: var(--surface-recessed);
+      color: var(--text-muted);
+      border: 1px solid var(--divider);
+      flex: 0 0 auto;
+    }
+    .shell.is-collapsed .side-search {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      min-height: 40px;
+      width: 100%;
+    }
+    .shell.is-collapsed .side-search-left {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 0 !important;
+      width: auto !important;
+      margin: 0 !important;
+    }
+
+    /* Navegação & grupos */
+    .side-nav { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; }
+    .side-group { display: flex; flex-direction: column; gap: 2px; }
+    .side-group + .side-group { padding-top: 9px; border-top: 1px solid var(--divider); }
+    .side-group-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+      padding: 0 10px 4px;
+      line-height: 1.2;
+    }
+    .side-link {
+      position: relative;
+      width: 100%;
+      min-height: 38px;
       padding: 0 10px;
       border-radius: var(--radius-sm);
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-muted);
-      font-size: 0.85rem;
-      font-weight: 600;
+      font-size: 0.84rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
       text-align: left;
-      position: relative;
-      width: 100%;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
     }
-    .shell.is-collapsed .side-link { justify-content: center; padding: 0; min-height: 42px; }
+    .side-link:hover { background: var(--surface-2); color: var(--text); }
     .side-link.active {
       background: var(--surface-2);
       border-color: var(--divider);
       color: var(--text);
+      font-weight: 600;
     }
     .side-link.active::before {
       content: "";
@@ -2406,25 +2413,65 @@
       bottom: 7px;
       width: 3px;
       background: var(--accent);
-      border-radius: 2px;
+      border-radius: 0 2px 2px 0;
     }
-    .shell.is-collapsed .side-search { display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; min-height: 40px; width: 100%; }
-    .shell.is-collapsed .side-search-left { display: flex !important; align-items: center !important; justify-content: center !important; width: auto !important; gap: 0 !important; margin: 0 !important; }
-    .shell.is-collapsed .side-brand { justify-content: center; width: 100%; }
-    .side-brand-text { gap: 4px; }
-    .side-brand-status { display: inline-flex; align-items: center; gap: 5px; }
-    .side-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: 6px; border-top: 1px solid var(--divider); }
-    .shell.is-collapsed .side-footer { grid-template-columns: 1fr; justify-items: center; }
+    .side-link.active .ico { color: var(--accent-text); }
+    .shell.is-collapsed .side-link { justify-content: center; padding: 0; min-height: 40px; }
 
-    /* Mobile / Landscape overlay drawer */
+    /* Rodapé da sidebar */
+    .side-footer {
+      padding-top: 10px;
+      border-top: 1px solid var(--divider);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .shell.is-collapsed .side-footer { grid-template-columns: 1fr; justify-items: center; }
+    .side-util {
+      min-height: 36px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      color: var(--text-soft);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      width: 100%;
+    }
+    .side-util:hover:not(:disabled) { color: var(--text); }
+    .side-util.span-2 { grid-column: span 2; }
+
+    /* Drawer overlay (< 960px ou < 560px altura) — página continua visível, desfocada e escurecida */
+    @keyframes drawerSlideIn {
+      from { transform: translate3d(-14px, 0, 0); opacity: 0.94; }
+      to { transform: translate3d(0, 0, 0); opacity: 1; }
+    }
+    @keyframes scrimFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
     .nav-drawer-scrim {
       position: fixed;
       inset: 0;
-      background: rgba(8, 9, 11, 0.72);
+      background: var(--drawer-scrim);
       z-index: 48;
+      animation: scrimFadeIn 180ms ease;
     }
     @media (max-width: 959px), (max-height: 559px) {
-      .topbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+        height: auto;
+        padding: calc(4px + env(safe-area-inset-top, 0px)) 10px 4px 8px;
+      }
+      .shell.with-sidebar .topbar .topbar-brand .brand-mark { display: none; }
       .topbar-menu-btn { flex: 0 0 auto; }
       .shell.with-sidebar.is-drawer-open .sidebar {
         position: fixed;
@@ -2434,24 +2481,56 @@
         width: min(276px, 82vw);
         z-index: 50;
         padding: 12px 10px calc(16px + env(safe-area-inset-bottom, 0px));
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+        box-shadow: var(--shadow-drawer);
         transform: translate3d(var(--drawer-drag-x, 0px), 0, 0);
+        animation: drawerSlideIn 180ms var(--ease);
       }
-      .shell.with-sidebar.is-drawer-open { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+      .shell.with-sidebar.is-drawer-open > .content-col {
+        filter: blur(4px) brightness(0.55);
+        pointer-events: none;
+        user-select: none;
+      }
       .shell.with-sidebar.is-drawer-open span.side-hide-collapsed { display: inline !important; }
+      .shell.with-sidebar.is-drawer-open span.side-group-label.side-hide-collapsed { display: block !important; }
       .shell.with-sidebar.is-drawer-open div.side-hide-collapsed { display: flex !important; flex-direction: column; min-width: 0; }
-      .shell.with-sidebar.is-drawer-open button.side-hide-collapsed { display: flex !important; align-items: center; justify-content: center; }
-      .shell.with-sidebar.is-drawer-open .side-link { justify-content: flex-start; padding: 0 12px; gap: 10px; }
-      .shell.with-sidebar.is-drawer-open .side-search { display: flex !important; align-items: center; justify-content: space-between !important; padding: 0 10px !important; }
-      .shell.with-sidebar.is-drawer-open .side-search-left { display: flex !important; align-items: center; gap: 8px; }
-      .shell.with-sidebar.is-drawer-open .side-top-row { flex-direction: row; align-items: center; }
+      .shell.with-sidebar.is-drawer-open button.side-hide-collapsed { display: inline-flex !important; align-items: center; justify-content: center; }
+      .shell.with-sidebar.is-drawer-open .side-link { justify-content: flex-start; padding: 0 11px; gap: 10px; min-height: 44px; }
+      .shell.with-sidebar.is-drawer-open .side-search { display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 42px; padding: 0 11px !important; }
+      .shell.with-sidebar.is-drawer-open .side-search-left { display: inline-flex !important; align-items: center !important; gap: 9px !important; }
+      .shell.with-sidebar.is-drawer-open .side-top-row { flex-direction: row; align-items: center; padding: 0 2px 10px; }
       .shell.with-sidebar.is-drawer-open .side-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .shell.with-sidebar.is-drawer-open .side-util { min-height: 40px; }
       .shell.with-sidebar.is-drawer-open .side-only-collapsed { display: none !important; }
-      .sidebar .side-link { min-height: 40px; }
-      .shell.with-sidebar.is-drawer-open .sidebar .side-link { min-height: 46px; }
     }
+
+    /* Narrow Desktop PWA / Tablet (720px–959px) */
+    @media (min-width: 720px) and (max-width: 959px) and (min-height: 560px) {
+      .main-wrap { padding: 14px 18px 28px; }
+      .home-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 14px; align-items: start; }
+      .split-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+      .hw-grid, .bat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .hw-cell, .bat-cell { border-bottom: 0; border-right: 1px solid var(--divider); }
+      .hw-cell:nth-child(2n), .bat-cell:nth-child(2n) { border-right: 1px solid var(--divider); }
+      .hw-cell:last-child, .bat-cell:last-child { border-right: 0; }
+    }
+
+    /* Desktop amplo (>= 960px x 560px) */
     @media (min-width: 960px) and (min-height: 560px) {
+      .shell.with-sidebar { grid-template-columns: 240px minmax(0, 1fr); }
+      .shell.with-sidebar.is-collapsed { grid-template-columns: 62px minmax(0, 1fr); }
+      .sidebar { padding: 14px 10px 12px; gap: 10px; }
+      .side-link { min-height: 36px; }
       .nav-drawer-scrim { display: none !important; }
+      .topbar { display: none !important; }
+      .main-wrap { padding: 22px 28px 36px; }
+      .page-heading { margin-bottom: 14px; padding-bottom: 10px; }
+      .page-heading h1 { font-size: 1.25rem; }
+      .page-view { gap: 16px; }
+      .midia-panel.is-active, .apps-panel.is-active, .cfg-panel.is-active, .sys-panel.is-active, .send-panel.is-active { gap: 16px; }
+    }
+    @media (min-width: 960px) and (pointer: fine) {
+      .module-head .btn-key,
+      .module-head .link-btn { min-height: 36px; padding: 0 11px; font-size: 0.78rem; }
     }
     @media (max-height: 460px) {
       .sidebar { gap: 4px; padding-top: 6px; padding-bottom: 6px; }
@@ -2466,7 +2545,7 @@
     }
     .page-view.active { animation: pageIn 150ms ease-out; }
     .midia-panel, .apps-panel, .cfg-panel { display: none; }
-    .midia-panel.is-active, .apps-panel.is-active, .cfg-panel.is-active { display: block; animation: pageIn 140ms ease-out; }
+    .midia-panel.is-active, .apps-panel.is-active, .cfg-panel.is-active { display: flex; flex-direction: column; gap: 12px; animation: pageIn 140ms ease-out; }
 
     /* Persistent compact status strip */
     .live-strip {
@@ -2500,7 +2579,33 @@
       white-space: nowrap;
       cursor: pointer;
     }
+        .strip-chip { transition: background-color 120ms var(--ease), border-color 120ms var(--ease); }
+    .strip-chip:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-control); }
     .strip-chip:disabled { opacity: 0.7; cursor: default; }
+    .eq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    @media (min-width: 580px) and (max-width: 719px) { .eq-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+    .eq-key { min-height: 66px; padding: 10px 12px; }
+    .seg-tab { border: 1px solid transparent; }
+    .module-head .undo-key { flex-direction: row; min-width: auto; min-height: 36px; padding: 0 10px; gap: 6px; border: 1px solid var(--divider); border-radius: var(--radius-sm); background: var(--surface-2); }
+    .module-head .btn-key, .module-head .link-btn { flex-shrink: 0; white-space: nowrap; width: auto; }
+    .game-cover-wrap { width: 100%; height: 48px; }
+    @media (hover: hover) and (pointer: fine) {
+      .mode-key.is-active-scene:hover:not(:disabled),
+      .mode-key.is-warn:hover:not(:disabled),
+      .mode-key.is-danger:hover:not(:disabled),
+      .eq-key.is-active:hover:not(:disabled),
+      .btn-key.is-danger:hover:not(:disabled),
+      .btn-key.is-warn:hover:not(:disabled),
+      .btn-key.is-accent-outline:hover:not(:disabled),
+      .btn-key.is-selected:hover:not(:disabled),
+      .audio-out-btn.is-active:hover:not(:disabled),
+      .mic-toggle-btn.is-open:hover:not(:disabled),
+      .mic-toggle-btn.is-muted:hover:not(:disabled),
+      .vol-mute-btn.is-muted:hover:not(:disabled) { filter: brightness(1.07); }
+      html[data-theme="light"] .btn-key.is-selected:hover:not(:disabled),
+      html[data-theme="light"] .mode-key.is-active-scene:hover:not(:disabled),
+      html[data-theme="light"] .eq-key.is-active:hover:not(:disabled) { filter: brightness(0.95); }
+    }
 
     /* Clean Media Bar (no TV D-pad) */
     .media-transport {
@@ -2608,7 +2713,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: var(--shadow-toast);
     }
     @media (min-width: 960px) {
       .undo-toast { left: auto; right: 24px; bottom: 20px; min-width: 320px; max-width: 440px; }
@@ -2666,7 +2771,10 @@
       .control-pair { grid-template-columns: minmax(0, 1fr); }
       .keys-5, .preset-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
       .touchpad-layout { grid-template-columns: minmax(0, 1fr) 54px !important; }
-      .game-card-shell { grid-template-columns: 64px minmax(0, 1fr) 48px !important; }
+      .game-card-shell { grid-template-columns: minmax(0, 1fr) 56px !important; }
+      .game-launch-btn { grid-template-columns: 76px minmax(0, 1fr); gap: 8px; padding: 6px 8px; }
+      .game-cover-wrap { height: 42px; }
+      .game-cfg-btn { min-width: 56px; }
       .topbar-brand { min-width: 0; flex: 1 1 auto; }
       .brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
       .status-readout { padding: 0 7px; font-size: 0.7rem; }
@@ -5067,7 +5175,7 @@
       const modalConfirm = document.getElementById("modal-confirm");
 
       let currentPage = "inicio";
-      let currentSysTab = "energia";
+      let currentSysTab = "saude";
       let pendingAction = null;
       let retryCallback = null;
       let resultAutoClearTimer = null;
@@ -5705,7 +5813,7 @@
         if (o.ctrlTab) setMidiaTab(o.ctrlTab === "audio" ? "som" : "reproducao");
         if (o.appsTab) setAppsTab(o.appsTab);
         if (o.cfgTab) setCfgTab(o.cfgTab);
-        if (o.sendTab && typeof setSendTab === "function") setSendTab(o.sendTab);
+        if (o.sendTab && typeof switchSendTab === "function") switchSendTab(o.sendTab);
         if (o.logTab) { setCfgTab("registros"); setLogSubTab(o.logTab); }
 
         if (o.push && changed) {
@@ -5778,7 +5886,7 @@
         { title: "Modo jogo", sub: "Início · Fecha trabalho e abre Discord, Steam, Spotify e NitroSense", kw: "jogo game jogar nitro", action: "modal_jogo" },
         { title: "Jogo no celular (Moonlight)", sub: "Jogos · Prepara Steam, Discord e Sunshine", kw: "jogo celular moonlight sunshine stream", action: "cmd", cmd: "modo_jogo_celular" },
         { title: "Modo estudo", sub: "Início · Portal de estudos + Spotify em volume baixo", kw: "estudo portal faculdade aula", action: "cmd", cmd: "modo_estudo" },
-        { title: "Modo dormir (timer)", sub: "Início · Configurar timer de sono", kw: "dormir sono timer suspender", action: "page", page: "inicio", scrollToId: "sleep-panel" },
+        { title: "Modo dormir (timer)", sub: "Cenas e modos · Configurar timer de sono", kw: "dormir sono timer suspender", action: "page", page: "cenas", scrollToId: "sleep-panel" },
         { title: "Cancelar timer de sono", sub: "Início · Cancela o modo dormir", kw: "cancelar dormir sono timer", action: "cmd", cmd: "cancelar_modo_dormir" },
         { title: "Desfazer último modo", sub: "Início · Volta brilho, volume e modo anterior", kw: "desfazer voltar modo cena", action: "cmd", cmd: "desfazer_ultimo_modo" },
         { title: "Mudo (silenciar som)", sub: "Volume · Alternar mudo do notebook", kw: "mudo mute silencio som volume", action: "cmd", cmd: "volume_mudo" },
@@ -5808,16 +5916,15 @@
         { title: "PC ao vivo (CPU, RAM, GPU)", sub: "Desempenho, temperatura e monitores", kw: "pc estado cpu ram gpu temperatura bateria monitores", action: "page", page: "sistema", sysTab: "saude" },
         { title: "Apps abertos", sub: "Ver e fechar janelas abertas", kw: "apps abertos fechar janela processos", action: "page", page: "apps" },
         { title: "Enviar link, texto ou arquivo", sub: "Trocar · Celular ↔ Notebook", kw: "enviar trocar link texto arquivo download upload", action: "page", page: "trocar" },
-        { title: "Área de transferência (2 sentidos)", sub: "Trocar · Copiar entre celular e notebook com 1 toque", kw: "area transferencia clipboard copiar colar sincronizar", action: "page", page: "trocar", scrollToId: "clip-heading" },
-        { title: "Downloads no notebook", sub: "Trocar · Baixar links https:// em Downloads\\Chulapito", kw: "download baixar arquivo link progresso pausar cancelar", action: "page", page: "trocar" },
-        { title: "Print e gravação rápida da tela", sub: "Trocar · Capturar monitor principal, 2º ou ambos", kw: "print captura screenshot gravar tela video", action: "page", page: "trocar" },
+        { title: "Área de transferência (2 sentidos)", sub: "Enviar e trocar · Copiar entre celular e notebook", kw: "area transferencia clipboard copiar colar sincronizar", action: "page", page: "trocar", sendTab: "transferir", scrollToId: "clip-heading" },
+        { title: "Downloads no notebook", sub: "Enviar e trocar · Baixar links https:// em Downloads\\Chulapito", kw: "download baixar arquivo link progresso pausar cancelar", action: "page", page: "trocar", sendTab: "downloads" },
+        { title: "Print e gravação rápida da tela", sub: "Enviar e trocar · Capturar monitor principal, 2º ou ambos", kw: "print captura screenshot gravar tela video", action: "page", page: "trocar", sendTab: "tela" },
         { title: "Horário de silêncio", sub: "Sistema · Silenciar avisos no celular à noite", kw: "silencio horario nao perturbe avisos noite", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "quiet-hours-badge" },
-        { title: "Modo foco de estudo", sub: "Início · Timer 25, 45 ou 60 min", kw: "foco estudo pomodoro concentracao timer", action: "page", page: "inicio", scrollToId: "focus-panel" },
+        { title: "Modo foco de estudo", sub: "Foco e estudo · Timer 25, 45 ou 60 min", kw: "foco estudo pomodoro concentracao timer", action: "page", page: "foco", scrollToId: "focus-panel" },
         { title: "Iniciar modo foco (45 min)", sub: "Início · Começa sessão de foco", kw: "ativar iniciar comecar foco estudo", action: "focus_start" },
         { title: "Pausar modo foco", sub: "Início · Pausa a contagem do foco", kw: "pausar foco estudo timer", action: "cmd", cmd: "modo_foco_pausar" },
         { title: "Retomar modo foco", sub: "Início · Volta a contar o foco", kw: "retomar continuar foco estudo", action: "cmd", cmd: "modo_foco_retomar" },
         { title: "Encerrar modo foco", sub: "Início · Finaliza e restaura brilho e volume", kw: "encerrar parar finalizar foco estudo", action: "cmd", cmd: "modo_foco_encerrar" },
-        { title: "Tela viva (2º monitor)", sub: "Sistema · Automações, ociosidade e tarefas", kw: "tela viva segundo monitor ambiente descanso calendario ics tarefas entregas", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-tela-viva" },
         { title: "Ligar tela viva", sub: "2º monitor · Relógio, hardware e tarefas", kw: "ligar ativar abrir tela viva segundo monitor", action: "cmd", cmd: "tela_viva_ligar" },
         { title: "Desligar tela viva", sub: "2º monitor · Fecha a tela viva", kw: "desligar fechar sair parar tela viva", action: "cmd", cmd: "tela_viva_desligar" },
         { title: "Perfis de jogos da Steam", sub: "Jogos · Volume, brilho, Discord e apps por jogo", kw: "perfil jogo steam configurar volume brilho", action: "page", page: "jogos", scrollToId: "steam-heading" },
@@ -5826,9 +5933,9 @@
         { title: "Rotinas por horário", sub: "Sistema · Automações", kw: "rotinas horario agenda programar", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-rotinas" },
         { title: "Avisos inteligentes", sub: "Sistema · Automações", kw: "avisos alertas notificacoes bateria temperatura", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-avisos" },
         { title: "Saúde do notebook", sub: "PC · Bateria, disco, temperatura e backups", kw: "saude notebook bateria desgaste disco espaco backup quedas diagnostico", action: "page", page: "sistema", sysTab: "saude", scrollToId: "sec-saude" },
-        { title: "Presença inteligente", sub: "Sistema · Bloquear ao sair (em dúvida não bloqueia)", kw: "presenca sair casa bloquear automatico", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-presenca" },
+        { title: "Presença inteligente", sub: "Saúde e sistema · Bloquear ao sair (em dúvida não bloqueia)", kw: "presenca sair casa bloquear automatico", action: "page", page: "sistema", sysTab: "energia", scrollToId: "sec-presenca" },
         { title: "Desligar presença", sub: "Sistema · Para o bloqueio automático ao sair", kw: "desligar presenca parar bloqueio sair", action: "pres_off" },
-        { title: "Modo convidado temporário", sub: "Sistema · Link simples com expiração automática", kw: "convidado acesso temporario visita filme codigo link", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-convidado" },
+        { title: "Modo convidado temporário", sub: "Saúde e sistema · Link simples com expiração automática", kw: "convidado acesso temporario visita filme codigo link", action: "page", page: "sistema", sysTab: "energia", scrollToId: "sec-convidado" },
         { title: "Revogar acessos de convidado", sub: "Sistema · Encerra todos os códigos ativos agora", kw: "revogar encerrar convidado visita codigo", action: "guest_revoke_all" },
         { title: "Som e P40i (áudio, EQ e mixer)", sub: "Mídia e som · Saída, microfone, 8 perfis P40i e apps", kw: "som audio p40i soundcore fone eq equalizador mixer microfone saida", action: "page", page: "midia", midiaTab: "som" },
         { title: "Saída de áudio (trocar dispositivo)", sub: "Mídia e som · Fone, monitor ou notebook com 1 toque", kw: "saida audio trocar dispositivo fone monitor hdmi notebook", action: "page", page: "midia", midiaTab: "som", scrollToId: "sec-audio-output" },
@@ -5844,10 +5951,10 @@
         { title: "Saída de áudio: Fone", sub: "Áudio · Passa o som para o fone", kw: "som fone p40i bluetooth saida", action: "cmd_extra", cmd: "audio_saida_definir", extra: { categoria: "fone" } },
         { title: "Saída de áudio: Monitor", sub: "Áudio · Passa o som para o monitor HDMI", kw: "som monitor hdmi tela saida", action: "cmd_extra", cmd: "audio_saida_definir", extra: { categoria: "monitor" } },
         { title: "Saída de áudio: Notebook", sub: "Áudio · Passa o som para os alto-falantes", kw: "som notebook alto falante saida", action: "cmd_extra", cmd: "audio_saida_definir", extra: { categoria: "notebook" } },
-        { title: "Som por contexto (EQ automático)", sub: "Sistema · Automações (desligado por padrão)", kw: "som contexto automatico cena jogo cinema foco eq p40i", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-som-contexto" },
+        { title: "Som por contexto (EQ automático)", sub: "Configurações · Desligado por padrão", kw: "som contexto automatico cena jogo cinema foco eq p40i", action: "page", page: "config", cfgTab: "prefs", scrollToId: "sec-som-contexto" },
         { title: "Baterias dos aparelhos", sub: "PC · Notebook, fone, controle e celular", kw: "bateria baterias carga notebook fone p40i controle celular", action: "page", page: "sistema", sysTab: "saude", scrollToId: "sec-baterias" },
-        { title: "Histórico de atividades", sub: "Sistema · Registros", kw: "historico log eventos limpar", action: "page", page: "sistema", sysTab: "registros", logTab: "hist" },
-        { title: "Despertares recentes", sub: "Sistema · Registros", kw: "despertar acordou botao energia aviso", action: "page", page: "sistema", sysTab: "registros", logTab: "wake" },
+        { title: "Histórico de atividades", sub: "Histórico e config. · Registros", kw: "historico log eventos limpar", action: "page", page: "config", cfgTab: "registros", logTab: "hist" },
+        { title: "Despertares recentes", sub: "Histórico e config. · Registros", kw: "despertar acordou botao energia aviso", action: "page", page: "config", cfgTab: "registros", logTab: "wake" },
         { title: "Bloquear notebook", sub: "Sistema · Bloqueia a tela do Windows", kw: "bloquear travar tela lock", action: "cmd", cmd: "bloquear" },
         { title: "Desligar notebook", sub: "Sistema · Pede confirmação", kw: "desligar shutdown apagar energia", action: "modal_desligar" },
         { title: "Cancelar desligar ou reiniciar", sub: "Sistema · Cancela agendamento", kw: "cancelar desligar abortar", action: "cmd", cmd: "cancelar_desligar" },
@@ -6001,6 +6108,7 @@
         bootLoading.classList.add("hidden");
         stopPcPolling();
         stopRepeat();
+        if (typeof closeMobileDrawer === "function") closeMobileDrawer();
         setMoreSheetOpen(false);
         closeSearch();
         document.body.classList.remove("remote-only-mode");
@@ -6040,6 +6148,7 @@
         bootLoading.classList.add("hidden");
         offlineScreen.classList.add("hidden");
         stopPcPolling();
+        if (typeof closeMobileDrawer === "function") closeMobileDrawer();
         setMoreSheetOpen(false);
         closeSearch();
         document.body.classList.remove("remote-only-mode");
@@ -6226,6 +6335,8 @@
 
       function renderLiveState(d) {
         if (!d || !d.ok) return;
+        if (window.__chulapitoUpdateStatusStrip) window.__chulapitoUpdateStatusStrip(d);
+        document.querySelectorAll('[data-cmd="desfazer_ultimo_modo"]').forEach(function (el) { el.classList.toggle("hidden", !d.pode_desfazer); });
         const sceneLabel = SCENE_NAMES[d.cena_ativa] || "Normal";
         const stObj = d.streaming_aberto;
         const focus = d.app_em_foco || {};
@@ -7080,14 +7191,22 @@
           if (resp.ok && data.ok !== false) {
             if (!opts.silent) {
               if (window.__chulapitoRecordRecent) window.__chulapitoRecordRecent(command, extraBody, data);
-              if (window.__chulapitoMaybeOfferUndo) window.__chulapitoMaybeOfferUndo(command, extraBody, data, preSnap);
+              if (!opts.skipUndo && window.__chulapitoMaybeOfferUndo) window.__chulapitoMaybeOfferUndo(command, extraBody, data, preSnap);
+              if (command === "desfazer_ultimo_modo") {
+                if (window.__chulapitoHideUndoToast) window.__chulapitoHideUndoToast();
+                document.querySelectorAll('[data-cmd="desfazer_ultimo_modo"]').forEach(function (el) { el.classList.add("hidden"); });
+                const geb = document.getElementById("game-env-banner"); if (geb) geb.classList.add("hidden");
+              }
+              if ((command === "audio_perfil_eq" || command === "audio_eq_restaurar") && !opts.skipAudioRefresh) {
+                fetchAudioState();
+              }
               setButtonState(triggerBtn, "ok");
               const f = buildFriendlySuccess(command, data, extraBody);
               if (command === "desligar" || command === "reiniciar") cancelShutdownQuick.classList.remove("hidden");
               else if (command === "cancelar_desligar") cancelShutdownQuick.classList.add("hidden");
               setResult(f.kind, f.title, f.msg);
               if (!opts.skipRefresh) scheduleStateRefresh();
-              if (currentPage === "sistema" && currentSysTab === "registros" && command !== "historico_limpar") setTimeout(fetchHistory, 350);
+              if (currentPage === "config" && currentCfgTab === "registros" && command !== "historico_limpar") setTimeout(fetchHistory, 350);
             }
             return { ok: true, status: resp.status, data: data };
           } else {
@@ -7634,7 +7753,7 @@
           });
         }
         if (dlPollTimer) { clearTimeout(dlPollTimer); dlPollTimer = null; }
-        if (ativos > 0 && currentPage === "enviar" && currentSendTab === "downloads" && !document.hidden) {
+        if (ativos > 0 && currentPage === "trocar" && currentSendTab === "downloads" && !document.hidden) {
           dlPollTimer = setTimeout(fetchDownloads, 1500);
         }
       }
@@ -7791,7 +7910,7 @@
           });
         }
         if (capPollTimer) { clearTimeout(capPollTimer); capPollTimer = null; }
-        if (rec.active && currentPage === "enviar" && currentSendTab === "tela" && !document.hidden) {
+        if (rec.active && currentPage === "trocar" && currentSendTab === "tela" && !document.hidden) {
           capPollTimer = setTimeout(fetchCaptures, 1000);
         }
       }
@@ -10077,6 +10196,16 @@
       const sideToggleBtn = document.getElementById("side-toggle-btn");
       const topbarMenuBtn = document.getElementById("topbar-menu-btn");
       const sideThemeIconBtn = document.getElementById("side-theme-icon-btn");
+      document.querySelectorAll(".side-link[title], #side-search-btn[title], #side-voice-btn[title]").forEach(function (el) {
+        el.dataset.tooltip = el.getAttribute("title") || "";
+      });
+      function syncSidebarTooltips() {
+        const collapsedOnly = appShell.classList.contains("is-collapsed") && !appShell.classList.contains("is-drawer-open");
+        document.querySelectorAll(".side-link[data-tooltip], #side-search-btn[data-tooltip], #side-voice-btn[data-tooltip]").forEach(function (el) {
+          if (collapsedOnly) el.setAttribute("title", el.dataset.tooltip);
+          else el.removeAttribute("title");
+        });
+      }
       function isDesktopLayout() { return window.innerWidth >= 960 && window.innerHeight >= 560; }
       function syncSidebarPrefs() {
         if (isDesktopLayout()) {
@@ -10092,6 +10221,7 @@
           if (sideToggleBtn) sideToggleBtn.setAttribute("aria-expanded", String(open));
           if (topbarMenuBtn) topbarMenuBtn.setAttribute("aria-expanded", String(open));
         }
+        syncSidebarTooltips();
       }
       function closeMobileDrawer() {
         appShell.classList.remove("is-drawer-open");
@@ -10100,6 +10230,7 @@
         if (!isDesktopLayout()) appShell.classList.add("is-collapsed");
         if (topbarMenuBtn) topbarMenuBtn.setAttribute("aria-expanded", "false");
         if (sideToggleBtn) sideToggleBtn.setAttribute("aria-expanded", isDesktopLayout() ? String(!appShell.classList.contains("is-collapsed")) : "false");
+        syncSidebarTooltips();
       }
       function toggleSidebar() {
         if (isDesktopLayout()) {
@@ -10115,6 +10246,7 @@
           if (topbarMenuBtn) topbarMenuBtn.setAttribute("aria-expanded", String(open));
           if (sideToggleBtn) sideToggleBtn.setAttribute("aria-expanded", String(open));
         }
+        syncSidebarTooltips();
       }
       if (sideToggleBtn) sideToggleBtn.addEventListener("click", toggleSidebar);
       if (topbarMenuBtn) topbarMenuBtn.addEventListener("click", toggleSidebar);
@@ -10154,6 +10286,8 @@
             appShell.classList.remove("is-collapsed");
             if (navDrawerScrim) navDrawerScrim.classList.remove("hidden");
             if (topbarMenuBtn) topbarMenuBtn.setAttribute("aria-expanded", "true");
+            if (sideToggleBtn) sideToggleBtn.setAttribute("aria-expanded", "true");
+            syncSidebarTooltips();
             sw = null;
           } else if (sw.isOpen && dx < -48) {
             closeMobileDrawer();
@@ -10373,6 +10507,7 @@
         pendingUndoFn = null;
         if (undoToast) undoToast.classList.add("hidden");
       }
+      window.__chulapitoHideUndoToast = hideUndoToast;
       function showUndoToast(label, fn) {
         if (!undoToast || !undoToastText) return;
         hideUndoToast();
@@ -10399,20 +10534,24 @@
       };
       window.__chulapitoMaybeOfferUndo = function (cmd, extra, data, snap) {
         if (["modo_cinema", "sair_modo_cinema", "modo_jogo", "modo_estudo", "modo_jogo_celular"].includes(cmd)) {
-          showUndoToast("Cena alterada", function () { sendCommand("desfazer_ultimo_modo"); });
+          showUndoToast("Cena alterada", function () { sendCommand("desfazer_ultimo_modo", null, null, { skipUndo: true }); });
         } else if (cmd === "brilho_minimo") {
-          showUndoToast("Brilho reduzido", function () { sendCommand("brilho_restaurar"); });
+          showUndoToast("Brilho reduzido", function () { sendCommand("brilho_restaurar", null, null, { skipUndo: true }); });
         } else if (cmd === "volume_mudo") {
-          showUndoToast("Mudo alternado", function () { sendCommand("volume_mudo"); });
-        } else if (cmd === "volume_definir" && snap && typeof snap.vol === "number" && snap.vol >= 0 && snap.vol <= 100) {
+          showUndoToast("Mudo alternado", function () { sendCommand("volume_mudo", null, null, { skipUndo: true }); });
+        } else if (cmd === "volume_definir" && snap && typeof snap.vol === "number" && snap.vol >= 0 && snap.vol <= 100 && (!extra || extra.volume !== snap.vol)) {
           const prev = snap.vol;
-          showUndoToast("Volume alterado", function () { sendCommand("volume_definir", { volume: prev }); });
-        } else if (cmd === "audio_perfil_eq" && snap && snap.eq) {
+          showUndoToast("Volume alterado", function () { sendCommand("volume_definir", { volume: prev }, null, { skipUndo: true }); });
+        } else if (cmd === "audio_perfil_eq" && snap && snap.eq && (!extra || extra.perfil !== snap.eq)) {
           const prevEq = snap.eq;
-          showUndoToast("Perfil de som alterado", function () { sendCommand("audio_perfil_eq", { perfil: prevEq }); });
+          showUndoToast("Perfil de som alterado", function () {
+            sendCommand("audio_perfil_eq", { perfil: prevEq }, null, { skipUndo: true, skipRefresh: true, skipAudioRefresh: true }).then(function (r) {
+              if (r && r.ok) fetchAudioState();
+            });
+          });
         } else if (cmd === "fechar_janela" && data && data.fechado && data.reopen_command) {
           const rcmd = data.reopen_command;
-          showUndoToast((data.nome || "App") + " fechado", function () { sendCommand(rcmd); });
+          showUndoToast((data.nome || "App") + " fechado", function () { sendCommand(rcmd, null, null, { skipUndo: true }); });
         }
       };
 

@@ -60,16 +60,31 @@ class EtapaAAudioSecurityTests(unittest.TestCase):
             self.assertTrue(r2["peace_gui_open"])
             self.assertEqual((bkp_dir / "peace.txt").read_bytes(), bkp_snapshot, "Backup original nao pode ser sobrescrito")
 
-            txt = (eq_dir / "peace.txt").read_text(encoding="ascii")
+            raw_bytes = (eq_dir / "peace.txt").read_bytes()
+            self.assertIn(b"\r\n", raw_bytes, "peace.txt deve usar CRLF para o Equalizer APO")
+            txt = raw_bytes.decode("ascii")
             self.assertNotIn("device: all", txt.lower())
-            self.assertIn("Device:", txt)
-            self.assertIn("soundcore P40i", txt)
+            self.assertIn("Device: {aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}", txt)
             self.assertIn("Preamp: -6.0 dB", txt)
 
-            # Desconectado ainda salva perfil com aviso honesto
+            # Desconectado ainda salva perfil com aviso honesto e preserva o GUID persistido
             st3, r3 = mgr.apply_profile("cinema", endpoint_raw_id=None, endpoint_name=None, p40i_connected=False)
             self.assertEqual(st3, 200)
             self.assertIn("desconectado", r3["message"].lower())
+            txt3 = (eq_dir / "peace.txt").read_text(encoding="ascii")
+            self.assertIn("Device: {aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}", txt3)
+            self.assertNotIn("device: all", txt3.lower())
+
+            # Instancia nova sem GUID salvo usa DEFAULT_P40I_SCOPE (nunca Device: all)
+            eq_dir2 = root / "eq_cfg2"
+            eq_dir2.mkdir()
+            (eq_dir2 / "peace.txt").write_bytes(orig_peace)
+            mgr2 = etapa_a_audio.PeaceEqualizerManager(eq_dir2, root / "bkp2", root / "audio_contexto2.json")
+            st_fb, _ = mgr2.apply_profile("padrao", endpoint_raw_id=None, endpoint_name=None, p40i_connected=False)
+            self.assertEqual(st_fb, 200)
+            txt_fb = (eq_dir2 / "peace.txt").read_text(encoding="ascii")
+            self.assertIn(f"Device: {etapa_a_audio.DEFAULT_P40I_SCOPE}", txt_fb)
+            self.assertNotIn("device: all", txt_fb.lower())
 
             # Restaurar backup original e resetar perfil_ativo para padrao
             st4, r4 = mgr.restore_original_backup()

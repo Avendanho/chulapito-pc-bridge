@@ -252,11 +252,14 @@ def validate_eq_slug(slug):
     return slug
 
 
-def build_peace_txt(profile_spec, device_scope="Fones de ouvido soundcore P40i"):
-    """Monta arquivo peace.txt (ASCII puro, escopo restrito ao A2DP render para nao afetar o microfone)."""
-    safe_scope = CTRL_RE.sub(" ", str(device_scope or "Fones de ouvido soundcore P40i")).strip()
+DEFAULT_P40I_SCOPE = "soundcore P40i Fones de ouvido; soundcore P40i Headphones"
+
+
+def build_peace_txt(profile_spec, device_scope=DEFAULT_P40I_SCOPE):
+    """Monta arquivo peace.txt (ASCII puro, CRLF, escopo restrito ao A2DP render para nao afetar o microfone)."""
+    safe_scope = CTRL_RE.sub(" ", str(device_scope or DEFAULT_P40I_SCOPE)).strip()
     if not safe_scope or safe_scope.lower() == "all":
-        safe_scope = "Fones de ouvido soundcore P40i"
+        safe_scope = DEFAULT_P40I_SCOPE
     lines = [
         f"Device: {safe_scope}",
         "Channel: all",
@@ -264,12 +267,12 @@ def build_peace_txt(profile_spec, device_scope="Fones de ouvido soundcore P40i")
     ]
     for idx, (ftype, fc, gain, q) in enumerate(profile_spec["bands"], start=1):
         lines.append(f"Filter {idx}: ON {ftype} Fc {fc} Hz Gain {gain:.1f} dB Q {q:.2f}")
-    return "\n".join(lines) + "\n"
+    return "\r\n".join(lines) + "\r\n"
 
 
-def build_peace_ini_content(profile_spec, device_scope="Fones de ouvido soundcore P40i"):
+def build_peace_ini_content(profile_spec, device_scope=DEFAULT_P40I_SCOPE):
     """Monta arquivo .peace compativel com Peace Equalizer (Filter2=14 LSC, Filter=15 HSC)."""
-    safe_scope = CTRL_RE.sub(" ", str(device_scope or "Fones de ouvido soundcore P40i")).strip()
+    safe_scope = CTRL_RE.sub(" ", str(device_scope or DEFAULT_P40I_SCOPE)).strip()
     bands = profile_spec["bands"]
     freqs = []
     gains = []
@@ -435,17 +438,19 @@ class PeaceEqualizerManager:
         return True, "backup original criado"
 
     def _format_device_scope(self, endpoint_raw_id=None, endpoint_name=None):
-        base = "Fones de ouvido soundcore P40i"
-        if endpoint_name and "p40i" in endpoint_name.lower():
-            safe_name = re.sub(r"[^A-Za-z0-9 ()_-]+", " ", endpoint_name)
-            safe_name = re.sub(r"\s+", " ", safe_name).strip()
-            if safe_name:
-                base = safe_name
+        """Usa exclusivamente {GUID} do endpoint A2DP render (oficial no Equalizer APO: imune a idioma/parenteses)."""
         if endpoint_raw_id:
             m = GUID_BRACE_RE.search(str(endpoint_raw_id))
             if m:
-                return f"{base} {m.group(0)}"
-        return base
+                guid = m.group(0).lower()
+                if self._state.get("last_p40i_guid") != guid:
+                    self._state["last_p40i_guid"] = guid
+                    self._save_state_locked()
+                return guid
+        saved_guid = self._state.get("last_p40i_guid")
+        if isinstance(saved_guid, str) and GUID_BRACE_RE.fullmatch(saved_guid.strip()):
+            return saved_guid.strip().lower()
+        return DEFAULT_P40I_SCOPE
 
     def apply_profile(self, slug, endpoint_raw_id=None, endpoint_name=None, p40i_connected=True, peace_gui_open=False):
         valid = validate_eq_slug(slug)
