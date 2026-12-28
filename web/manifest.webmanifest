@@ -1,8 +1,8 @@
 {
   "id": "/painel",
-  "name": "Painel El Chulapito",
+  "name": "Painel do Bernardo",
   "short_name": "Chulapito",
-  "description": "Painel privado de controle remoto de PC Windows via rede privada Tailscale",
+  "description": "Painel privado de controle do notebook via Tailscale",
   "lang": "pt-BR",
   "start_url": "/painel",
   "scope": "/",

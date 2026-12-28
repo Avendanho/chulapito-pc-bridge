@@ -643,6 +643,12 @@ _BASE_INTENTS = (
     ("criar_convidado", "convidado_e_sistema", ["criar acesso convidado"], "convidado_criar", {"minutos": "int 5..480", "rotulo": "str <= 40"}, False, ""),
     ("revogar_convidado", "convidado_e_sistema", ["revogar convidado", "encerrar acessos convidados"], "convidado_revogar", {"id": "gst_... ou todas: true"}, False, ""),
     ("configurar_presenca", "energia_e_seguranca", ["ligar presença", "desligar presença"], "presenca_configurar", {"ativo": "bool", "tolerancia_minutos": "int 3..30 (opcional)"}, True, "Ao ligar, pode bloquear a tela quando detectar ausência confirmada."),
+    ("trocar_perfil_eq_p40i", "midia_e_som", ["grave forte", "pagode ao vivo", "eq cinema", "perfil padrao", "voz e podcast", "eq neutro"], "audio_perfil_eq", {"perfil": "padrao|grave_forte|pagode_ao_vivo|voz_podcast|jogo|cinema|foco|neutro"}, False, ""),
+    ("trocar_saida_audio", "midia_e_som", ["som no fone", "som no monitor", "som no notebook"], "audio_saida_definir", {"categoria": "fone|monitor|notebook ou id out_..."}, False, ""),
+    ("ajustar_volume_app", "midia_e_som", ["volume do spotify 30", "mutar discord"], "audio_app_volume", {"app": "spotify|discord|jogo|navegador", "volume": "int 0..100 (opcional)", "mudo": "bool (opcional)"}, False, ""),
+    ("mutar_microfone_global", "midia_e_som", ["mutar microfone", "abrir microfone", "alternar microfone"], "microfone_mudo", {"mutado": "bool (opcional; ausente alterna)"}, False, ""),
+    ("restaurar_eq_original", "midia_e_som", ["restaurar backup do equalizador"], "audio_eq_restaurar", {}, True, "Sobrescreve o perfil atual do Peace com o backup original."),
+    ("configurar_som_contexto", "midia_e_som", ["ligar som por contexto", "desligar som por contexto"], "audio_contexto_configurar", {"ativo": "bool", "mapa": "dict cena->perfil (opcional)"}, False, ""),
 )
 
 

@@ -28,6 +28,9 @@ tela_viva_config.json
 jogos_perfis.json
 foco_state.json
 convidado_sessoes.json
+audio_contexto.json
+peace_backup_original/
+*.peace
 backups/
 *.log
 *.bak

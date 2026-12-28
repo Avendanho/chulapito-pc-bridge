@@ -21,6 +21,7 @@ import ambient_display
 import download_manager
 import etapa3_features
 import etapa4_features
+import etapa_a_audio
 import screen_capture
 import wake_monitor
 import youtube_search
@@ -1850,6 +1851,8 @@ def build_live_state():
         "cena_anterior": undo_info.get("scene") if undo_info else None,
         "presenca": get_presence_public_state(),
         "saude_resumo": _get_health_compact(),
+        "audio_resumo": _get_audio_compact(),
+        "baterias_baixas": _get_low_battery_alerts(),
         "convidados_ativos": GUEST_MANAGER.active_count(),
         "discord": bridge_features.get_discord_status(snapshot_processes(), COMMANDS),
         "downloads_ativos": DOWNLOAD_MANAGER.active_count(),
@@ -2016,6 +2019,20 @@ def _friendly_app_name_for_hwnd(hwnd):
 
 
 def safe_history_summary(cmd_name, payload_res):
+    if cmd_name == "audio_perfil_eq":
+        return f"perfil EQ: {payload_res.get('perfil', '?')}" if payload_res.get("ok") else "falha ao trocar EQ"
+    if cmd_name == "audio_eq_restaurar":
+        return "backup original do EQ restaurado" if payload_res.get("ok") else "falha ao restaurar EQ"
+    if cmd_name == "audio_contexto_configurar":
+        return "som por contexto atualizado" if payload_res.get("ok") else "falha no som por contexto"
+    if cmd_name == "audio_saida_definir":
+        return f"saida: {payload_res.get('categoria', 'ok')}" if payload_res.get("ok") else "falha ao trocar saida"
+    if cmd_name == "audio_app_volume":
+        return f"volume app: {payload_res.get('app', '?')}" if payload_res.get("ok") else "falha no volume por app"
+    if cmd_name == "microfone_mudo":
+        if payload_res.get("ok") and payload_res.get("state_confirmed"):
+            return "microfone mutado" if payload_res.get("mutado") else "microfone aberto"
+        return "microfone indisponivel"
     if cmd_name == "convidado_criar":
         return f"convidado criado ({payload_res.get('minutos', '?')} min)" if payload_res.get("ok") else "falha ao criar convidado"
     if cmd_name == "convidado_revogar":
@@ -3758,6 +3775,118 @@ def run_command(name, payload_data=None):
             todas=bool(payload_data.get("todas", False)),
         )
 
+    if action == "audio_perfil_eq":
+        extra = set(payload_data.keys()) - {"command", "perfil"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        perfil = payload_data.get("perfil")
+        if not etapa_a_audio.validate_eq_slug(perfil):
+            return 400, {"ok": False, "error": "perfil EQ invalido", "command": name}
+        raw_eps = win_audio.list_render_endpoints()
+        AUDIO_REGISTRY.sync_outputs(raw_eps)
+        p40_id, p40_name = AUDIO_REGISTRY.get_p40i_a2dp_endpoint()
+        peace_open = bool(snapshot_processes().get("peace.exe"))
+        st_eq, res_eq = PEACE_MANAGER.apply_profile(
+            perfil,
+            endpoint_raw_id=p40_id,
+            endpoint_name=p40_name,
+            p40i_connected=bool(p40_id),
+            peace_gui_open=peace_open,
+        )
+        res_eq["command"] = name
+        return st_eq, res_eq
+
+    if action == "audio_eq_restaurar":
+        extra = set(payload_data.keys()) - {"command"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        st_r, res_r = PEACE_MANAGER.restore_original_backup()
+        res_r["command"] = name
+        return st_r, res_r
+
+    if action == "audio_contexto_configurar":
+        extra = set(payload_data.keys()) - {"command", "ativo", "mapa"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        st_c, res_c = PEACE_MANAGER.configure_context(
+            payload_data.get("ativo"),
+            mapa=payload_data.get("mapa"),
+        )
+        res_c["command"] = name
+        return st_c, res_c
+
+    if action == "audio_saida_definir":
+        extra = set(payload_data.keys()) - {"command", "id", "categoria"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        AUDIO_REGISTRY.sync_outputs(win_audio.list_render_endpoints())
+        st_o, rec_o, err_o = AUDIO_REGISTRY.resolve_output_target(
+            device_id=payload_data.get("id"),
+            categoria=payload_data.get("categoria"),
+        )
+        if st_o != 200 or not rec_o:
+            return st_o, {"ok": False, "error": err_o, "command": name}
+        ok_sw, msg_sw, confirmed = win_audio.set_default_render_endpoint(rec_o["raw_id"])
+        if not ok_sw:
+            return 500, {"ok": False, "error": f"nao consegui trocar a saida: {etapa_a_audio.strip_mac_and_pnp(msg_sw, 80)}", "command": name}
+        return 200, {
+            "ok": True,
+            "command": name,
+            "id": rec_o["id"],
+            "nome": rec_o["name"],
+            "categoria": rec_o["categoria"],
+            "confirmed": confirmed,
+            "message": f"Saída de áudio alterada para {rec_o['name']}.",
+        }
+
+    if action == "audio_app_volume":
+        extra = set(payload_data.keys()) - {"command", "app", "id", "volume", "mudo"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        AUDIO_REGISTRY.sync_app_sessions(win_audio.list_app_audio_sessions())
+        st_a, app_key, err_a = AUDIO_REGISTRY.resolve_app_target(
+            app_group=payload_data.get("app"),
+            app_id=payload_data.get("id"),
+        )
+        if st_a != 200 or not app_key:
+            return st_a, {"ok": False, "error": err_a, "command": name}
+        vol_val = payload_data.get("volume")
+        mudo_val = payload_data.get("mudo")
+        ok_v, err_v = etapa_a_audio.validate_app_volume_fields(volume=vol_val, mudo=mudo_val)
+        if not ok_v:
+            return 400, {"ok": False, "error": err_v, "command": name}
+        ok_s, msg_s, confirmed_s = win_audio.set_app_group_audio(app_key, volume=vol_val, muted=mudo_val)
+        if not ok_s:
+            return 404, {"ok": False, "error": msg_s, "command": name}
+        lbl = etapa_a_audio.APP_GROUP_LABELS.get(app_key, app_key.title())
+        return 200, {
+            "ok": True,
+            "command": name,
+            "app": app_key,
+            "nome": lbl,
+            "volume": confirmed_s["volume"],
+            "mudo": confirmed_s["mudo"],
+            "message": f"{lbl}: volume {confirmed_s['volume']}%{' (mudo)' if confirmed_s['mudo'] else ''}.",
+        }
+
+    if action == "microfone_mudo":
+        extra = set(payload_data.keys()) - {"command", "mutado"}
+        if extra:
+            return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
+        mut_arg = payload_data.get("mutado", None)
+        if mut_arg is not None and not isinstance(mut_arg, bool):
+            return 400, {"ok": False, "error": "campo mutado deve ser booleano", "command": name}
+        ok_m, m_state, m_msg = win_audio.set_mic_mute_state(muted=mut_arg)
+        clean_devs = [
+            {"nome": etapa_a_audio.strip_mac_and_pnp(d.get("nome", ""), 80), "mutado": bool(d.get("mutado", False))}
+            for d in m_state.get("dispositivos", [])
+        ]
+        m_state["dispositivos"] = clean_devs
+        m_state["command"] = name
+        m_state["ok"] = bool(ok_m)
+        m_state["message"] = etapa_a_audio.strip_mac_and_pnp(m_msg, 140)
+        return (200 if ok_m else 409), m_state
+
     if action == "modo_jogo_celular":
         if not is_sunshine_installed():
             return 200, {
@@ -3933,6 +4062,7 @@ def run_command(name, payload_data=None):
         with SCENE_LOCK:
             ACTIVE_SCENE = "modo_cinema"
         AMBIENT_DISPLAY.notify_activity_hide("modo_cinema ativo")
+        eq_ctx = _apply_context_eq_if_enabled("modo_cinema")
 
         avisos = list(open_res.get("warnings", []))
         if not br_res.get("ok"):
@@ -3944,6 +4074,8 @@ def run_command(name, payload_data=None):
             br_res.get("message", "brilho nao alterado"),
             "notebook mantido acordado temporariamente",
         ]
+        if eq_ctx and eq_ctx.get("aplicado_no_peace"):
+            partes.append(f"EQ P40i: {eq_ctx.get('label')}")
         return (200 if st_open == 200 else st_open), {
             "ok": st_open == 200,
             "command": name,
@@ -3952,6 +4084,7 @@ def run_command(name, payload_data=None):
             "spotify_pause": sp_status,
             "brightness": br_res,
             "keep_awake": True,
+            "eq_aplicado": eq_ctx,
             "streaming_result": open_res,
             "warnings": avisos,
             "message": " | ".join(p for p in partes if p),
@@ -4610,6 +4743,7 @@ def run_command(name, payload_data=None):
 
         with SCENE_LOCK:
             ACTIVE_SCENE = "modo_jogo"
+        eq_ctx = _apply_context_eq_if_enabled("modo_jogo")
 
         aviso_nitrosense = (
             "NitroSense aberto. A troca automatica da ventoinha para Desempenho nao esta "
@@ -4623,6 +4757,8 @@ def run_command(name, payload_data=None):
             f"Nao estavam abertos: {', '.join(close_res['nao_abertos']) or 'nenhum'}",
             f"Abertos: {', '.join(abertos) or 'nenhum'}",
         ]
+        if eq_ctx and eq_ctx.get("aplicado_no_peace"):
+            partes.append(f"EQ P40i: {eq_ctx.get('label')}")
         if br_res and br_res.get("ok"):
             partes.append(br_res["message"])
         if erros:
@@ -4784,6 +4920,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(401, {"ok": False, "error": "token invalido"})
                 return
             self.send_json(200, etapa4_features.build_intent_catalog(COMMANDS))
+            return
+        if path == "/audio":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, _get_audio_full())
+            return
+        if path == "/baterias":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, _get_batteries_full())
             return
         if path in ("/convidado/sessoes", "/convidados"):
             if not self.authorized():
@@ -5192,6 +5340,7 @@ def _focus_start_env(close_list, abrir_canvas):
         pass
     with SCENE_LOCK:
         ACTIVE_SCENE = "modo_estudo"
+    _apply_context_eq_if_enabled("modo_foco")
     return {"prev_scene": prev_scene}
 
 
@@ -5199,6 +5348,90 @@ def _focus_restore_scene(prev_scene):
     global ACTIVE_SCENE
     with SCENE_LOCK:
         ACTIVE_SCENE = prev_scene or "normal"
+
+
+def _get_audio_full():
+    saidas = AUDIO_REGISTRY.sync_outputs(win_audio.list_render_endpoints())
+    apps = AUDIO_REGISTRY.sync_app_sessions(win_audio.list_app_audio_sessions())
+    p40_id, _ = AUDIO_REGISTRY.get_p40i_a2dp_endpoint()
+    mic = win_audio.get_mic_mute_state()
+    mic["dispositivos"] = [
+        {"nome": etapa_a_audio.strip_mac_and_pnp(d.get("nome", ""), 80), "mutado": bool(d.get("mutado", False))}
+        for d in mic.get("dispositivos", [])
+    ]
+    peace_open = bool(snapshot_processes().get("peace.exe"))
+    return {
+        "ok": True,
+        "saidas": saidas,
+        "apps": apps,
+        "microfone": mic,
+        "eq": PEACE_MANAGER.get_public_state(p40i_connected=bool(p40_id), peace_gui_open=peace_open),
+    }
+
+
+def _get_audio_compact():
+    try:
+        saidas = AUDIO_REGISTRY.sync_outputs(win_audio.list_render_endpoints())
+        p40_id, _ = AUDIO_REGISTRY.get_p40i_a2dp_endpoint()
+        eq_st = PEACE_MANAGER.get_public_state(p40i_connected=bool(p40_id))
+        active_out = next((s for s in saidas if s.get("ativo")), None)
+        mic = win_audio.get_mic_mute_state()
+        return {
+            "saida_nome": active_out["nome"] if active_out else "",
+            "saida_categoria": active_out["categoria"] if active_out else "",
+            "perfil_ativo": eq_st["perfil_ativo"],
+            "perfil_label": eq_st["perfil_label"],
+            "p40i_conectado": bool(p40_id),
+            "microfone": {
+                "disponivel": bool(mic.get("disponivel", False)),
+                "state_confirmed": bool(mic.get("state_confirmed", False)),
+                "mutado": mic.get("mutado"),
+            },
+        }
+    except Exception:
+        return {}
+
+
+def _get_batteries_full():
+    return etapa_a_audio.build_batteries_report(
+        notebook_bat=win_system.get_battery_info(),
+        bt_devices=win_system.get_bluetooth_batteries(),
+        xinput_controllers=win_system.get_xinput_batteries(),
+    )
+
+
+def _get_low_battery_alerts():
+    try:
+        return _get_batteries_full().get("avisos_baixos", [])
+    except Exception:
+        return []
+
+
+def _apply_context_eq_if_enabled(scene_name):
+    slug = PEACE_MANAGER.get_profile_for_scene(scene_name)
+    if not slug:
+        return None
+    AUDIO_REGISTRY.sync_outputs(win_audio.list_render_endpoints())
+    p40_id, p40_name = AUDIO_REGISTRY.get_p40i_a2dp_endpoint()
+    if not p40_id:
+        return None
+    peace_open = bool(snapshot_processes().get("peace.exe"))
+    _, res = PEACE_MANAGER.apply_profile(
+        slug,
+        endpoint_raw_id=p40_id,
+        endpoint_name=p40_name,
+        p40i_connected=True,
+        peace_gui_open=peace_open,
+    )
+    return res
+
+
+AUDIO_REGISTRY = etapa_a_audio.AudioSessionRegistry()
+PEACE_MANAGER = etapa_a_audio.PeaceEqualizerManager(
+    config_dir=win_audio.find_equalizer_apo_config_dir(),
+    backup_dir=BASE / "peace_backup_original",
+    state_path=BASE / "audio_contexto.json",
+)
 
 
 FOCUS_MANAGER = etapa3_features.FocusSessionManager(

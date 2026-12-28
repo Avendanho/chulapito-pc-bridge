@@ -131,7 +131,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         st_wrong, _ = self._req("POST", "/command", {"command": "status"}, token="token-errado")
         self.assertEqual(st_wrong, 401)
 
-        for protected_route in ("/commands", "/estado", "/apps", "/jogos", "/jogos/perfis", "/avisos", "/rotinas", "/historico", "/clipboard", "/downloads", "/capturas", "/captura/cap_000000000000", "/tela-viva", "/foco", "/saude", "/intencoes", "/convidado/sessoes", "/convidados"):
+        for protected_route in ("/commands", "/estado", "/apps", "/jogos", "/jogos/perfis", "/avisos", "/rotinas", "/historico", "/clipboard", "/downloads", "/capturas", "/captura/cap_000000000000", "/tela-viva", "/foco", "/saude", "/intencoes", "/audio", "/baterias", "/convidado/sessoes", "/convidados"):
             st_p, _ = self._req("GET", protected_route, token=None)
             self.assertEqual(st_p, 401, f"Rota {protected_route} deveria exigir token")
 
@@ -327,7 +327,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
     def test_offline_shell_and_sw_timeout_security(self):
         st_sw, sw_text = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v20", sw_text)
+        self.assertIn("chulapito-shell-v21", sw_text)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
         self.assertIn("noCachePrefixes", sw_text)
         for pfx in ("/despertares", "/clipboard", "/downloads", "/capturas", "/captura", "/tela-viva", "/jogos/perfis", "/foco", "/saude", "/intencoes", "/convidado", "/convidados"):
@@ -428,10 +428,12 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
             self.assertEqual(st_b, 400, f"modo_dormir invalido deveria retornar 400: {bad!r}")
 
     def test_etapa4_saude_intencoes_guest_isolation_and_sw_v20(self):
-        # 1) sw.js v20 + guest bypass + noCachePrefixes
+        # 1) sw.js v21 + guest bypass + noCachePrefixes
         st_sw, sw_txt = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v20", sw_txt)
+        self.assertIn("chulapito-shell-v21", sw_txt)
+        self.assertIn('"/audio"', sw_txt)
+        self.assertIn('"/baterias"', sw_txt)
         self.assertIn("X-Chulapito-Guest", sw_txt)
         for pfx in ("/saude", "/intencoes", "/convidado", "/convidados"):
             self.assertIn(pfx, sw_txt)
@@ -484,6 +486,56 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         self.assertEqual(st_rev, 200)
         st_after, _ = self._req("GET", "/convidado/estado", token=None, extra_headers=gh)
         self.assertEqual(st_after, 401)
+
+    def test_etapa_a_audio_baterias_auth_guest_isolation_and_bounds(self):
+        # /audio e /baterias respondem com token e nunca expoem MAC/GUID crus
+        st_a, adata = self._req("GET", "/audio")
+        self.assertEqual(st_a, 200)
+        self.assertTrue(adata.get("ok"))
+        self.assertEqual(len(adata.get("eq", {}).get("perfis", [])), 8)
+        self.assertNotIn("{0.0.0", json.dumps(adata))
+
+        st_b, bdata = self._req("GET", "/baterias")
+        self.assertEqual(st_b, 200)
+        self.assertTrue(bdata.get("ok"))
+        for key in ("notebook", "fone", "controle", "celular"):
+            self.assertIn(key, bdata)
+
+        # Convidado isolado (401 em /audio e /baterias, 403 nos 6 comandos)
+        st_c, cdata = self._req("POST", "/command", {"command": "convidado_criar", "minutos": 10, "rotulo": "CI-A"})
+        self.assertEqual(st_c, 200)
+        gcode = cdata["codigo"]
+        gid = cdata["id"]
+        try:
+            self.assertEqual(self._req("GET", "/audio", token=gcode)[0], 401)
+            self.assertEqual(self._req("GET", "/baterias", token=gcode)[0], 401)
+            gh = {"X-Chulapito-Guest": gcode}
+            for body in (
+                {"command": "audio_perfil_eq", "perfil": "padrao"},
+                {"command": "audio_eq_restaurar"},
+                {"command": "audio_contexto_configurar", "ativo": False},
+                {"command": "audio_saida_definir", "categoria": "fone"},
+                {"command": "audio_app_volume", "app": "spotify", "volume": 50},
+                {"command": "microfone_mudo", "mutado": False},
+            ):
+                self.assertEqual(self._req("POST", "/convidado/command", body, token=None, extra_headers=gh)[0], 403)
+        finally:
+            self._req("POST", "/command", {"command": "convidado_revogar", "id": gid})
+
+        # Validacao estrita (400)
+        for bad in (
+            {"command": "audio_perfil_eq", "perfil": "../peace.txt"},
+            {"command": "audio_perfil_eq", "perfil": "padrao", "extra": 1},
+            {"command": "audio_eq_restaurar", "force": True},
+            {"command": "audio_contexto_configurar", "ativo": "sim"},
+            {"command": "audio_contexto_configurar", "ativo": True, "mapa": {"modo_fake": "jogo"}},
+            {"command": "audio_saida_definir", "id": "{0.0.0.00000000}.{11111111-1111-1111-1111-111111111111}"},
+            {"command": "audio_app_volume", "app": "spotify", "volume": 101},
+            {"command": "audio_app_volume", "app": "spotify", "volume": True},
+            {"command": "microfone_mudo", "mutado": 1},
+        ):
+            st_bad, _ = self._req("POST", "/command", bad)
+            self.assertEqual(st_bad, 400, f"Esperava 400 para {bad}")
 
 
 if __name__ == "__main__":

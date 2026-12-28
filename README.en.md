@@ -45,6 +45,12 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
 | :---: | :---: | :---: |
 | ![PC Health on mobile](docs/imagens/pc-saude-celular.png) | ![Presence and Guest Access](docs/imagens/sistema-presenca-convidado-celular.png) | ![Temporary Guest Remote](docs/imagens/convidado-remoto-celular.png) |
 
+#### P40i Audio, Per-App Mixer, Global Mic & Batteries (Stage A)
+
+| Sound & P40i (mobile dark) | Device Batteries (PC) | Sound & P40i (desktop light) |
+| :---: | :---: | :---: |
+| ![Sound & P40i on mobile](docs/imagens/etapa-a-som-p40i-celular.png) | ![Unified Device Batteries](docs/imagens/etapa-a-baterias-pc-celular.png) | ![Equalizer and Audio on light desktop](docs/imagens/etapa-a-som-desktop-claro.png) |
+
 #### Live Screen on the 2nd Monitor (`1280×720` — synthetic demo data)
 
 ![Live Screen Preview](docs/imagens/tela-viva-preview-desktop.png)
@@ -55,7 +61,7 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
 
 ## Key features
 
-- **Redesigned multi-page PWA (Tactile Console — 8 pages)**: hardware-inspired UI (matte graphite dark and matte aluminum light themes meeting WCAG 2.1 AA contrast, `1px` hairlines, beveled keys, physical status LEDs, grooved volume fader, `tabular-nums`, uniform geometric SVG icons, zero emojis/gradients/`backdrop-filter`). Fixed sidebar on desktop, 5-tab bottom bar + **More** sheet on narrow phones (`>= 48px` tap targets), 8-tab single-row bar in landscape, 3-tab **System** page, overlay command search (`Ctrl+K`), lazy Steam cover loading, optional haptics, automatic Service Worker updates (`chulapito-shell-v20`), and a distraction-free **Remote-only mode**.
+- **Redesigned multi-page PWA (Tactile Console — 8 pages)**: hardware-inspired UI (matte graphite dark and matte aluminum light themes meeting WCAG 2.1 AA contrast, `1px` hairlines, beveled keys, physical status LEDs, grooved volume fader, `tabular-nums`, uniform geometric SVG icons, zero emojis/gradients/`backdrop-filter`). Fixed sidebar on desktop, 5-tab bottom bar + **More** sheet on narrow phones (`>= 48px` tap targets), 8-tab single-row bar in landscape, 3-tab **System** page, overlay command search (`Ctrl+K`), lazy Steam cover loading, optional haptics, automatic Service Worker updates (`chulapito-shell-v21`), and a distraction-free **Remote-only mode**.
 - **Global command search**: filters commands, pages, and installed Steam games across the panel; never triggers on typing — only on tap.
 - **Dual-monitor streaming remote**: D-pad + OK, Back, Fullscreen toggle (YouTube uses native player `F` fullscreen and `F`/`Esc` exit), `-10s`/`+10s`, Play/Pause, configurable **Skip Intro**, volume slider + mute, Continue Watching, and Night Queue. Opening YouTube, Prime Video (app only), or Crunchyroll places it fullscreen on the secondary monitor and politely closes other tracked streaming apps (only one streaming app open at a time, never touching work tabs).
 - **Local Steam library (`GET /jogos`)**: lists only locally installed Steam games with cached local cover artwork (zero external downloads) and launches directly on the primary monitor via `steam.exe -applaunch <appid>` (`shell=False`) alongside Discord/Spotify. Integrates with **Sunshine / Moonlight** for mobile game streaming.
@@ -76,6 +82,13 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
   - **Fail-safe Smart Presence (`presenca_configurar`)**: **OFF by default**. On any ambiguity (Android Doze, DERP relay, stale `LastSeen`, network error, or active local input), it **never locks**, resets the away timer, and explains why. Sends a pre-lock warning before locking after tolerance (`3..30 min`). On return, logs & notifies only — **never auto-unlocks**.
   - **Temporary Guest Mode (`/convidado`, `GET /convidado/sessoes`, `GET /convidado/estado`, `POST /convidado/command`)**: generates a 144-bit opaque code shown once (stored only as a `SHA-256` digest in gitignored `convidado_sessoes.json`), link via `#code=` fragment (`?code=` rejected with `400`), TTL (`5..480 min`), max `5` active sessions, rate-limit (`429` after `10` fails/60s), and instant revoke. Strictly allows only `volume_definir`, `volume_mais`, `volume_menos`, `volume_mudo`, `midia_play_pause`, `avancar_10s`, `voltar_10s`, `tela_cheia_alternar`, and `pular_abertura`. Zero access to apps, files, downloads, captures, system, history, config, or main token.
   - **Natural Language Intent Catalog (`GET /intencoes`)**: token-protected declarative list of `38` intents mapped strictly to closed `config.json` commands, marking destructive/app-closing intents with `pede_confirmacao: true`.
+- **P40i Audio & Sound Control (Stage A — `GET /audio`, `GET /baterias`)**:
+  - **8 Soundcore P40i EQ profiles via Peace / Equalizer APO** (`audio_perfil_eq`, `audio_eq_restaurar`): `padrao`, `grave_forte`, `pagode_ao_vivo`, `voz_podcast`, `jogo`, `cinema`, `foco`, and `neutro` with clip-verified negative preamp, strict P40i A2DP device scoping (never `Device: all`), and a **write-once backup** of the original Peace config before the first switch (restore always requires confirmation).
+  - **Optional contextual audio** (`audio_contexto_configurar`, **OFF by default**): when enabled manually, `modo_jogo`, `modo_cinema`, and `modo_foco` apply matching profiles on a connected P40i.
+  - **1-tap Audio Output switching** (`audio_saida_definir`): lists only real detected render endpoints grouped as `fone`, `monitor`, and `notebook` via opaque `out_<hex>` IDs (never exposes raw GUIDs/MACs).
+  - **Per-app volume & mute** (`audio_app_volume`): independent sliders/mute for `spotify`, `discord`, `jogo`, and `navegador`.
+  - **Confirmed global microphone mute** (`microfone_mudo`): toggles **all** default capture endpoints with read-back confirmation (including bounded retry for Bluetooth HFP latency) — never claims mute if Windows does not confirm.
+  - **Unified device batteries (`GET /baterias`)**: laptop, Bluetooth headset (`SetupAPI`), Xbox controller (`XInput`), and local browser battery when available, with honest `Indisponível` fallback and low-battery warnings (`<=20%` / `<=10%`).
 - **Lean Android companion app v1.5 (`android/` — *Ver no PC*)**: intentionally minimal pure-Java app requiring **only** `INTERNET` and `ACCESS_NETWORK_STATE`. Keeps token storage (`AndroidKeyStore`), `4×2` home-screen widget, streaming-only Share target, and **5 Quick Settings tiles** (`Ver no PC`, `Modo Cinema`, `Modo Jogo` with confirmation, `Bloquear PC` with confirmation, and **`Transferir cópia`** using an in-focus translucent dialog `ClipboardTransferActivity` for Android 14+ 2-way clipboard). Everything else lives in the web panel.
 - **Voice commands (PT-BR, closed allowlist)**: hybrid hold-or-tap mic control in Home, Remote, Remote-only bar, topbar, and sidebar (`Ctrl+M`) using only the browser's built-in Speech Recognition (never streaming audio to any custom server or storing it on the PC). Simple commands execute immediately; destructive or app-closing commands (`modo_jogo`, `bloquear`, `desligar`, `reiniciar`, `modo_dormir`, `discord_sair_call`) always show the recognized text and require explicit confirmation.
 
@@ -123,6 +136,7 @@ python -m venv .venv
 - **Guest Mode & Smart Presence**: guest remote works over the configured private network address (Tailscale) with no public port exposure. Smart Presence treats Android Doze, DERP relay, or stale `LastSeen` as ambiguous (`em_duvida`) and never locks on a guess; returning home never auto-unlocks.
 - **Canvas tasks & deliveries on Live Screen**: the bridge never reads browser passwords, cookies, or history. Canvas tasks require an optional read-only `.ics` feed URL (kept secret locally); package carriers offer no unauthenticated local API, so deliveries appear only if manually entered — nothing is fabricated.
 - **Internal display brightness**: uses Windows WMI (`WmiMonitorBrightnessMethods`) for laptop internal displays only; external monitors are left untouched.
+- **Peripherals, Bluetooth battery & Peace GUI (Stage A)**: `DEVPKEY_Bluetooth_Battery` reports headset charge in ~10% steps and does not expose charging-case battery; `XInput` reports coarse tiers only (*empty/low/medium/full*); Tailscale does not expose phone battery (the panel reads `navigator.getBattery()` locally only when supported). If the Peace GUI window is open during a profile switch, audio updates immediately via Equalizer APO while Peace's UI sliders only refresh after reopening Peace.
 
 ---
 

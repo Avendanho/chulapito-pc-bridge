@@ -135,6 +135,21 @@
         "chrome"
       ]
     },
+    "audio_app_volume": {
+      "action": "audio_app_volume"
+    },
+    "audio_contexto_configurar": {
+      "action": "audio_contexto_configurar"
+    },
+    "audio_eq_restaurar": {
+      "action": "audio_eq_restaurar"
+    },
+    "audio_perfil_eq": {
+      "action": "audio_perfil_eq"
+    },
+    "audio_saida_definir": {
+      "action": "audio_saida_definir"
+    },
     "avancar_10s": {
       "action": "seek_seconds",
       "direction": "forward",
@@ -310,6 +325,9 @@
         "abrir_spotify",
         "abrir_nitrosense"
       ]
+    },
+    "microfone_mudo": {
+      "action": "microfone_mudo"
     },
     "modo_jogo_celular": {
       "action": "modo_jogo_celular"

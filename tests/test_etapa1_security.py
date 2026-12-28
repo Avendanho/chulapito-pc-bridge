@@ -39,7 +39,8 @@ const FORBIDDEN = new Set([
   "abrir_prime_video", "historico_limpar", "backup_criar",
   "rotina_salvar", "rotina_alternar", "rotina_excluir", "avisos_configurar",
   "tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir",
-  "jogo_perfil_salvar", "jogo_perfil_excluir", "convidado_criar"
+  "jogo_perfil_salvar", "jogo_perfil_excluir", "convidado_criar",
+  "audio_contexto_configurar", "audio_eq_restaurar"
 ]);
 
 const expectMatch = [
@@ -85,6 +86,13 @@ const expectMatch = [
   ["ligar presenca", "presenca_configurar", true],
   ["revogar convidado", "convidado_revogar", false],
   ["encerrar acessos de convidado", "convidado_revogar", false],
+  ["mutar microfone", "microfone_mudo", false],
+  ["abrir microfone", "microfone_mudo", false],
+  ["perfil grave forte", "audio_perfil_eq", false],
+  ["eq pagode ao vivo", "audio_perfil_eq", false],
+  ["saida fone", "audio_saida_definir", false],
+  ["volume spotify 35", "audio_app_volume", false],
+  ["volume do discord 80", "audio_app_volume", false],
 ];
 
 for (const [text, expectedCmd, expectedConfirm, expectedVol] of expectMatch) {
@@ -114,6 +122,10 @@ const expectReject = [
   "modo foco 4 minutos",
   "modo foco 181 minutos",
   "criar convidado",
+  "eq ../peace.txt",
+  "volume spotify 101",
+  "ligar som por contexto",
+  "restaurar equalizador",
   "digitar minha senha",
   "abrir https://evil.example.com",
   "<img src=x onerror=alert(1)> desligar",

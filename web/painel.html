@@ -2232,6 +2232,57 @@
       .pres-status-line { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; color: var(--text); }
       .btn-row-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
       .btn-row-wrap > .key, .btn-row-wrap > .btn-exec { flex: 1 1 130px; min-height: 48px; }
+      /* --- ETAPA A: SOM & P40I, MIXER, MICROFONE GLOBAL E BATERIAS --- */
+      .ctrl-panel { display: none; flex-direction: column; gap: 12px; }
+      .ctrl-panel.is-active { display: flex; }
+      body.remote-only-mode #ctrl-tabs-bar,
+      body.remote-only-mode #ctrl-panel-audio { display: none !important; }
+      body.remote-only-mode #ctrl-panel-remoto { display: flex !important; }
+      .eq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .eq-key { min-height: 62px; padding: 9px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-align: left; min-width: 0; }
+      .eq-key-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+      .eq-key-title { font-size: 0.88rem; font-weight: 700; color: var(--text); line-height: 1.15; overflow-wrap: anywhere; }
+      .eq-key-sub { font-size: 0.72rem; color: var(--text-muted); line-height: 1.15; overflow-wrap: anywhere; }
+      .eq-key.is-active { background: var(--accent-soft); border-color: var(--accent); }
+      .eq-key.is-active .led { background: var(--accent-fill); box-shadow: 0 0 0 2px var(--accent-soft); }
+      .eq-key.is-active .ico { color: var(--accent-text); }
+      .audio-out-list { display: flex; flex-direction: column; gap: 8px; }
+      .audio-out-btn { min-height: 56px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; width: 100%; min-width: 0; }
+      .audio-out-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+      .audio-out-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .audio-out-name { font-size: 0.88rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; line-height: 1.2; }
+      .audio-out-cat { font-family: var(--font-mono); font-size: 0.66rem; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+      .audio-out-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+      .audio-out-btn.is-active { background: var(--success-soft); border-color: var(--success); }
+      .app-mix-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+      .app-mix-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+      .app-mix-name { font-size: 0.9rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; line-height: 1.2; }
+      .app-mix-sub { font-size: 0.72rem; color: var(--text-muted); overflow-wrap: anywhere; line-height: 1.2; }
+      .app-mix-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+      .app-mix-pct { font-size: 0.86rem; font-weight: 700; color: var(--text); min-width: 38px; text-align: right; }
+      .app-mix-mute { width: 48px; height: 48px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }
+      .app-mix-mute.is-muted { background: var(--danger-soft); border-color: var(--ribbon); color: var(--danger-text); }
+      .mic-toggle-btn { min-height: 52px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; width: 100%; min-width: 0; }
+      .mic-toggle-btn.is-compact { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 4px; padding: 8px 10px; }
+      .mic-toggle-btn.is-open { background: var(--success-soft); border-color: var(--success); color: var(--text); }
+      .mic-toggle-btn.is-muted { background: var(--danger-soft); border-color: var(--ribbon); color: var(--danger-text); }
+      .mic-toggle-btn.is-unavailable { opacity: 0.78; color: var(--text-muted); }
+      .mic-btn-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+      .mic-btn-label { font-size: 0.82rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+      .audio-bridge-btn { min-height: 52px; padding: 8px 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 4px; text-align: left; width: 100%; min-width: 0; }
+      .audio-bridge-sub { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); line-height: 1.2; overflow-wrap: anywhere; }
+      .bat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--divider); }
+      .bat-cell { padding: 11px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; border-right: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
+      .bat-cell:nth-child(2n) { border-right: 0; }
+      .bat-cell-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .bat-cell-k { display: flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+      @media (min-width: 780px) {
+        .eq-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .bat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .bat-cell { border-bottom: 0; border-right: 1px solid var(--divider); }
+        .bat-cell:nth-child(2n) { border-right: 1px solid var(--divider); }
+        .bat-cell:last-child { border-right: 0; }
+      }
   </style>
 </head>
 <body>
@@ -2590,6 +2641,15 @@
                   <button id="home-saude-open" type="button" class="link-btn" style="min-height:44px">Ver saúde</button>
                 </aside>
 
+                <!-- FAIXA CONDICIONAL DE BATERIA BAIXA -->
+                <aside id="home-bat-strip" class="alert-strip hidden" aria-label="Aviso de bateria baixa">
+                  <div class="alert-strip-left">
+                    <span id="home-bat-led" class="led is-warn" aria-hidden="true"></span>
+                    <span id="home-bat-text" class="alert-strip-msg">Um aparelho está com bateria baixa.</span>
+                  </div>
+                  <button id="home-bat-open" type="button" class="link-btn" style="min-height:44px">Ver baterias</button>
+                </aside>
+
                 <!-- MODO FOCO DE ESTUDO -->
                 <section class="module" id="focus-panel" aria-labelledby="focus-heading">
                   <div class="module-head">
@@ -2689,6 +2749,25 @@
                       <button type="button" class="key btn-key mono" data-cmd="volume_mais" data-repeat="true" aria-label="Aumentar volume">+5</button>
                     </div>
                   </div>
+                  <div class="module-subrow">
+                    <div class="grid-2">
+                      <button id="home-mic-quick-btn" type="button" class="key mic-toggle-btn is-compact is-unavailable" data-mic-action="toggle" aria-pressed="false">
+                        <span class="mic-btn-top">
+                          <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>
+                          <span class="led mic-led" aria-hidden="true"></span>
+                        </span>
+                        <span class="mic-btn-label">Confirmando...</span>
+                      </button>
+                      <button id="home-audio-open-btn" type="button" class="key audio-bridge-btn">
+                        <span class="mic-btn-top">
+                          <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6"/><rect x="17" y="14" width="4" height="6"/></svg>
+                          <span id="home-audio-led" class="led" aria-hidden="true"></span>
+                        </span>
+                        <span class="mic-btn-label">Som &amp; P40i</span>
+                        <span id="home-audio-sub" class="audio-bridge-sub">Abrir controles</span>
+                      </button>
+                    </div>
+                  </div>
                 </section>
 
                 <section class="module" id="sleep-panel" aria-labelledby="sleep-heading">
@@ -2730,6 +2809,12 @@
 
           <!-- ==================== PAGINA 2: CONTROLE ==================== -->
           <div id="page-controle" class="page-view" data-page-view="controle">
+            <div id="ctrl-tabs-bar" class="seg-tabs cols-2" role="tablist" aria-label="Seções de controle">
+              <button type="button" id="tab-ctrl-remoto" class="seg-tab is-active" data-ctrltab="remoto" role="tab" aria-selected="true" aria-controls="ctrl-panel-remoto">Remoto</button>
+              <button type="button" id="tab-ctrl-audio" class="seg-tab" data-ctrltab="audio" role="tab" aria-selected="false" aria-controls="ctrl-panel-audio">Som &amp; P40i</button>
+            </div>
+
+            <div id="ctrl-panel-remoto" class="ctrl-panel is-active" role="tabpanel" aria-labelledby="tab-ctrl-remoto">
             <section class="module" id="remote-main-card" aria-labelledby="remote-heading">
               <div class="module-head">
                 <div class="module-head-left">
@@ -2903,6 +2988,122 @@
                 </div>
               </div>
             </section>
+            </div>
+
+            <!-- SUB-ABA 2: SOM & P40I -->
+            <div id="ctrl-panel-audio" class="ctrl-panel" role="tabpanel" aria-labelledby="tab-ctrl-audio">
+              <div class="split-2">
+                <div class="col-stack">
+                  <section class="module" id="sec-audio-output" aria-labelledby="audio-out-heading">
+                    <div class="module-head">
+                      <div class="module-head-left">
+                        <h2 class="silk-label" id="audio-out-heading">Saída de áudio</h2>
+                        <div id="audio-out-sub" class="module-sub">1 toque · somente dispositivos detectados</div>
+                      </div>
+                      <button id="btn-audio-refresh" class="key btn-key" type="button" style="padding:0 12px;min-height:48px">Atualizar</button>
+                    </div>
+                    <div class="module-body">
+                      <div id="audio-out-list" class="audio-out-list">
+                        <div class="recessed-box"><span class="module-sub">Carregando saídas detectadas...</span></div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="module" id="sec-audio-mic" aria-labelledby="audio-mic-heading">
+                    <div class="module-head">
+                      <div class="module-head-left">
+                        <h2 class="silk-label" id="audio-mic-heading">Microfone global</h2>
+                        <div id="audio-mic-device" class="module-sub">Estado confirmado no Windows</div>
+                      </div>
+                      <span id="audio-mic-tag" class="tag">Lendo...</span>
+                    </div>
+                    <div class="module-body">
+                      <button id="audio-mic-btn" type="button" class="key mic-toggle-btn is-unavailable" data-mic-action="toggle" aria-pressed="false" style="min-height:56px">
+                        <span style="display:flex;align-items:center;gap:10px;min-width:0">
+                          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>
+                          <span class="mic-btn-label" style="font-size:0.94rem">Verificando microfone...</span>
+                        </span>
+                        <span class="led mic-led" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                  </section>
+
+                  <section class="module" id="sec-audio-mixer" aria-labelledby="audio-mixer-heading">
+                    <div class="module-head">
+                      <div class="module-head-left">
+                        <h2 class="silk-label" id="audio-mixer-heading">Volume por aplicativo</h2>
+                        <div class="module-sub">Independente do fader mestre</div>
+                      </div>
+                      <span id="audio-mixer-count" class="silk-value">0 ativos</span>
+                    </div>
+                    <div class="module-body stack-gap">
+                      <div id="audio-mixer-list" class="stack-gap">
+                        <div class="recessed-box"><span class="module-sub">Nenhum aplicativo emitindo som agora. Quando Spotify, Discord, um jogo ou o navegador tocar áudio, o slider aparece aqui.</span></div>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+
+                <div class="col-stack">
+                  <section class="module" id="sec-audio-eq" aria-labelledby="audio-eq-heading">
+                    <div class="module-head">
+                      <div class="module-head-left">
+                        <h2 class="silk-label" id="audio-eq-heading">Equalizador / Soundcore P40i</h2>
+                        <div id="audio-eq-sub" class="module-sub">Pré-amplificação segura sem distorção</div>
+                      </div>
+                      <span id="audio-p40i-status-tag" class="tag">Lendo...</span>
+                    </div>
+                    <div class="module-body stack-gap">
+                      <div id="audio-p40i-offline-note" class="recessed-box is-warn hidden">
+                        <span class="module-sub">O Soundcore P40i não está conectado agora. O perfil escolhido fica salvo e faz efeito assim que o fone conectar.</span>
+                      </div>
+                      <div id="audio-eq-grid" class="eq-grid" role="group" aria-label="Perfis do Soundcore P40i">
+                        <button type="button" class="key eq-key" data-eq-profile="padrao" aria-pressed="false">
+                          <span class="eq-key-top"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h4l3-6 4 12 2-6h3"/></svg><span class="led" aria-hidden="true"></span></span>
+                          <span><span class="eq-key-title" style="display:block">Padrão</span><span class="eq-key-sub">Equilibrado</span></span>
+                        </button>
+                        <button type="button" class="key eq-key" data-eq-profile="grave_forte" aria-pressed="false">
+                          <span class="eq-key-top"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><circle cx="12" cy="13" r="4"/><path d="M12 7h.01"/></svg><span class="led" aria-hidden="true"></span></span>
+                          <span><span class="eq-key-title" style="display:block">Grave forte</span><span class="eq-key-sub">Submundo e phonk</span></span>
+                        </button>
+                        <button type="button" class="key eq-key" data-eq-profile="pagode_ao_vivo" aria-pressed="false">
+                          <span class="eq-key-top"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="led" aria-hidden="true"></span></span>
+                          <span><span class="eq-key-title" style="display:block">Pagode ao vivo</span><span class="eq-key-sub">Percussão e palco</span></span>
+                        </button>
+                        <button type="button" class="key eq-key" data-eq-profile="voz_podcast" aria-pressed="false">
+                          <span class="eq-key-top"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="led" aria-hidden="true"></span></span>
+                          <span><span class="eq-key-title" style="display:block">Voz e podcast</span><span class="eq-key-sub">Diálogo nítido</span></span>
+                        </button>
+                        <button type="button" class="key eq-key" data-eq-profile="jogo" aria-pressed="false">
+                          <span class="eq-key-top"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="6" width="20" height="12"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg><span class="led" aria-hidden="true"></span></span>
+                          <span><span class="eq-key-title" style="display:block">Jogo</span><span class="eq-key-sub">Passos e espacial</span></span>
+                        </button>
+                        <button type="button" class="key eq-key" data-eq-profile="cinema" aria-pressed="false">
+                          <span class="eq-key-top"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><span class="led" aria-hidden="true"></span></span>
+                          <span><span class="eq-key-title" style="display:block">Cinema</span><span class="eq-key-sub">Diálogo e impacto</span></span>
+                        </button>
+                        <button type="button" class="key eq-key" data-eq-profile="foco" aria-pressed="false">
+                          <span class="eq-key-top"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="led" aria-hidden="true"></span></span>
+                          <span><span class="eq-key-title" style="display:block">Foco</span><span class="eq-key-sub">Suave, sem fadiga</span></span>
+                        </button>
+                        <button type="button" class="key eq-key" data-eq-profile="neutro" aria-pressed="false">
+                          <span class="eq-key-top"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16"/></svg><span class="led" aria-hidden="true"></span></span>
+                          <span><span class="eq-key-title" style="display:block">Neutro</span><span class="eq-key-sub">Desligado / plano</span></span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="module-subrow stack-gap">
+                      <div id="audio-eq-backup-note" class="module-sub">Backup automático da configuração original do Peace antes da primeira troca.</div>
+                      <div class="control-pair" style="align-items:center">
+                        <span id="audio-ctx-summary-text" class="module-sub">Som por contexto: Desligado</span>
+                        <button id="btn-audio-ctx-goto" type="button" class="link-btn" style="min-height:44px">Configurar</button>
+                      </div>
+                      <button id="btn-audio-eq-restore" type="button" class="key btn-key" style="width:100%;min-height:48px">Restaurar backup do EQ</button>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- ==================== PAGINA 3: JOGOS (+ DISCORD UNICO) ==================== -->
@@ -2960,6 +3161,18 @@
                   <summary>Por que o controle do Discord pode ficar indisponível</summary>
                   <p>Por segurança, o painel não guarda sua senha nem token do Discord. Quando configurado localmente com atalhos globais no Discord, os botões enviam as combinações sem tirar o foco do jogo.</p>
                 </details>
+              </div>
+              <div class="module-subrow">
+                <button id="jogos-mic-quick-btn" type="button" class="key mic-toggle-btn is-unavailable" data-mic-action="toggle" aria-pressed="false">
+                  <span style="display:flex;align-items:center;gap:10px;min-width:0">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>
+                    <span style="display:flex;flex-direction:column;min-width:0">
+                      <span class="mic-btn-label">Verificando microfone...</span>
+                      <span class="module-sub" style="font-size:0.7rem">Microfone do PC · estado confirmado</span>
+                    </span>
+                  </span>
+                  <span class="led mic-led" aria-hidden="true"></span>
+                </button>
               </div>
             </section>
 
@@ -3137,6 +3350,54 @@
                   <span class="silk-label">O que vale fazer</span>
                   <div id="saude-tips-list" class="saude-tips"></div>
                   <button id="saude-backup-btn" class="btn-exec hidden" type="button" style="width:100%;min-height:48px;margin-top:4px">Fazer backup agora</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="module" id="sec-baterias" aria-labelledby="baterias-heading">
+              <div class="module-head">
+                <div class="module-head-left">
+                  <h2 class="silk-label" id="baterias-heading">Baterias / Aparelhos</h2>
+                  <div id="baterias-sub" class="module-sub">Leitura real · nunca estima carga</div>
+                </div>
+                <button id="refresh-baterias-btn" class="key btn-key" type="button" style="padding:0 12px;min-height:48px">Atualizar</button>
+              </div>
+              <div class="bat-grid">
+                <div class="bat-cell" id="bat-cell-notebook">
+                  <div class="bat-cell-top">
+                    <span class="bat-cell-k"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="12"/><path d="M1 19h22"/></svg>Notebook</span>
+                    <span id="bat-led-notebook" class="led" aria-hidden="true"></span>
+                  </div>
+                  <span id="bat-val-notebook" class="hw-v">--</span>
+                  <span id="bat-sub-notebook" class="hw-s">Lendo...</span>
+                  <span id="bat-warn-notebook" class="tag hidden" style="align-self:flex-start;margin-top:2px"></span>
+                </div>
+                <div class="bat-cell" id="bat-cell-fone">
+                  <div class="bat-cell-top">
+                    <span class="bat-cell-k"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6"/><rect x="17" y="14" width="4" height="6"/></svg>Fone</span>
+                    <span id="bat-led-fone" class="led" aria-hidden="true"></span>
+                  </div>
+                  <span id="bat-val-fone" class="hw-v">--</span>
+                  <span id="bat-sub-fone" class="hw-s">Lendo...</span>
+                  <span id="bat-warn-fone" class="tag hidden" style="align-self:flex-start;margin-top:2px"></span>
+                </div>
+                <div class="bat-cell" id="bat-cell-controle">
+                  <div class="bat-cell-top">
+                    <span class="bat-cell-k"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="6" width="20" height="12"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>Controle</span>
+                    <span id="bat-led-controle" class="led" aria-hidden="true"></span>
+                  </div>
+                  <span id="bat-val-controle" class="hw-v">--</span>
+                  <span id="bat-sub-controle" class="hw-s">Lendo...</span>
+                  <span id="bat-warn-controle" class="tag hidden" style="align-self:flex-start;margin-top:2px"></span>
+                </div>
+                <div class="bat-cell" id="bat-cell-celular">
+                  <div class="bat-cell-top">
+                    <span class="bat-cell-k"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="2" width="10" height="20"/><path d="M11 18h2"/></svg>Celular</span>
+                    <span id="bat-led-celular" class="led" aria-hidden="true"></span>
+                  </div>
+                  <span id="bat-val-celular" class="hw-v">--</span>
+                  <span id="bat-sub-celular" class="hw-s">Lendo...</span>
+                  <span id="bat-warn-celular" class="tag hidden" style="align-self:flex-start;margin-top:2px"></span>
                 </div>
               </div>
             </section>
@@ -3675,6 +3936,28 @@
                       <span class="module-sub">Nenhum item cadastrado. A Tela viva não inventa tarefas nem entregas.</span>
                     </div>
                   </div>
+                </div>
+              </section>
+
+              <section class="module" id="sec-som-contexto" aria-labelledby="som-ctx-heading">
+                <div class="module-head">
+                  <div class="module-head-left">
+                    <h2 class="silk-label" id="som-ctx-heading">Som por contexto / P40i</h2>
+                    <div class="module-sub">Desligado por padrão · nunca troca escondido</div>
+                  </div>
+                  <span id="audio-ctx-badge" class="tag">Desligado</span>
+                </div>
+                <div class="module-body stack-gap">
+                  <label class="check-label"><input id="audio-ctx-enabled" type="checkbox"> Trocar perfil do Soundcore P40i ao entrar nas cenas abaixo</label>
+                  <div class="recessed-box">
+                    <div class="kv-list">
+                      <div class="kv-row"><span class="kv-k">Modo jogo</span><div class="kv-v"><strong>Jogo</strong></div></div>
+                      <div class="kv-row"><span class="kv-k">Modo cinema</span><div class="kv-v"><strong>Cinema</strong></div></div>
+                      <div class="kv-row"><span class="kv-k">Modo foco</span><div class="kv-v"><strong>Foco</strong></div></div>
+                    </div>
+                  </div>
+                  <div class="module-sub">Só aplica se o P40i estiver conectado e avisa na barra de resultado.</div>
+                  <button id="btn-audio-ctx-save" class="btn-exec" type="button" style="width:100%;min-height:48px">Salvar som por contexto</button>
                 </div>
               </section>
 
@@ -4396,7 +4679,13 @@
         modo_foco_encerrar: "Encerrando foco e restaurando ajustes...",
         saude_verificar: "Verificando saúde do notebook...",
         convidado_criar: "Gerando acesso temporário de convidado...",
-        convidado_revogar: "Encerrando acesso de convidado..."
+        convidado_revogar: "Encerrando acesso de convidado...",
+        audio_perfil_eq: "Aplicando perfil de som no Soundcore P40i...",
+        audio_eq_restaurar: "Restaurando backup original do equalizador...",
+        audio_contexto_configurar: "Salvando preferência de som por contexto...",
+        audio_saida_definir: "Trocando saída de áudio do notebook...",
+        audio_app_volume: "Ajustando volume do aplicativo...",
+        microfone_mudo: "Confirmando estado do microfone no Windows..."
       };
 
       /* --- FOCUS TRAP & DIALOG HELPERS --- */
@@ -4531,6 +4820,20 @@
         if (command === "saude_verificar") return { kind: (d.status_geral === "alerta" ? "err" : (d.status_geral === "atencao" ? "warn" : "ok")), title: d.status_geral === "tudo_certo" ? "Notebook saudável" : (d.status_geral === "atencao" ? "Vale atenção" : "Cuidado importante"), msg: d.resumo || "Diagnóstico atualizado." };
         if (command === "convidado_criar") return { kind: "ok", title: "Acesso temporário criado", msg: "O código aparece só neste cartão até você fechar. Ele expira em " + (d.minutos || req.minutos || 30) + " min." };
         if (command === "convidado_revogar") return { kind: "ok", title: req.todas ? "Todos os acessos revogados" : "Acesso revogado", msg: req.todas ? "Nenhum link de convidado funciona mais." : "Esse link de convidado deixou de funcionar agora." };
+        if (command === "audio_perfil_eq") {
+          const lbl = d.label || req.perfil || "Padrão";
+          if (d.disponivel === false) return { kind: "warn", title: "Perfil salvo", msg: "Peace/Equalizer APO não foi encontrado neste PC agora." };
+          if (d.p40i_conectado === false) return { kind: "warn", title: "Perfil " + lbl + " salvo", msg: "O P40i está desconectado agora. O perfil vale assim que o fone conectar." };
+          return { kind: "ok", title: "Perfil " + lbl + " ativado", msg: d.message || ("Equalizador do Soundcore P40i atualizado para " + lbl + ".") };
+        }
+        if (command === "audio_eq_restaurar") return { kind: "ok", title: "Backup do EQ restaurado", msg: "A configuração original do Peace foi restaurada." };
+        if (command === "audio_contexto_configurar") return { kind: "ok", title: req.ativo ? "Som por contexto ligado" : "Som por contexto desligado", msg: d.message || "Preferência salva." };
+        if (command === "audio_saida_definir") return { kind: "ok", title: "Saída de áudio trocada", msg: "O som agora sai em " + (d.nome || req.categoria || "dispositivo selecionado") + "." };
+        if (command === "audio_app_volume") return { kind: "ok", title: (d.nome || "App") + " ajustado", msg: d.message || "Volume do aplicativo atualizado." };
+        if (command === "microfone_mudo") {
+          if (!d.disponivel || !d.state_confirmed) return { kind: "warn", title: "Microfone não confirmado", msg: "Não consegui confirmar o estado real do microfone no Windows." };
+          return { kind: "ok", title: d.mutado ? "Microfone mutado" : "Microfone aberto", msg: d.mutado ? "Confirmado no Windows: seu microfone está fechado." : "Confirmado no Windows: seu microfone está aberto." };
+        }
         if (command === "avisos_configurar") return { kind: "ok", title: "Avisos atualizados", msg: "Suas preferências de avisos inteligentes foram salvas." };
         if (command === "rotina_salvar") return { kind: "ok", title: "Rotina criada", msg: "A rotina \"" + ((d.rotina && d.rotina.nome) || "Nova rotina") + "\" foi salva pausada." };
         if (command === "rotina_alternar") {
@@ -4569,6 +4872,11 @@
         if (errLow.includes("convidados ativos atingido") || errLow.includes("limite de")) return { kind: "warn", title: "Muitos acessos ativos", msg: "Você já tem 5 acessos de convidado ativos. Revogue um antes de criar outro.", retryable: false };
         if (errLow.includes("minutos deve ficar")) return { kind: "err", title: "Duração fora do limite", msg: "Escolha uma duração entre 5 minutos e 8 horas.", retryable: false };
         if (errLow.includes("tolerancia_minutos")) return { kind: "err", title: "Tolerância fora do limite", msg: "Escolha entre 3 e 30 minutos para a presença inteligente.", retryable: false };
+        if (errLow.includes("perfil eq invalido")) return { kind: "err", title: "Perfil de som inválido", msg: "Escolha um dos 8 perfis do Soundcore P40i no painel.", retryable: false };
+        if (errLow.includes("nenhum backup original do peace")) return { kind: "warn", title: "Sem backup para restaurar", msg: "Troque um perfil pelo menos uma vez antes de restaurar.", retryable: false };
+        if (errLow.includes("nenhuma saida") || errLow.includes("saida de audio nao encontrada")) return { kind: "warn", title: "Saída não conectada", msg: "Esse aparelho de som não está disponível agora. Toque em Atualizar.", retryable: false };
+        if (errLow.includes("nenhuma sessao de audio") || errLow.includes("sem sessao de audio")) return { kind: "warn", title: "App sem áudio ativo", msg: "Esse aplicativo não está tocando som agora. Toque em Atualizar.", retryable: false };
+        if (errLow.includes("nenhum microfone") || errLow.includes("microfone")) return { kind: "warn", title: "Microfone indisponível", msg: "Conecte um fone ou ative o microfone interno no Windows.", retryable: false };
         if (errLow.includes("calendario") || errLow.includes(".ics")) return { kind: "err", title: "Link de calendário não aceito", msg: "Use um endereço https:// público do feed .ics do Canvas.", retryable: false };
         if (errLow.includes("arquivo vazio")) return { kind: "err", title: "Arquivo vazio", msg: "Escolha outro arquivo e tente novamente.", retryable: false };
         if (errLow.includes("dominio") || errLow.includes("https") || errLow.includes("url") || errLow.includes("link") || errLow.includes("credenciais") || errLow.includes("porta")) {
@@ -4723,7 +5031,7 @@
         document.getElementById("sys-panel-energia").classList.toggle("is-active", target === "energia");
         document.getElementById("sys-panel-automacoes").classList.toggle("is-active", target === "automacoes");
         document.getElementById("sys-panel-registros").classList.toggle("is-active", target === "registros");
-        if (target === "automacoes") { fetchAlerts(true); fetchRoutines(); fetchTelaViva(); fetchGuestSessions(); }
+        if (target === "automacoes") { fetchAlerts(true); fetchRoutines(); fetchTelaViva(); fetchGuestSessions(); fetchAudioState(); }
         if (target === "registros") { fetchHistory(); fetchWakes(); }
       }
       document.querySelectorAll("[data-systab]").forEach(function (b) {
@@ -4798,6 +5106,7 @@
         navMoreLabel.textContent = isSecondary ? SECONDARY_PAGES[target] : "Mais";
 
         if (o.sysTab) setSysTab(o.sysTab);
+        if (o.ctrlTab && typeof setCtrlTab === "function") setCtrlTab(o.ctrlTab);
         if (o.logTab) setLogSubTab(o.logTab);
 
         if (o.push && changed) {
@@ -4818,15 +5127,16 @@
         maybeApplyDeferredSwReload();
 
         if (!authScreen.classList.contains("hidden") || !offlineScreen.classList.contains("hidden") || !getToken()) return;
-        if (target === "pc") { fetchLiveState(); fetchSaude(); }
+        if (target === "pc") { fetchLiveState(); fetchSaude(); fetchBaterias(); }
+        else if (target === "controle") { fetchAudioState(); }
         else if (target === "apps") fetchOpenApps();
-        else if (target === "jogos") fetchSteamGames();
+        else if (target === "jogos") { fetchSteamGames(); fetchAudioState(); }
         else if (target === "enviar") {
           if (currentSendTab === "downloads") fetchDownloads();
           else if (currentSendTab === "tela") fetchCaptures();
         }
         else if (target === "sistema") {
-          if (currentSysTab === "automacoes") { fetchAlerts(true); fetchRoutines(); fetchTelaViva(); fetchGuestSessions(); }
+          if (currentSysTab === "automacoes") { fetchAlerts(true); fetchRoutines(); fetchTelaViva(); fetchGuestSessions(); fetchAudioState(); }
           else if (currentSysTab === "registros") { fetchHistory(); fetchWakes(); }
         }
       }
@@ -4901,6 +5211,22 @@
         { title: "Desligar presença", sub: "Sistema · Para o bloqueio automático ao sair", kw: "desligar presenca parar bloqueio sair", action: "pres_off" },
         { title: "Modo convidado temporário", sub: "Sistema · Link simples com expiração automática", kw: "convidado acesso temporario visita filme codigo link", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-convidado" },
         { title: "Revogar acessos de convidado", sub: "Sistema · Encerra todos os códigos ativos agora", kw: "revogar encerrar convidado visita codigo", action: "guest_revoke_all" },
+        { title: "Som e P40i (áudio, EQ e mixer)", sub: "Controle · Saída, microfone, 8 perfis P40i e apps", kw: "som audio p40i soundcore fone eq equalizador mixer microfone saida", action: "page", page: "controle", ctrlTab: "audio" },
+        { title: "Saída de áudio (trocar dispositivo)", sub: "Controle · Fone, monitor ou notebook com 1 toque", kw: "saida audio trocar dispositivo fone monitor hdmi notebook", action: "page", page: "controle", ctrlTab: "audio", scrollToId: "sec-audio-output" },
+        { title: "Microfone global (mutar ou abrir)", sub: "Áudio · Alterna o microfone do Windows com confirmação", kw: "microfone mic mudo mutar desmutar abrir global", action: "cmd", cmd: "microfone_mudo" },
+        { title: "EQ P40i: Padrão", sub: "Som & P40i · Equilibrado", kw: "eq p40i padrao som fone", action: "cmd_extra", cmd: "audio_perfil_eq", extra: { perfil: "padrao" } },
+        { title: "EQ P40i: Grave forte", sub: "Som & P40i · Submundo e phonk", kw: "eq p40i grave forte bass phonk submundo fone", action: "cmd_extra", cmd: "audio_perfil_eq", extra: { perfil: "grave_forte" } },
+        { title: "EQ P40i: Pagode ao vivo", sub: "Som & P40i · Percussão e palco", kw: "eq p40i pagode ao vivo samba fone", action: "cmd_extra", cmd: "audio_perfil_eq", extra: { perfil: "pagode_ao_vivo" } },
+        { title: "EQ P40i: Voz e podcast", sub: "Som & P40i · Diálogo nítido", kw: "eq p40i voz podcast fala aula fone", action: "cmd_extra", cmd: "audio_perfil_eq", extra: { perfil: "voz_podcast" } },
+        { title: "EQ P40i: Jogo", sub: "Som & P40i · Passos e espacial", kw: "eq p40i jogo game fps fone", action: "cmd_extra", cmd: "audio_perfil_eq", extra: { perfil: "jogo" } },
+        { title: "EQ P40i: Cinema", sub: "Som & P40i · Diálogo e impacto", kw: "eq p40i cinema filme serie anime fone", action: "cmd_extra", cmd: "audio_perfil_eq", extra: { perfil: "cinema" } },
+        { title: "EQ P40i: Foco", sub: "Som & P40i · Suave, sem fadiga", kw: "eq p40i foco estudo concentracao fone", action: "cmd_extra", cmd: "audio_perfil_eq", extra: { perfil: "foco" } },
+        { title: "EQ P40i: Neutro", sub: "Som & P40i · Desligado / plano", kw: "eq p40i neutro plano flat fone", action: "cmd_extra", cmd: "audio_perfil_eq", extra: { perfil: "neutro" } },
+        { title: "Saída de áudio: Fone", sub: "Áudio · Passa o som para o fone", kw: "som fone p40i bluetooth saida", action: "cmd_extra", cmd: "audio_saida_definir", extra: { categoria: "fone" } },
+        { title: "Saída de áudio: Monitor", sub: "Áudio · Passa o som para o monitor HDMI", kw: "som monitor hdmi tela saida", action: "cmd_extra", cmd: "audio_saida_definir", extra: { categoria: "monitor" } },
+        { title: "Saída de áudio: Notebook", sub: "Áudio · Passa o som para os alto-falantes", kw: "som notebook alto falante saida", action: "cmd_extra", cmd: "audio_saida_definir", extra: { categoria: "notebook" } },
+        { title: "Som por contexto (EQ automático)", sub: "Sistema · Automações (desligado por padrão)", kw: "som contexto automatico cena jogo cinema foco eq p40i", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-som-contexto" },
+        { title: "Baterias dos aparelhos", sub: "PC · Notebook, fone, controle e celular", kw: "bateria baterias carga notebook fone p40i controle celular", action: "page", page: "pc", scrollToId: "sec-baterias" },
         { title: "Histórico de atividades", sub: "Sistema · Registros", kw: "historico log eventos limpar", action: "page", page: "sistema", sysTab: "registros", logTab: "hist" },
         { title: "Despertares recentes", sub: "Sistema · Registros", kw: "despertar acordou botao energia aviso", action: "page", page: "sistema", sysTab: "registros", logTab: "wake" },
         { title: "Bloquear notebook", sub: "Sistema · Bloqueia a tela do Windows", kw: "bloquear travar tela lock", action: "cmd", cmd: "bloquear" },
@@ -4965,7 +5291,8 @@
           btn.appendChild(main); btn.appendChild(tag);
           btn.addEventListener("click", function () {
             closeSearch();
-            if (item.action === "page") navigateTo(item.page, { push: true, sysTab: item.sysTab, logTab: item.logTab, scrollToId: item.scrollToId });
+            if (item.action === "page") navigateTo(item.page, { push: true, sysTab: item.sysTab, ctrlTab: item.ctrlTab, logTab: item.logTab, scrollToId: item.scrollToId });
+            else if (item.action === "cmd_extra") sendCommand(item.cmd, item.extra || null, null);
             else if (item.action === "remote_only") setRemoteOnlyMode(true);
             else if (item.action === "modal_jogo") confirmModoJogo(null);
             else if (item.action === "modal_desligar") confirmDesligar(null);
@@ -5379,6 +5706,8 @@
           const gBadge = document.getElementById("guest-count-badge");
           if (gBadge) gBadge.textContent = d.convidados_ativos + (d.convidados_ativos === 1 ? " ativo" : " ativos");
         }
+        if (d.audio_resumo && typeof applyAudioSummary === "function") applyAudioSummary(d.audio_resumo);
+        if (Array.isArray(d.baterias_baixas) && typeof applyLowBatteryStrip === "function") applyLowBatteryStrip(d.baterias_baixas);
         document.getElementById("pc-sunshine").textContent = d.sunshine_instalado ? (d.sunshine_rodando ? "Pronto" : "Parado") : "Aguardando";
         document.getElementById("pc-sunshine-sub").textContent = d.sunshine_instalado ? "Moonlight na rede privada" : "Instale o Sunshine";
         if (d.tela_viva) {
@@ -5890,6 +6219,12 @@
         else if (cmd === "saude_verificar") s = ok ? "Você verificou a saúde do notebook." : "Não foi possível verificar a saúde agora.";
         else if (cmd === "convidado_criar") s = ok ? "Você criou um acesso temporário de convidado." : "Não foi possível criar o acesso de convidado.";
         else if (cmd === "convidado_revogar") s = ok ? "Você encerrou o acesso de convidado." : "Não foi possível encerrar o acesso de convidado.";
+        else if (cmd === "audio_perfil_eq") s = ok ? "Você trocou o perfil de som do Soundcore P40i." : "Não foi possível trocar o perfil de som.";
+        else if (cmd === "audio_eq_restaurar") s = ok ? "Você restaurou o backup original do equalizador." : "Não foi possível restaurar o equalizador.";
+        else if (cmd === "audio_contexto_configurar") s = ok ? "Você atualizou o som por contexto." : "Não foi possível atualizar o som por contexto.";
+        else if (cmd === "audio_saida_definir") s = ok ? "Você trocou a saída de áudio do notebook." : "Não foi possível trocar a saída de áudio.";
+        else if (cmd === "audio_app_volume") s = ok ? "Você ajustou o volume de um aplicativo." : "Não foi possível ajustar o volume do aplicativo.";
+        else if (cmd === "microfone_mudo") s = ok ? (raw || "Você alternou o mudo do microfone global.") : "Não foi possível confirmar o mudo do microfone.";
         else if (cmd.startsWith("convidado:")) {
           const gCmd = cmd.slice("convidado:".length).replace(/_/g, " ");
           s = ok ? ("Uso de convidado: " + gCmd + ".") : ("Pedido de convidado recusado (" + gCmd + ").");
@@ -7051,11 +7386,11 @@
 
       const VOICE_EXAMPLES = [
         "Modo cinema",
-        "Modo foco 45 minutos",
-        "Ligar tela viva",
+        "Som no fone",
+        "Grave forte",
+        "Mutar microfone",
         "Volume 30",
-        "Pausar",
-        "Dormir em 30 minutos"
+        "Pausar"
       ];
       const VOICE_MAX_CHARS = 160;
       const VOICE_HOLD_THRESHOLD_MS = 420;
@@ -7126,6 +7461,54 @@
             confirmDesc: "O notebook pode bloquear quando confirmar que o celular saiu de casa. Em dúvida, não bloqueia.",
             confirmBtn: "Ligar presença"
           };
+        }
+
+        // 0.5) Etapa A: Microfone global, saida de audio, volume por app e 8 perfis P40i (ANTES de volume_mudo/volume_definir!)
+        if (/^(?:mutar|silenciar|desligar) (?:o )?(?:microfone|mic)$/.test(norm)) {
+          return { command: "microfone_mudo", extra: { mutado: true }, label: "Mutar microfone", requiresConfirm: false };
+        }
+        if (/^(?:desmutar|abrir|ligar|ativar) (?:o )?(?:microfone|mic)$/.test(norm)) {
+          return { command: "microfone_mudo", extra: { mutado: false }, label: "Abrir microfone", requiresConfirm: false };
+        }
+        if (/^(?:alternar (?:o )?(?:microfone|mic)|(?:microfone|mic) mudo)$/.test(norm)) {
+          return { command: "microfone_mudo", extra: {}, label: "Alternar microfone", requiresConfirm: false };
+        }
+        if (/^(?:som|audio) (?:no|pro|para o) (?:fone|p40i|soundcore)$|^(?:trocar|mudar|passar) (?:o )?(?:som|audio) (?:pro|para o|para) (?:fone|p40i|soundcore)$|^saida fone$/.test(norm)) {
+          return { command: "audio_saida_definir", extra: { categoria: "fone" }, label: "Saída de áudio: Fone", requiresConfirm: false };
+        }
+        if (/^(?:som|audio) (?:no|pro|para o) (?:monitor|hdmi)$|^(?:trocar|mudar|passar) (?:o )?(?:som|audio) (?:pro|para o|para) (?:monitor|hdmi)$|^saida monitor$/.test(norm)) {
+          return { command: "audio_saida_definir", extra: { categoria: "monitor" }, label: "Saída de áudio: Monitor", requiresConfirm: false };
+        }
+        if (/^(?:som|audio) (?:no|pro|para o|nos) (?:notebook|pc|alto falantes?)$|^(?:trocar|mudar|passar) (?:o )?(?:som|audio) (?:pro|para o|para|nos) (?:notebook|pc|alto falantes?)$|^saida notebook$/.test(norm)) {
+          return { command: "audio_saida_definir", extra: { categoria: "notebook" }, label: "Saída de áudio: Notebook", requiresConfirm: false };
+        }
+        const appVolMatch = norm.match(/^(?:volume|som)(?: (?:do|da|de))? (spotify|discord|jogo|navegador)(?: (?:em|para|no))? (-?\d+(?:[.,]\d+)?)\s*(?:%|por cento)?$/);
+        if (appVolMatch) {
+          const rv = appVolMatch[2];
+          if (rv.indexOf(".") !== -1 || rv.indexOf(",") !== -1 || rv.indexOf("-") !== -1) return null;
+          const v = parseInt(rv, 10);
+          if (isNaN(v) || v < 0 || v > 100) return null;
+          return { command: "audio_app_volume", extra: { app: appVolMatch[1], volume: v }, label: "Volume " + appVolMatch[1] + " " + v + "%", requiresConfirm: false };
+        }
+        const appMuteMatch = norm.match(/^(mutar|silenciar|desmutar) (?:o |a )?(spotify|discord|jogo|navegador)$/);
+        if (appMuteMatch) {
+          const isMute = appMuteMatch[1] !== "desmutar";
+          return { command: "audio_app_volume", extra: { app: appMuteMatch[2], mudo: isMute }, label: (isMute ? "Mutar " : "Desmutar ") + appMuteMatch[2], requiresConfirm: false };
+        }
+        const eqRules = [
+          [/^(?:(?:eq|perfil|equalizador|som) (?:de |do )?)?padrao$|^(?:eq|perfil|equalizador) normal$/, "padrao", "EQ Padrão"],
+          [/^(?:(?:eq|perfil|equalizador|som) (?:de |do )?)?grave forte$|^mais grave$/, "grave_forte", "EQ Grave forte"],
+          [/^(?:(?:eq|perfil|equalizador|som) (?:de |do )?)?pagode(?: ao vivo)?$/, "pagode_ao_vivo", "EQ Pagode ao vivo"],
+          [/^(?:(?:eq|perfil|equalizador|som) (?:de |do )?)?(?:voz(?: e podcast)?|podcast)$/, "voz_podcast", "EQ Voz e podcast"],
+          [/^(?:eq|perfil|equalizador|som) (?:de |do )?jogo$/, "jogo", "EQ Jogo"],
+          [/^(?:eq|perfil|equalizador|som) (?:de |do )?cinema$/, "cinema", "EQ Cinema"],
+          [/^(?:eq|perfil|equalizador|som) (?:de |do )?foco$/, "foco", "EQ Foco"],
+          [/^(?:(?:eq|perfil|equalizador|som) (?:de |do )?)?(?:neutro|flat|desligado)$/, "neutro", "EQ Neutro"],
+        ];
+        for (let ei = 0; ei < eqRules.length; ei++) {
+          if (eqRules[ei][0].test(norm)) {
+            return { command: "audio_perfil_eq", extra: { perfil: eqRules[ei][1] }, label: eqRules[ei][2], requiresConfirm: false };
+          }
         }
 
         // 1) Volume especifico 0..100 (rejeita negativos, decimais e > 100)
@@ -8449,11 +8832,361 @@
         if (r && r.ok) { closeGuestShareCard(); fetchGuestSessions(); }
       });
 
+      /* --- ETAPA A: SOM & P40I, MIXER POR APP, MICROFONE GLOBAL E BATERIAS --- */
+      let currentCtrlTab = "remoto";
+      let isDraggingAppVol = false;
+      let cachedAudioState = null;
+
+      function setCtrlTab(tabName) {
+        const target = tabName === "audio" ? "audio" : "remoto";
+        currentCtrlTab = target;
+        document.querySelectorAll("[data-ctrltab]").forEach(function (b) {
+          const on = b.getAttribute("data-ctrltab") === target;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        const pRem = document.getElementById("ctrl-panel-remoto");
+        const pAud = document.getElementById("ctrl-panel-audio");
+        if (pRem) pRem.classList.toggle("is-active", target === "remoto");
+        if (pAud) pAud.classList.toggle("is-active", target === "audio");
+        if (target === "audio") fetchAudioState();
+      }
+      document.querySelectorAll("[data-ctrltab]").forEach(function (b) {
+        b.addEventListener("click", function () { setCtrlTab(b.getAttribute("data-ctrltab")); });
+      });
+
+      function renderMicState(mic) {
+        const m = mic || {};
+        const avail = Boolean(m.disponivel && m.state_confirmed);
+        const muted = avail ? Boolean(m.mutado) : null;
+        const label = !avail ? "Sem microfone" : (muted ? "Microfone mutado" : "Microfone aberto");
+        const clsState = !avail ? "is-unavailable" : (muted ? "is-muted" : "is-open");
+        const ledCls = !avail ? "led mic-led" : (muted ? "led is-danger mic-led" : "led is-green mic-led");
+
+        document.querySelectorAll(".mic-toggle-btn").forEach(function (btn) {
+          btn.classList.remove("is-open", "is-muted", "is-unavailable");
+          btn.classList.add(clsState);
+          btn.disabled = !avail;
+          btn.setAttribute("aria-pressed", avail ? String(muted) : "false");
+          const lbl = btn.querySelector(".mic-btn-label");
+          if (lbl) lbl.textContent = label;
+          const ld = btn.querySelector(".mic-led");
+          if (ld) ld.className = ledCls;
+        });
+
+        const tag = document.getElementById("audio-mic-tag");
+        if (tag) {
+          tag.textContent = !avail ? "Indisponível" : (muted ? "Mutado" : "Aberto");
+          tag.className = !avail ? "tag" : (muted ? "tag danger" : "tag ok");
+        }
+        const devEl = document.getElementById("audio-mic-device");
+        if (devEl) {
+          const devs = Array.isArray(m.dispositivos) ? m.dispositivos : [];
+          devEl.textContent = !avail
+            ? "Nenhum microfone ativo no Windows"
+            : (devs.length ? devs.map(function (x) { return x.nome; }).join(" · ") : "Confirmado no Windows");
+        }
+      }
+
+      function applyAudioSummary(sum) {
+        if (!sum || typeof sum !== "object") return;
+        if (sum.microfone) renderMicState(sum.microfone);
+        const sub = document.getElementById("home-audio-sub");
+        const led = document.getElementById("home-audio-led");
+        if (sub) {
+          const parts = [];
+          if (sum.p40i_conectado) parts.push("P40i");
+          else if (sum.saida_categoria) parts.push(sum.saida_categoria.charAt(0).toUpperCase() + sum.saida_categoria.slice(1));
+          if (sum.perfil_label) parts.push(sum.perfil_label);
+          sub.textContent = parts.length ? parts.join(" · ") : "Abrir controles";
+        }
+        if (led) led.className = sum.p40i_conectado ? "led is-green" : "led";
+      }
+
+      function outputIconSvg(cat) {
+        if (cat === "fone") return '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6"/><rect x="17" y="14" width="4" height="6"/></svg>';
+        if (cat === "monitor") return '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="13"/><path d="M8 21h8M12 17v4"/></svg>';
+        return '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="12"/><path d="M1 19h22"/></svg>';
+      }
+
+      function renderAudioState(d) {
+        if (!d || typeof d !== "object") return;
+        cachedAudioState = d;
+        if (d.microfone) renderMicState(d.microfone);
+
+        // Saidas de audio
+        const outList = document.getElementById("audio-out-list");
+        const saidas = Array.isArray(d.saidas) ? d.saidas : [];
+        if (outList) {
+          outList.innerHTML = "";
+          if (!saidas.length) {
+            outList.innerHTML = '<div class="recessed-box"><span class="module-sub">Nenhuma saída de áudio detectada no Windows agora. Toque em Atualizar.</span></div>';
+          } else {
+            saidas.forEach(function (ep) {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "key audio-out-btn" + (ep.ativo ? " is-active" : "");
+              btn.setAttribute("aria-pressed", String(Boolean(ep.ativo)));
+              const left = document.createElement("span");
+              left.className = "audio-out-left";
+              left.innerHTML = outputIconSvg(ep.categoria);
+              const meta = document.createElement("span");
+              meta.className = "audio-out-meta";
+              const nm = document.createElement("span"); nm.className = "audio-out-name"; nm.textContent = ep.nome || "Saída";
+              const ct = document.createElement("span"); ct.className = "audio-out-cat";
+              ct.textContent = (ep.categoria || "notebook").toUpperCase() + (ep.virtual ? " · VIRTUAL" : "");
+              meta.appendChild(nm); meta.appendChild(ct); left.appendChild(meta);
+              const right = document.createElement("span");
+              right.className = "audio-out-right";
+              if (ep.ativo) {
+                const tg = document.createElement("span"); tg.className = "tag ok"; tg.textContent = "Ativo"; right.appendChild(tg);
+              }
+              const ld = document.createElement("span"); ld.className = ep.ativo ? "led is-green" : "led"; right.appendChild(ld);
+              btn.appendChild(left); btn.appendChild(right);
+              btn.addEventListener("click", async function () {
+                const r = await sendCommand("audio_saida_definir", { id: ep.id }, btn, { skipRefresh: true });
+                if (r && r.ok) fetchAudioState();
+              });
+              outList.appendChild(btn);
+            });
+          }
+        }
+
+        // EQ P40i & Som por contexto
+        const eq = d.eq || {};
+        const pTag = document.getElementById("audio-p40i-status-tag");
+        if (pTag) {
+          if (eq.disponivel === false) { pTag.textContent = "EQ indisponível"; pTag.className = "tag danger"; }
+          else if (eq.p40i_conectado) { pTag.textContent = "P40i conectado"; pTag.className = "tag ok"; }
+          else { pTag.textContent = "P40i desconectado"; pTag.className = "tag warn"; }
+        }
+        const offNote = document.getElementById("audio-p40i-offline-note");
+        if (offNote) offNote.classList.toggle("hidden", Boolean(eq.p40i_conectado || eq.disponivel === false));
+        const eqSub = document.getElementById("audio-eq-sub");
+        if (eqSub) {
+          eqSub.textContent = "Ativo: " + (eq.perfil_label || "Padrão") + " · pré-amp " + (typeof eq.preamp_db === "number" ? eq.preamp_db.toFixed(1) : "0.0") + " dB";
+        }
+        document.querySelectorAll(".eq-key").forEach(function (btn) {
+          const on = btn.getAttribute("data-eq-profile") === eq.perfil_ativo;
+          btn.classList.toggle("is-active", on);
+          btn.setAttribute("aria-pressed", String(on));
+        });
+        const restBtn = document.getElementById("btn-audio-eq-restore");
+        if (restBtn) restBtn.disabled = !eq.backup_existe;
+
+        const ctx = eq.contexto || {};
+        const ctxOn = Boolean(ctx.ativo);
+        const ctxSum = document.getElementById("audio-ctx-summary-text");
+        if (ctxSum) ctxSum.textContent = "Som por contexto: " + (ctxOn ? "Ligado" : "Desligado");
+        const ctxBadge = document.getElementById("audio-ctx-badge");
+        if (ctxBadge) { ctxBadge.textContent = ctxOn ? "Ligado" : "Desligado"; ctxBadge.className = ctxOn ? "tag accent" : "tag"; }
+        const ctxChk = document.getElementById("audio-ctx-enabled");
+        if (ctxChk && document.activeElement !== ctxChk) ctxChk.checked = ctxOn;
+
+        // Mixer por app
+        const mixList = document.getElementById("audio-mixer-list");
+        const mixCnt = document.getElementById("audio-mixer-count");
+        const apps = Array.isArray(d.apps) ? d.apps : [];
+        if (mixCnt) mixCnt.textContent = apps.length + (apps.length === 1 ? " ativo" : " ativos");
+        if (mixList && !isDraggingAppVol) {
+          mixList.innerHTML = "";
+          if (!apps.length) {
+            mixList.innerHTML = '<div class="recessed-box"><span class="module-sub">Nenhum aplicativo tocando áudio agora. Quando Spotify, Discord, um jogo ou o navegador emitir som, o controle aparece aqui.</span></div>';
+          } else {
+            apps.forEach(function (ap) {
+              const box = document.createElement("div"); box.className = "recessed-box";
+              const head = document.createElement("div"); head.className = "app-mix-head";
+              const info = document.createElement("div"); info.className = "app-mix-info";
+              const txtWrap = document.createElement("div"); txtWrap.style.minWidth = "0";
+              const nm = document.createElement("div"); nm.className = "app-mix-name"; nm.textContent = ap.nome || ap.app;
+              txtWrap.appendChild(nm);
+              if (ap.subtitulo && ap.subtitulo !== ap.nome) {
+                const sb = document.createElement("div"); sb.className = "app-mix-sub"; sb.textContent = ap.subtitulo;
+                txtWrap.appendChild(sb);
+              }
+              info.appendChild(txtWrap);
+
+              const right = document.createElement("div"); right.className = "app-mix-right";
+              const pct = document.createElement("span"); pct.className = "mono app-mix-pct";
+              pct.textContent = ap.mudo ? "Mudo" : (ap.volume + "%");
+              const mBtn = document.createElement("button"); mBtn.type = "button";
+              mBtn.className = "key app-mix-mute" + (ap.mudo ? " is-muted" : "");
+              mBtn.setAttribute("aria-pressed", String(Boolean(ap.mudo)));
+              mBtn.setAttribute("aria-label", (ap.mudo ? "Desmutar " : "Mutar ") + (ap.nome || ap.app));
+              mBtn.innerHTML = ap.mudo
+                ? '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m16 9 6 6m0-6-6 6"/></svg>'
+                : '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
+              mBtn.addEventListener("click", async function () {
+                const r = await sendCommand("audio_app_volume", { id: ap.id, mudo: !ap.mudo }, mBtn, { skipRefresh: true });
+                if (r && r.ok) fetchAudioState();
+              });
+              right.appendChild(pct); right.appendChild(mBtn);
+              head.appendChild(info); head.appendChild(right);
+
+              const slider = document.createElement("input");
+              slider.type = "range"; slider.className = "vol-slider";
+              slider.min = "0"; slider.max = "100"; slider.step = "1";
+              slider.value = String(ap.volume);
+              slider.style.setProperty("--pct", ap.volume + "%");
+              slider.setAttribute("aria-label", "Volume de " + (ap.nome || ap.app));
+              let debTimer = null;
+              slider.addEventListener("pointerdown", function () { isDraggingAppVol = true; });
+              slider.addEventListener("input", function () {
+                const v = parseInt(slider.value, 10) || 0;
+                pct.textContent = v + "%";
+                slider.style.setProperty("--pct", v + "%");
+                if (debTimer) clearTimeout(debTimer);
+                debTimer = setTimeout(function () {
+                  sendCommand("audio_app_volume", { id: ap.id, volume: v }, null, { skipRefresh: true });
+                }, 220);
+              });
+              const finishDrag = function () {
+                isDraggingAppVol = false;
+                if (debTimer) { clearTimeout(debTimer); debTimer = null; }
+                const v = parseInt(slider.value, 10) || 0;
+                sendCommand("audio_app_volume", { id: ap.id, volume: v }, null, { skipRefresh: true });
+              };
+              slider.addEventListener("pointerup", finishDrag);
+              slider.addEventListener("change", finishDrag);
+
+              box.appendChild(head); box.appendChild(slider);
+              mixList.appendChild(box);
+            });
+          }
+        }
+      }
+
+      async function fetchAudioState() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const resp = await fetchWithTimeout("/audio", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.ok) renderAudioState(await resp.json());
+        } catch (e) {}
+      }
+
+      document.querySelectorAll(".mic-toggle-btn").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          const r = await sendCommand("microfone_mudo", {}, btn, { skipRefresh: true });
+          if (r && r.data) renderMicState(r.data);
+          else fetchAudioState();
+        });
+      });
+      document.getElementById("home-audio-open-btn").addEventListener("click", function () {
+        navigateTo("controle", { push: true, ctrlTab: "audio" });
+      });
+      document.getElementById("btn-audio-refresh").addEventListener("click", fetchAudioState);
+      document.getElementById("btn-audio-ctx-goto").addEventListener("click", function () {
+        navigateTo("sistema", { push: true, sysTab: "automacoes", scrollToId: "sec-som-contexto" });
+      });
+      document.querySelectorAll(".eq-key").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          const slug = btn.getAttribute("data-eq-profile");
+          const r = await sendCommand("audio_perfil_eq", { perfil: slug }, btn, { skipRefresh: true });
+          if (r && r.ok) fetchAudioState();
+        });
+      });
+      document.getElementById("btn-audio-eq-restore").addEventListener("click", function () {
+        openModal({
+          variant: "warn",
+          title: "Restaurar backup original do EQ?",
+          desc: "Volta os arquivos do Peace para a cópia salva antes da primeira troca feita pelo painel.",
+          confirmText: "Restaurar",
+          onConfirm: async function () {
+            const r = await sendCommand("audio_eq_restaurar", null, null, { skipRefresh: true });
+            if (r && r.ok) fetchAudioState();
+          }
+        });
+      });
+      document.getElementById("btn-audio-ctx-save").addEventListener("click", async function () {
+        const ativo = Boolean(document.getElementById("audio-ctx-enabled").checked);
+        const r = await sendCommand("audio_contexto_configurar", { ativo: ativo }, this, { skipRefresh: true });
+        if (r && r.ok) fetchAudioState();
+      });
+
+      /* --- BATERIAS DOS APARELHOS --- */
+      function applyLowBatteryStrip(avisos) {
+        const strip = document.getElementById("home-bat-strip");
+        const txt = document.getElementById("home-bat-text");
+        const led = document.getElementById("home-bat-led");
+        if (!strip || !Array.isArray(avisos)) return;
+        if (!avisos.length) { strip.classList.add("hidden"); return; }
+        const first = avisos[0];
+        strip.classList.remove("hidden");
+        if (led) led.className = "led " + (first.nivel === "critica" ? "is-danger" : "is-warn");
+        if (txt) txt.textContent = first.aparelho + " com bateria " + (first.percent != null ? ("em " + first.percent + "%") : "baixa") + ".";
+      }
+      document.getElementById("home-bat-open").addEventListener("click", function () {
+        navigateTo("pc", { push: true, scrollToId: "sec-baterias" });
+      });
+
+      function setBatCell(key, entry) {
+        const valEl = document.getElementById("bat-val-" + key);
+        const subEl = document.getElementById("bat-sub-" + key);
+        const ledEl = document.getElementById("bat-led-" + key);
+        const warnEl = document.getElementById("bat-warn-" + key);
+        if (!valEl || !subEl) return;
+        const e = entry || {};
+        if (!e.disponivel) {
+          valEl.textContent = "Indisp.";
+          subEl.textContent = e.motivo || "Não disponível";
+          if (ledEl) ledEl.className = "led";
+          if (warnEl) warnEl.classList.add("hidden");
+          return;
+        }
+        valEl.textContent = (typeof e.percent === "number") ? (e.percent + "%") : (e.tier || "OK");
+        subEl.textContent = (e.nome && key !== "notebook" && key !== "celular" ? (e.nome + " · ") : "") + (e.status || "");
+        if (ledEl) {
+          ledEl.className = "led " + (e.nivel === "critica" ? "is-danger" : (e.nivel === "baixa" ? "is-warn" : "is-green"));
+        }
+        if (warnEl) {
+          if (e.nivel === "critica") { warnEl.textContent = "Crítica"; warnEl.className = "tag danger"; }
+          else if (e.nivel === "baixa") { warnEl.textContent = "Bateria baixa"; warnEl.className = "tag warn"; }
+          else { warnEl.classList.add("hidden"); }
+        }
+      }
+
+      async function renderBaterias(d) {
+        if (!d || typeof d !== "object") return;
+        setBatCell("notebook", d.notebook);
+        setBatCell("fone", d.fone);
+        setBatCell("controle", d.controle);
+        const sub = document.getElementById("baterias-sub");
+        if (sub && d.verificado_em) sub.textContent = "Verificado às " + d.verificado_em + " · leitura real";
+        applyLowBatteryStrip(Array.isArray(d.avisos_baixos) ? d.avisos_baixos : []);
+
+        // Celular: tenta ler bateria local via Battery Status API (sem exigir nada da ponte nem do APK)
+        let phoneEntry = d.celular || { disponivel: false, motivo: "Tailscale não informa a bateria do celular." };
+        if (navigator && typeof navigator.getBattery === "function") {
+          try {
+            const b = await navigator.getBattery();
+            const pct = Math.round((b.level || 0) * 100);
+            phoneEntry = {
+              disponivel: true,
+              percent: pct,
+              status: b.charging ? "Este aparelho · Carregando" : "Este aparelho",
+              nivel: b.charging ? "ok" : (pct <= 10 ? "critica" : (pct <= 20 ? "baixa" : "ok")),
+            };
+          } catch (e) {}
+        }
+        setBatCell("celular", phoneEntry);
+      }
+
+      async function fetchBaterias() {
+        const token = getToken();
+        if (!token || !authScreen.classList.contains("hidden")) return;
+        try {
+          const resp = await fetchWithTimeout("/baterias", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (resp.ok) renderBaterias(await resp.json());
+        } catch (e) {}
+      }
+      document.getElementById("refresh-baterias-btn").addEventListener("click", fetchBaterias);
+
       /* --- BOOT --- */
       renderWatchLists();
       scheduleHealthPolling(HEALTH_INTERVAL_MS);
       checkHealth({ onStartup: true });
-      setTimeout(function () { fetchFocusState(); fetchTelaViva(); fetchSaude(); }, 900);
+      setTimeout(function () { fetchFocusState(); fetchTelaViva(); fetchSaude(); fetchAudioState(); fetchBaterias(); }, 900);
     })();
   </script>
 </body>

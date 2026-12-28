@@ -911,6 +911,159 @@ def get_bridge_restart_stats(days=7):
         return {"reinicios_7d": 0, "quedas_7d": 0}
 
 
+def get_bluetooth_batteries():
+    """Le baterias Bluetooth reais via SetupAPI (DEVPKEY_Bluetooth_Battery) sem admin e sem retornar MAC/PnP."""
+    try:
+        setupapi = ctypes.WinDLL("setupapi", use_last_error=True)
+
+        class _GUID_SA(ctypes.Structure):
+            _fields_ = [
+                ("Data1", wintypes.DWORD),
+                ("Data2", wintypes.WORD),
+                ("Data3", wintypes.WORD),
+                ("Data4", ctypes.c_ubyte * 8),
+            ]
+
+        class _DEVPROPKEY(ctypes.Structure):
+            _fields_ = [("fmtid", _GUID_SA), ("pid", wintypes.DWORD)]
+
+        class _SP_DEVINFO_DATA(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.DWORD),
+                ("ClassGuid", _GUID_SA),
+                ("DevInst", wintypes.DWORD),
+                ("Reserved", ctypes.c_size_t),
+            ]
+
+        def _mk_guid(text):
+            raw = text.strip("{}").replace("-", "")
+            return _GUID_SA(
+                int(raw[0:8], 16),
+                int(raw[8:12], 16),
+                int(raw[12:16], 16),
+                (ctypes.c_ubyte * 8)(*[int(raw[16 + i * 2 : 18 + i * 2], 16) for i in range(8)]),
+            )
+
+        key_bat = _DEVPROPKEY(_mk_guid("{104EA319-6EE2-4701-BD47-8DDBF425BBE5}"), 2)
+        key_friendly = _DEVPROPKEY(_mk_guid("{A45C254E-DF1C-4EFD-8020-67D146A850E0}"), 14)
+        key_name = _DEVPROPKEY(_mk_guid("{B725F130-47EF-101A-A5F1-02608C9EEBAC}"), 10)
+
+        setupapi.SetupDiGetClassDevsW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR, wintypes.HWND, wintypes.DWORD)
+        setupapi.SetupDiGetClassDevsW.restype = ctypes.c_void_p
+        setupapi.SetupDiEnumDeviceInfo.argtypes = (ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_SP_DEVINFO_DATA))
+        setupapi.SetupDiEnumDeviceInfo.restype = wintypes.BOOL
+        setupapi.SetupDiGetDevicePropertyW.argtypes = (
+            ctypes.c_void_p,
+            ctypes.POINTER(_SP_DEVINFO_DATA),
+            ctypes.POINTER(_DEVPROPKEY),
+            ctypes.POINTER(wintypes.DWORD),
+            ctypes.c_void_p,
+            wintypes.DWORD,
+            ctypes.POINTER(wintypes.DWORD),
+            wintypes.DWORD,
+        )
+        setupapi.SetupDiGetDevicePropertyW.restype = wintypes.BOOL
+        setupapi.SetupDiDestroyDeviceInfoList.argtypes = (ctypes.c_void_p,)
+        setupapi.SetupDiDestroyDeviceInfoList.restype = wintypes.BOOL
+
+        def _get_str_prop(hinfo, did, pkey):
+            ptype = wintypes.DWORD(0)
+            req = wintypes.DWORD(0)
+            buf = ctypes.create_unicode_buffer(256)
+            ok = setupapi.SetupDiGetDevicePropertyW(
+                hinfo, ctypes.byref(did), ctypes.byref(pkey),
+                ctypes.byref(ptype), buf, ctypes.sizeof(buf), ctypes.byref(req), 0,
+            )
+            if ok and ptype.value == 18:  # DEVPROP_TYPE_STRING
+                return buf.value.strip()
+            return ""
+
+        INVALID_HANDLE = ctypes.c_void_p(-1).value
+        DIGCF_PRESENT_ALL = 0x02 | 0x04
+        found = {}
+
+        for enum_name in ("BTHENUM", "BTHLE", "BTHLEDevice"):
+            hinfo = setupapi.SetupDiGetClassDevsW(None, enum_name, None, DIGCF_PRESENT_ALL)
+            if not hinfo or hinfo == INVALID_HANDLE:
+                continue
+            try:
+                idx = 0
+                while True:
+                    did = _SP_DEVINFO_DATA()
+                    did.cbSize = ctypes.sizeof(_SP_DEVINFO_DATA)
+                    if not setupapi.SetupDiEnumDeviceInfo(hinfo, idx, ctypes.byref(did)):
+                        break
+                    idx += 1
+                    ptype = wintypes.DWORD(0)
+                    req = wintypes.DWORD(0)
+                    bval = ctypes.c_ubyte(0)
+                    ok = setupapi.SetupDiGetDevicePropertyW(
+                        hinfo, ctypes.byref(did), ctypes.byref(key_bat),
+                        ctypes.byref(ptype), ctypes.byref(bval), ctypes.sizeof(bval), ctypes.byref(req), 0,
+                    )
+                    if not ok or ptype.value != 3:  # DEVPROP_TYPE_BYTE
+                        continue
+                    pct = int(bval.value)
+                    if not (0 <= pct <= 100):
+                        continue
+                    raw_name = _get_str_prop(hinfo, did, key_friendly) or _get_str_prop(hinfo, did, key_name)
+                    if not raw_name:
+                        continue
+                    clean = raw_name
+                    for suf in (" Hands-Free AG", " Hands-Free", " Transporte de Avrcp", " Avrcp Transport"):
+                        if clean.lower().endswith(suf.lower()):
+                            clean = clean[: -len(suf)].strip()
+                    key_l = clean.lower()
+                    if key_l not in found:
+                        found[key_l] = {"name": clean, "percent": pct}
+            finally:
+                setupapi.SetupDiDestroyDeviceInfoList(hinfo)
+
+        return list(found.values())
+    except Exception:
+        return []
+
+
+def get_xinput_batteries():
+    """Le nivel aproximado de bateria de controles Xbox via XInput (slots 0..3)."""
+    dll = None
+    for dll_name in ("xinput1_4", "xinput1_3"):
+        try:
+            dll = ctypes.WinDLL(dll_name)
+            break
+        except Exception:
+            continue
+    if dll is None:
+        return []
+
+    class _XINPUT_BATTERY_INFORMATION(ctypes.Structure):
+        _fields_ = [("BatteryType", ctypes.c_ubyte), ("BatteryLevel", ctypes.c_ubyte)]
+
+    try:
+        dll.XInputGetBatteryInformation.argtypes = (
+            wintypes.DWORD,
+            ctypes.c_ubyte,
+            ctypes.POINTER(_XINPUT_BATTERY_INFORMATION),
+        )
+        dll.XInputGetBatteryInformation.restype = wintypes.DWORD
+        type_map = {1: "Com fio", 2: "Pilha alcalina", 3: "Recarregável", 255: "Desconhecida"}
+        lvl_map = {0: "Vazia", 1: "Baixa", 2: "Média", 3: "Cheia"}
+        out = []
+        for slot in range(4):
+            info = _XINPUT_BATTERY_INFORMATION()
+            rc = dll.XInputGetBatteryInformation(slot, 0, ctypes.byref(info))
+            if rc != 0 or info.BatteryType == 0:
+                continue
+            out.append({
+                "slot": slot,
+                "type_label": type_map.get(int(info.BatteryType), "Desconhecida"),
+                "level_label": lvl_map.get(int(info.BatteryLevel), "Desconhecida"),
+            })
+        return out
+    except Exception:
+        return []
+
+
 # --- BACKUP AUTOMATICO (SEM TOKEN.TXT) E HISTORICO SEGURO ---
 
 BACKUP_FILES = (
@@ -926,6 +1079,7 @@ BACKUP_FILES = (
     "etapa3_features.py",
     "ambient_display.py",
     "etapa4_features.py",
+    "etapa_a_audio.py",
     "convidado.html",
     "painel.html",
     "manifest.webmanifest",
