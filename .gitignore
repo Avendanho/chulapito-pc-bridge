@@ -24,6 +24,11 @@ despertares.json
 rotinas.json
 downloads_state.json
 capturas_index.json
+Capturas/
+Notas/
+capturas-*.md
+print_*.png
+gravacao_*.mp4
 tela_viva_config.json
 jogos_perfis.json
 foco_state.json

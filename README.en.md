@@ -45,6 +45,16 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
 | :---: | :---: | :---: |
 | ![PC Health on mobile](docs/imagens/pc-saude-celular.png) | ![Presence and Guest Access](docs/imagens/sistema-presenca-convidado-celular.png) | ![Temporary Guest Remote](docs/imagens/convidado-remoto-celular.png) |
 
+#### UX Reorganization: 10-Section Collapsible Sidebar, Media Bar, Capture Destinations & One-Handed Mode
+
+| Lean Home (mobile) | Expanded 10-section drawer | Clean Media Bar (no TV D-pad) |
+| :---: | :---: | :---: |
+| ![Lean Home on mobile](docs/imagens/reorg-inicio-celular.png) | ![10-section collapsible sidebar](docs/imagens/reorg-sidebar-celular.png) | ![Clean Media Bar on mobile](docs/imagens/reorg-midia-celular.png) |
+
+| Capture Destinations (4 routes) | One-Handed Mode + Large Scale (`390px`) | Desktop (pinnable sidebar) |
+| :---: | :---: | :---: |
+| ![Capture destination picker](docs/imagens/reorg-captura-celular.png) | ![One-handed mode & undo toast at 390px](docs/imagens/reorg-uma-mao-390.png) | ![Lean Home on desktop](docs/imagens/reorg-inicio-desktop.png) |
+
 #### P40i Audio, Per-App Mixer, Global Mic & Batteries (Stage A)
 
 | Sound & P40i (mobile dark) | Device Batteries (PC) | Sound & P40i (desktop light) |
@@ -61,7 +71,11 @@ A local Windows HTTP command bridge and installable PWA control deck to control 
 
 ## Key features
 
-- **Redesigned multi-page PWA (Tactile Console — 8 pages)**: hardware-inspired UI (matte graphite dark and matte aluminum light themes meeting WCAG 2.1 AA contrast, `1px` hairlines, beveled keys, physical status LEDs, grooved volume fader, `tabular-nums`, uniform geometric SVG icons, zero emojis/gradients/`backdrop-filter`). Fixed sidebar on desktop, 5-tab bottom bar + **More** sheet on narrow phones (`>= 48px` tap targets), 8-tab single-row bar in landscape, 3-tab **System** page, overlay command search (`Ctrl+K`), lazy Steam cover loading, optional haptics, automatic Service Worker updates (`chulapito-shell-v21`), and a distraction-free **Remote-only mode**.
+- **Reorganized 10-section PWA with collapsible sidebar (`chulapito-shell-v22`)**: TV D-pad and remote-only mode removed; **all** media functions remain in a clean **Media Bar**. Sections: **Início**, **Cenas e modos**, **Mídia e som**, **Jogos**, **Apps e janelas** (includes Mouse & Keyboard), **Enviar e trocar**, **Foco e estudo**, **Tela viva**, **Saúde e sistema**, and **Histórico e configurações**. Collapses to an icon rail, expands via button or One UI-safe left-edge swipe, auto-closes on mobile selection, and pins on desktop (`Ctrl+B`).
+- **Global Touch Tap Guard**: `touch-action: pan-y`, gesture cancel at `|dy| >= 8px` or `dist >= 10px`, delayed press highlight (`.is-tapping`), haptic suppression on cancelled drags, and `220ms`/`240ms` intent gates on hold-repeat and voice buttons — scrolling starting over *Lock*, *Shutdown*, or *Close App* triggers zero commands.
+- **Lean & safe UX upgrades**: discrete toggleable/clearable **Recently Used** row (not favorites), persistent confirmed-only **Status Strip**, reversible **Undo Toast** (scene, volume, brightness, EQ, and safe allowlisted app reopen), mobile **One-Handed Mode** thumb dock, **Text & Tap Target scaling** (`Normal`/`Medium`/`Large`), per-section scroll restoration, and an **Offline Intent Queue** (`sessionStorage` only, non-destructive allowlist, **zero auto-execution** on wake).
+- **4-destination quick screenshot (`capturar_tela`)**: choose **Capturas folder**, **PC Clipboard** (universal bottom-up 24-bit `CF_DIB`), **Send to Phone** (authenticated `X-Chulapito-Token` download), or **Organized Note** (`Downloads\Chulapito\Notas\capturas-YYYY-MM.md`, single-line sanitized note without raw window titles). Privacy confirmation (`409`) gates all 4 destinations.
+- **Tactile Console visual system**: matte graphite dark and matte aluminum light themes meeting WCAG 2.1 AA contrast, `1px` hairlines, beveled keys, physical status LEDs, grooved volume fader, `tabular-nums`, uniform geometric SVG icons, zero emojis/gradients/`backdrop-filter`, overlay command search (`Ctrl+K`), lazy Steam cover loading, optional haptics, and automatic Service Worker updates (`chulapito-shell-v22`).
 - **Global command search**: filters commands, pages, and installed Steam games across the panel; never triggers on typing — only on tap.
 - **Dual-monitor streaming remote**: D-pad + OK, Back, Fullscreen toggle (YouTube uses native player `F` fullscreen and `F`/`Esc` exit), `-10s`/`+10s`, Play/Pause, configurable **Skip Intro**, volume slider + mute, Continue Watching, and Night Queue. Opening YouTube, Prime Video (app only), or Crunchyroll places it fullscreen on the secondary monitor and politely closes other tracked streaming apps (only one streaming app open at a time, never touching work tabs).
 - **Local Steam library (`GET /jogos`)**: lists only locally installed Steam games with cached local cover artwork (zero external downloads) and launches directly on the primary monitor via `steam.exe -applaunch <appid>` (`shell=False`) alongside Discord/Spotify. Integrates with **Sunshine / Moonlight** for mobile game streaming.

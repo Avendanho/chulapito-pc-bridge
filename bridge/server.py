@@ -2039,10 +2039,18 @@ def safe_history_summary(cmd_name, payload_res):
         return "convidado revogado" if payload_res.get("ok") else "falha ao revogar convidado"
     if cmd_name in ("tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir"):
         return "tela viva atualizada" if payload_res.get("ok") else "falha ao atualizar tela viva"
-    if cmd_name in ("capturar_tela", "gravacao_iniciar"):
+    if cmd_name == "capturar_tela":
         if payload_res.get("needs_confirmation"):
             return "aguardando confirmacao de privacidade"
-        cap = payload_res.get("captura") or payload_res.get("gravacao") or {}
+        if not payload_res.get("ok"):
+            return "falha ao capturar tela"
+        cap = payload_res.get("captura") or {}
+        dest = payload_res.get("destino") or cap.get("destino") or "capturas"
+        return f"capturar_tela [{dest}] ({cap.get('monitor_label') or 'ok'})"
+    if cmd_name == "gravacao_iniciar":
+        if payload_res.get("needs_confirmation"):
+            return "aguardando confirmacao de privacidade"
+        cap = payload_res.get("gravacao") or {}
         return f"{cmd_name} ({cap.get('monitor_label') or 'ok'})"
     if cmd_name == "download_iniciar":
         if payload_res.get("requires_override_confirm"):
@@ -2823,6 +2831,17 @@ def get_open_app_names_only(limit=12):
     return names[:limit]
 
 
+SAFE_REOPEN_BY_PROCESS = {
+    "chrome.exe": "abrir_chrome",
+    "code.exe": "abrir_vscode",
+    "spotify.exe": "abrir_spotify",
+    "discord.exe": "abrir_discord",
+    "steam.exe": "abrir_steam",
+    "nitrosense.exe": "abrir_nitrosense",
+    "agy.exe": "abrir_antigravity",
+}
+
+
 def close_window_by_temp_id(temp_id):
     """Fecha janela pelo ID temporario gerado por GET /apps: educadamente primeiro, sem tocar em protegidos."""
     if not isinstance(temp_id, str) or not temp_id.strip():
@@ -2893,6 +2912,9 @@ def close_window_by_temp_id(temp_id):
         with APPS_LOCK:
             OPEN_WINDOW_TOKENS.pop(key, None)
         _unregister_streaming_hwnds({hwnd})
+        reopen_cmd = SAFE_REOPEN_BY_PROCESS.get(str(live_proc or "").lower())
+        if reopen_cmd not in COMMANDS:
+            reopen_cmd = None
         return 200, {
             "ok": True,
             "command": "fechar_janela",
@@ -2900,6 +2922,7 @@ def close_window_by_temp_id(temp_id):
             "metodo": "educado",
             "nome": entry["nome"],
             "titulo": entry["titulo"],
+            "reopen_command": reopen_cmd,
             "message": f"Fechei {entry['nome']} ({entry['titulo']}) educadamente",
         }
 
@@ -2920,12 +2943,16 @@ def close_window_by_temp_id(temp_id):
             with APPS_LOCK:
                 OPEN_WINDOW_TOKENS.pop(key, None)
             _unregister_streaming_hwnds({hwnd})
+            reopen_cmd = SAFE_REOPEN_BY_PROCESS.get(str(live_proc or "").lower())
+            if reopen_cmd not in COMMANDS:
+                reopen_cmd = None
             return 200, {
                 "ok": True,
                 "command": "fechar_janela",
                 "fechado": True,
                 "metodo": "forcado",
                 "nome": entry["nome"],
+                "reopen_command": reopen_cmd,
                 "titulo": entry["titulo"],
                 "message": f"Fechei {entry['nome']} apos espera educada",
             }
@@ -4534,13 +4561,15 @@ def run_command(name, payload_data=None):
         return DOWNLOAD_MANAGER.remove(payload_data.get("id"))
 
     if action == "capturar_tela":
-        extra = set(payload_data.keys()) - {"command", "monitor", "confirmado"}
+        extra = set(payload_data.keys()) - {"command", "monitor", "confirmado", "destino", "nota_texto"}
         if extra:
             return 400, {"ok": False, "error": f"campos nao permitidos: {', '.join(sorted(extra))}", "command": name}
         return CAPTURE_MANAGER.capture_screenshot(
             get_monitors(),
             target=payload_data.get("monitor", "principal"),
             confirmado=payload_data.get("confirmado", False),
+            destino=payload_data.get("destino", "capturas"),
+            nota_texto=payload_data.get("nota_texto"),
             friendly_name_fn=_friendly_app_name_for_hwnd,
         )
 

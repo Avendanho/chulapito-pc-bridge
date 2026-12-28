@@ -49,6 +49,16 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 | :---: | :---: | :---: |
 | ![Saúde do notebook no celular](docs/imagens/pc-saude-celular.png) | ![Presença inteligente e modo convidado](docs/imagens/sistema-presenca-convidado-celular.png) | ![Controle remoto temporário de convidado](docs/imagens/convidado-remoto-celular.png) |
 
+#### Reorganização UX: Barra lateral de 10 seções, Barra de mídia, Captura com destino e Modo uma mão
+
+| Início enxuto (celular) | Barra lateral expandida (10 seções) | Barra de mídia (sem TV) |
+| :---: | :---: | :---: |
+| ![Início enxuto no celular](docs/imagens/reorg-inicio-celular.png) | ![Barra lateral de 10 seções](docs/imagens/reorg-sidebar-celular.png) | ![Barra de mídia limpa no celular](docs/imagens/reorg-midia-celular.png) |
+
+| Captura com destino (4 opções) | Modo uma mão + texto grande (`390px`) | Desktop (barra lateral retrátil) |
+| :---: | :---: | :---: |
+| ![Captura com destino no celular](docs/imagens/reorg-captura-celular.png) | ![Modo uma mão e undo toast em 390px](docs/imagens/reorg-uma-mao-390.png) | ![Início enxuto no desktop](docs/imagens/reorg-inicio-desktop.png) |
+
 #### Áudio do P40i, mixer por app, microfone e baterias (Etapa A)
 
 | Som & P40i (celular escuro) | Baterias dos aparelhos (PC) | Som & P40i (desktop claro) |
@@ -67,7 +77,11 @@ Ponte HTTP local e painel PWA instalável para controlar um notebook ou PC Windo
 
 ## Principais funções
 
-- **Painel PWA multipágina redesenhado (estilo Console Tátil — 8 páginas)**: visual limpo inspirado em hardware físico (grafite fosco no escuro e alumínio fosco no claro com contraste WCAG 2.1 AA, hairlines `1px`, teclas chanfradas, LEDs de estado, fader retangular de volume, `tabular-nums`, ícones SVG geométricos uniformes e zero emojis/gradientes/`backdrop-filter`). Barra lateral no desktop, barra inferior de 5 abas + gaveta **Mais** no celular retrato (alvos `>= 48px`), 8 abas em linha em paisagem (`915×412`), `Sistema` em 3 sub-abas (`Energia`, `Automações`, `Registros`), busca global em overlay (`Ctrl+K`), carregamento preguiçoso das capas da Steam, vibração curta configurável e atualização automática do Service Worker (`chulapito-shell-v21`).
+- **Painel PWA reorganizado em 10 seções com barra lateral retrátil (`chulapito-shell-v22`)**: sem controle de TV (cruz direcional e modo só controle removidos; **todas** as funções de mídia seguem em uma **Barra de mídia** limpa). As 10 seções agrupadas são: **Início**, **Cenas e modos**, **Mídia e som**, **Jogos**, **Apps e janelas** (inclui Mouse e teclado), **Enviar e trocar**, **Foco e estudo**, **Tela viva**, **Saúde e sistema** e **Histórico e configurações**. Recolhida mostra só ícones, expandida mostra ícone + nome, abre por botão ou arrastando da borda (fora da zona do gesto Voltar do Android), fecha ao escolher no celular e pode ficar fixa no computador (`Ctrl+B`).
+- **Guarda global de toque contra clique acidental ao rolar**: `touch-action: pan-y`, cancelamento de gesto em `|dy| >= 8px` ou `dist >= 10px`, atraso de `60 ms` no feedback visual (`.is-tapping`), vibração apenas em toque confirmado e *intent gate* de `220 ms` / `240 ms` em botões repetidos e voz — rolar começando em cima de *Bloquear*, *Desligar* ou *Fechar app* dispara zero comandos.
+- **Experiência enxuta e segura**: **Início** limpo + **Usados recentemente** (desligável e limpável — não é favoritos), **faixa discreta de estado sempre visível** (somente dado confirmado; microfone só mostra estado quando confirmado pelo Windows), **Undo toast** reversível (cena, volume, brilho, EQ e reabertura segura de app conhecido), **Modo uma mão** com dock inferior no celular, **Tamanho de texto e alvo de toque** (`Normal` / `Médio` / `Grande`), memória de posição de rolagem por seção e **Fila de intenção offline** (`sessionStorage` apenas, lista fechada não destrutiva, **zero execução automática** ao acordar).
+- **Captura rápida com 4 destinos (`capturar_tela`)**: escolher na hora entre **Pasta Capturas**, **Área de transferência do notebook** (`CF_DIB` nativo sem sujar o disco), **Enviar ao celular** (download autenticado via `X-Chulapito-Token`) e **Nota organizada** (`Downloads\Chulapito\Notas\capturas-YYYY-MM.md`, nota curta sanitizada sem título de janela pessoal). A confirmação de privacidade (`409`) continua valendo para os 4 destinos.
+- **Visual Console Tátil** (grafite fosco no escuro e alumínio fosco no claro com contraste WCAG 2.1 AA, hairlines `1px`, teclas chanfradas, LEDs de estado, fader retangular de volume, `tabular-nums`, ícones SVG geométricos uniformes e zero emojis/gradientes/`backdrop-filter`). Busca global em overlay (`Ctrl+K`), carregamento preguiçoso das capas da Steam, vibração curta configurável e atualização automática do Service Worker (`chulapito-shell-v22`).
 - **Avisos em linguagem simples**: sucessos, avisos e erros explicam em português claro o que aconteceu e o que fazer agora, sem exibir códigos HTTP crus, JSON ou nomes internos de comando; erros e avisos importantes ficam visíveis até o usuário fechar ou tentar de novo.
 - **Busca global de comandos**: filtra comandos, páginas e jogos instalados da Steam pelo nome e só executa ao tocar.
 - **Comando por voz (PT-BR, lista fechada)**: botão tátil **Falar comando** (segurar ou tocar) em **Início**, **Controle**, **Só controle**, barra superior e menu lateral (`Ctrl+M`). Usa exclusivamente o reconhecimento nativo do navegador (no Chrome, serviço do Google — nenhum áudio vai para servidor próprio nem fica salvo no notebook). Comandos simples (volume, mídia, streaming, brilho, cinema, estudo) executam direto; ações que fecham apps, bloqueiam, desligam, reiniciam, ativam timer de sono ou saem da call **sempre mostram o que foi entendido e pedem confirmação antes**.

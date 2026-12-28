@@ -16,6 +16,10 @@ import time
 import zlib
 
 CAP_ID_RE = re.compile(r"^cap_[0-9a-f]{12}$")
+CAPTURE_DESTINATIONS = frozenset({"capturas", "clipboard", "celular", "nota"})
+MAX_NOTE_TEXT_CHARS = 200
+CF_DIB = 8
+GMEM_MOVEABLE = 0x0002
 MAX_CAPTURES_STORED = 30
 MIN_REC_SECONDS = 5
 MAX_REC_SECONDS = 30
@@ -410,9 +414,96 @@ class _MFH264Writer:
             self._com_inited = False
 
 
+def _build_cf_dib_from_bgr24(bgr_bytes, stride, width, height):
+    """Converte buffer BGR24 top-down para CF_DIB bottom-up universal (biHeight > 0, BI_RGB 24-bit)."""
+    if width <= 0 or height <= 0:
+        raise ValueError("dimensoes invalidas para CF_DIB")
+    expected_stride = (width * 3 + 3) & ~3
+    if stride < expected_stride or len(bgr_bytes) < stride * height:
+        raise ValueError("buffer BGR24 inconsistente")
+    header = struct.pack(
+        "<IiiHHIIiiII",
+        40,
+        width,
+        height,
+        1,
+        24,
+        BI_RGB,
+        expected_stride * height,
+        0,
+        0,
+        0,
+        0,
+    )
+    mv = memoryview(bgr_bytes)
+    body = bytearray(expected_stride * height)
+    for y in range(height):
+        src_off = (height - 1 - y) * stride
+        dst_off = y * expected_stride
+        body[dst_off : dst_off + expected_stride] = mv[src_off : src_off + expected_stride]
+    return header + bytes(body)
+
+
+def _copy_dib_to_clipboard(dib_bytes):
+    """Copia CF_DIB para a area de transferencia do Windows sem vazar HGLOBAL nem travar clipboard."""
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    u32 = ctypes.WinDLL("user32", use_last_error=True)
+
+    k32.GlobalAlloc.argtypes = (wintypes.UINT, ctypes.c_size_t)
+    k32.GlobalAlloc.restype = wintypes.HGLOBAL
+    k32.GlobalLock.argtypes = (wintypes.HGLOBAL,)
+    k32.GlobalLock.restype = ctypes.c_void_p
+    k32.GlobalUnlock.argtypes = (wintypes.HGLOBAL,)
+    k32.GlobalUnlock.restype = wintypes.BOOL
+    k32.GlobalFree.argtypes = (wintypes.HGLOBAL,)
+    k32.GlobalFree.restype = wintypes.HGLOBAL
+
+    u32.OpenClipboard.argtypes = (wintypes.HWND,)
+    u32.OpenClipboard.restype = wintypes.BOOL
+    u32.EmptyClipboard.argtypes = ()
+    u32.EmptyClipboard.restype = wintypes.BOOL
+    u32.SetClipboardData.argtypes = (wintypes.UINT, wintypes.HANDLE)
+    u32.SetClipboardData.restype = wintypes.HANDLE
+    u32.CloseClipboard.argtypes = ()
+    u32.CloseClipboard.restype = wintypes.BOOL
+
+    size = len(dib_bytes)
+    hmem = k32.GlobalAlloc(GMEM_MOVEABLE, size)
+    if not hmem:
+        raise OSError("GlobalAlloc falhou ao copiar print para o clipboard")
+    clipboard_open = False
+    try:
+        ptr = k32.GlobalLock(hmem)
+        if not ptr:
+            raise OSError("GlobalLock falhou ao copiar print para o clipboard")
+        try:
+            ctypes.memmove(ptr, dib_bytes, size)
+        finally:
+            k32.GlobalUnlock(hmem)
+
+        for _ in range(5):
+            if u32.OpenClipboard(0):
+                clipboard_open = True
+                break
+            time.sleep(0.05)
+        if not clipboard_open:
+            raise OSError("area de transferencia ocupada; tente novamente")
+        if not u32.EmptyClipboard():
+            raise OSError("nao foi possivel limpar a area de transferencia")
+        if not u32.SetClipboardData(CF_DIB, hmem):
+            raise OSError("nao foi possivel gravar imagem na area de transferencia")
+        hmem = None  # Windows assume posse do HGLOBAL apos SetClipboardData
+    finally:
+        if clipboard_open:
+            u32.CloseClipboard()
+        if hmem:
+            k32.GlobalFree(hmem)
+
+
 class ScreenCaptureManager:
-    def __init__(self, captures_dir, bridge_base_dir=None, ffmpeg_path=None, state_path=None):
+    def __init__(self, captures_dir, bridge_base_dir=None, ffmpeg_path=None, state_path=None, notes_dir=None):
         self.captures_dir = Path(captures_dir)
+        self.notes_dir = Path(notes_dir) if notes_dir else (self.captures_dir.parent / "Notas")
         self.bridge_base_dir = Path(bridge_base_dir).resolve() if bridge_base_dir else None
         self.ffmpeg_path = ffmpeg_path or shutil.which("ffmpeg")
         self.state_path = Path(state_path) if state_path else (Path(__file__).resolve().parent / "capturas_index.json")
@@ -438,6 +529,36 @@ class ScreenCaptureManager:
         if self.bridge_base_dir and (resolved == self.bridge_base_dir or self.bridge_base_dir in resolved.parents):
             raise ValueError("pasta de capturas nao pode ficar dentro da pasta da ponte/repositorio")
         return resolved
+
+    def _ensure_safe_notes_dir(self):
+        if self.notes_dir.is_symlink():
+            raise ValueError("pasta de notas nao pode ser symlink")
+        self.notes_dir.mkdir(parents=True, exist_ok=True)
+        resolved = self.notes_dir.resolve()
+        if self.bridge_base_dir and (resolved == self.bridge_base_dir or self.bridge_base_dir in resolved.parents):
+            raise ValueError("pasta de notas nao pode ficar dentro da pasta da ponte/repositorio")
+        return resolved
+
+    def _append_capture_note(self, fname, monitor_label, width, height, clean_note):
+        notes_dir = self._ensure_safe_notes_dir()
+        now = datetime.datetime.now()
+        note_fname = f"capturas-{now.strftime('%Y-%m')}.md"
+        note_path = notes_dir / note_fname
+        if note_path.is_symlink() or note_path.resolve().parent != notes_dir:
+            raise ValueError("caminho de nota invalido")
+        header_needed = not note_path.exists()
+        entry = (
+            f"- **{now.strftime('%Y-%m-%d %H:%M:%S')}** · {monitor_label} "
+            f"(`{width}x{height}`) · Arquivo: `Capturas/{fname}`\n"
+        )
+        safe_note = re.sub(r"[\r\n\t]+", " ", str(clean_note or "")).strip()
+        if safe_note:
+            entry += f"  > Nota: {safe_note}\n"
+        with open(note_path, "a", encoding="utf-8") as fh:
+            if header_needed:
+                fh.write(f"# Capturas com Nota — {now.strftime('%Y-%m')}\n\n")
+            fh.write(entry)
+        return {"arquivo": note_fname, "pasta": "Downloads\\Chulapito\\Notas"}
 
     def _load_index(self):
         if not self.state_path.exists():
@@ -549,9 +670,36 @@ class ScreenCaptureManager:
                 return {"sensitive": True, "app_label": app_label, "category": cat}
         return {"sensitive": False}
 
-    def capture_screenshot(self, monitors, target="principal", confirmado=False, friendly_name_fn=None):
+    def capture_screenshot(
+        self,
+        monitors,
+        target="principal",
+        confirmado=False,
+        destino="capturas",
+        nota_texto=None,
+        friendly_name_fn=None,
+    ):
         if not isinstance(confirmado, bool):
             return 400, {"ok": False, "error": "confirmado deve ser booleano"}
+        if destino is None:
+            dest = "capturas"
+        elif isinstance(destino, str) and destino.strip().lower() in CAPTURE_DESTINATIONS:
+            dest = destino.strip().lower()
+        else:
+            return 400, {"ok": False, "error": "destino deve ser 'capturas', 'clipboard', 'celular' ou 'nota'"}
+
+        clean_note = ""
+        if nota_texto not in (None, ""):
+            if dest != "nota":
+                return 400, {"ok": False, "error": "nota_texto so e permitido quando destino='nota'"}
+            if not isinstance(nota_texto, str):
+                return 400, {"ok": False, "error": "nota_texto deve ser texto"}
+            if len(nota_texto) > MAX_NOTE_TEXT_CHARS:
+                return 400, {"ok": False, "error": f"nota_texto deve ter no maximo {MAX_NOTE_TEXT_CHARS} caracteres"}
+            if any((ord(c) < 32 and c not in ("\r", "\n", "\t")) or ord(c) == 127 for c in nota_texto):
+                return 400, {"ok": False, "error": "nota_texto contem caracteres de controle nao permitidos"}
+            clean_note = re.sub(r"[\r\n\t]+", " ", nota_texto).strip()
+
         rect, label, err = self._resolve_target_rect(monitors, target)
         if err:
             return 400, {"ok": False, "error": err}
@@ -562,18 +710,46 @@ class ScreenCaptureManager:
                 return 409, {
                     "ok": False,
                     "needs_confirmation": True,
+                    "destino": dest,
                     "sensitive_app": sens["app_label"],
                     "category": sens["category"],
                     "message": f"Janela pessoal detectada ({sens['app_label']}). Confirme para tirar o print.",
                 }
 
-        cap_dir = self._ensure_safe_dir()
+        slug = str(target or "principal").strip().lower()
         bgr, stride = _capture_rect_dib(rect["left"], rect["top"], rect["width"], rect["height"], bit_count=24)
+
+        if dest == "clipboard":
+            dib_bytes = _build_cf_dib_from_bgr24(bgr, stride, rect["width"], rect["height"])
+            try:
+                _copy_dib_to_clipboard(dib_bytes)
+            except OSError as exc:
+                return 500, {"ok": False, "destino": dest, "error": str(exc)}
+            meta_cb = {
+                "id": None,
+                "tipo": "clipboard",
+                "destino": "clipboard",
+                "monitor": slug,
+                "monitor_label": label,
+                "resolution": f"{rect['width']}x{rect['height']}",
+                "size_bytes": len(dib_bytes),
+                "duration_sec": None,
+                "created_ts": time.time(),
+                "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+            return 200, {
+                "ok": True,
+                "destino": "clipboard",
+                "clipboard_copied": True,
+                "captura": meta_cb,
+                "message": f"Print copiado para a área de transferência do notebook ({label}, {meta_cb['resolution']}).",
+            }
+
+        cap_dir = self._ensure_safe_dir()
         png_bytes = _encode_png_from_bgr24(bgr, stride, rect["width"], rect["height"], compress_level=2)
 
         cid = "cap_" + secrets.token_hex(6)
         stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-        slug = str(target or "principal").strip().lower()
         fname = f"print_{stamp}_{slug}_{cid[-4:]}.png"
         fpath = cap_dir / fname
         if fpath.resolve().parent != cap_dir:
@@ -583,6 +759,7 @@ class ScreenCaptureManager:
         meta = {
             "id": cid,
             "tipo": "png",
+            "destino": dest,
             "filename": fname,
             "monitor": slug,
             "monitor_label": label,
@@ -596,11 +773,27 @@ class ScreenCaptureManager:
             self._index[cid] = meta
             self._prune_locked()
             self._save_index_locked()
-        return 200, {
+
+        resp = {
             "ok": True,
+            "destino": dest,
             "captura": meta,
-            "message": f"Print salvo ({label}, {meta['resolution']}).",
         }
+        if dest == "celular":
+            dl_url = f"/captura/{cid}"
+            meta["download_url"] = dl_url
+            resp["download_url"] = dl_url
+            resp["message"] = f"Print pronto para enviar ao celular ({label}, {meta['resolution']})."
+        elif dest == "nota":
+            try:
+                nota_info = self._append_capture_note(fname, label, rect["width"], rect["height"], clean_note)
+            except Exception as exc:
+                return 500, {"ok": False, "destino": dest, "captura": meta, "error": f"falha ao registrar nota: {exc}"}
+            resp["nota"] = nota_info
+            resp["message"] = f"Print salvo e registrado na nota {nota_info['arquivo']} ({label})."
+        else:
+            resp["message"] = f"Print salvo na pasta Capturas ({label}, {meta['resolution']})."
+        return 200, resp
 
     def get_recording_status(self):
         with self._lock:

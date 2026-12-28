@@ -327,7 +327,7 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
     def test_offline_shell_and_sw_timeout_security(self):
         st_sw, sw_text = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v21", sw_text)
+        self.assertIn("chulapito-shell-v22", sw_text)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
         self.assertIn("noCachePrefixes", sw_text)
         for pfx in ("/despertares", "/clipboard", "/downloads", "/capturas", "/captura", "/tela-viva", "/jogos/perfis", "/foco", "/saude", "/intencoes", "/convidado", "/convidados"):
@@ -428,10 +428,10 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
             self.assertEqual(st_b, 400, f"modo_dormir invalido deveria retornar 400: {bad!r}")
 
     def test_etapa4_saude_intencoes_guest_isolation_and_sw_v20(self):
-        # 1) sw.js v21 + guest bypass + noCachePrefixes
+        # 1) sw.js v22 + guest bypass + noCachePrefixes
         st_sw, sw_txt = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v21", sw_txt)
+        self.assertIn("chulapito-shell-v22", sw_txt)
         self.assertIn('"/audio"', sw_txt)
         self.assertIn('"/baterias"', sw_txt)
         self.assertIn("X-Chulapito-Guest", sw_txt)
@@ -536,6 +536,31 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         ):
             st_bad, _ = self._req("POST", "/command", bad)
             self.assertEqual(st_bad, 400, f"Esperava 400 para {bad}")
+
+    def test_reorg_tv_removed_10_sections_and_capture_dest_validation(self):
+        st_p, html = self._req("GET", "/painel", token=None)
+        self.assertEqual(st_p, 200)
+        # TV remote removido
+        for gone in ('id="remote-only-bar"', 'class="key dpad-up"', 'data-cmd="tecla_seta_cima"', 'data-cmd="tecla_ok"', 'data-cmd="tecla_voltar"'):
+            self.assertNotIn(gone, html, f"Controle de TV deveria ter sido removido: {gone}")
+        # 10 secoes + novos recursos presentes
+        for need in (
+            'id="page-inicio"', 'id="page-cenas"', 'id="page-midia"', 'id="page-jogos"',
+            'id="page-apps"', 'id="page-trocar"', 'id="page-foco"', 'id="page-tela-viva"',
+            'id="page-sistema"', 'id="page-config"', 'id="live-status-strip"',
+            'id="undo-toast"', 'id="thumb-dock"', 'id="wake-queue-banner"',
+            'data-cap-dest="capturas"', 'data-cap-dest="clipboard"',
+            'data-cap-dest="celular"', 'data-cap-dest="nota"',
+            'chulapito_offline_queue_v1', 'initTouchTapGuard',
+        ):
+            self.assertIn(need, html, f"Falta ancora da reorganizacao: {need}")
+        # Validacao HTTP de destino de captura
+        for bad in (
+            {"command": "capturar_tela", "destino": "nuvem", "confirmado": True},
+            {"command": "capturar_tela", "destino": "capturas", "nota_texto": "erro", "confirmado": True},
+            {"command": "capturar_tela", "destino": "nota", "nota_texto": "x" * 201, "confirmado": True},
+        ):
+            self.assertEqual(self._req("POST", "/command", bad)[0], 400)
 
 
 if __name__ == "__main__":
