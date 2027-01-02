@@ -534,6 +534,42 @@
     },
     "rede_privada_configurar": {
       "action": "rede_privada_configurar"
+    },
+    "espelho_iniciar": {
+      "action": "espelho_iniciar"
+    },
+    "espelho_parar": {
+      "action": "espelho_parar"
+    },
+    "espelho_pausar": {
+      "action": "espelho_pausar"
+    },
+    "espelho_retomar": {
+      "action": "espelho_retomar"
+    },
+    "espelho_configurar": {
+      "action": "espelho_configurar"
+    },
+    "espelho_ticket": {
+      "action": "espelho_ticket"
+    },
+    "espelho_mover": {
+      "action": "espelho_mover"
+    },
+    "espelho_clicar": {
+      "action": "espelho_clicar"
+    },
+    "espelho_arrastar": {
+      "action": "espelho_arrastar"
+    },
+    "espelho_rolar": {
+      "action": "espelho_rolar"
+    },
+    "espelho_digitar": {
+      "action": "espelho_digitar"
+    },
+    "espelho_tecla": {
+      "action": "espelho_tecla"
     }
   }
 }

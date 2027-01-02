@@ -25,6 +25,7 @@ sys.path.insert(0, str(REPO_ROOT / "bridge"))
 import installer  # noqa: E402
 import onboarding  # noqa: E402
 import updater  # noqa: E402
+import version  # noqa: E402
 
 
 def _make_zip_bytes(entries: dict[str, bytes], symlinks: set[str] | None = None) -> bytes:
@@ -185,7 +186,7 @@ class OnboardingInstallerTenScenarioTests(unittest.TestCase):
                 st, health, _ = self._http(port, "GET", "/health")
                 self.assertEqual(st, 200)
                 self.assertTrue(health["ok"])
-                self.assertEqual(health["version"], "2.0.0")
+                self.assertEqual(health["version"], version.read_version(REPO_ROOT))
             finally:
                 proc.terminate()
                 proc.wait(timeout=5)
@@ -557,7 +558,8 @@ class OnboardingInstallerTenScenarioTests(unittest.TestCase):
     # 10. Notebook dormindo UX + SW v24 sem cache de rotas sensiveis
     def test_10_sleeping_notebook_and_sw_v24_nocache(self):
         sw = (REPO_ROOT / "web" / "sw.js").read_text(encoding="utf-8")
-        self.assertIn("chulapito-shell-v24", sw)
+        self.assertIn("chulapito-shell-v25", sw)
+        self.assertIn('"/espelho"', sw)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw)
         self.assertIn("AbortController", sw)
         self.assertIn("Acorde ele no botão de energia ou confira o Tailscale no celular", sw)

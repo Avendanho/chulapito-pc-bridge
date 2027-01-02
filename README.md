@@ -21,7 +21,7 @@ Você **não** precisa instalar Python, editar arquivo de configuração nem ent
 
 ### 1. Baixe o pacote único para Windows
 Acesse a página de [**Releases no GitHub**](https://github.com/Avendanho/chulapito-pc-bridge/releases/latest) e baixe:
-- **`ChulapitoPCBridge-Setup-2.0.0-Windows-x64.exe`** *(recomendado — já traz tudo embutido, incluindo o Python 3.12 oficial assinado pela PSF)*
+- **`ChulapitoPCBridge-Setup-2.1.0-Windows-x64.exe`** *(recomendado — já traz tudo embutido: Python 3.12 oficial assinado pela PSF e helper nativo H.264 do Espelho)*
 - Confira o arquivo `SHA256SUMS.txt` se quiser validar a integridade.
 
 > **Sobre o aviso do Windows (SmartScreen):** como este projeto é gratuito e não usa certificado pago de assinatura de código, o Windows pode mostrar *"O Windows protegeu o computador"*. Clique em **Mais informações → Executar assim mesmo**. O instalador não pede permissão de administrador.
@@ -59,7 +59,8 @@ No passo final do assistente:
 
 | Componente | Status | Para que serve |
 | :--- | :---: | :--- |
-| **Pacote Windows (`Setup.exe`)** | Incluído | Tudo que a ponte precisa (Python 3.12 Embeddable oficial + ponte + painel web) |
+| **Pacote Windows (`Setup.exe`)** | Incluído | Tudo que a ponte precisa (Python 3.12 Embeddable oficial + ponte + painel web + helper nativo H.264) |
+| **Espelho em tempo real (`Espelho`)** | Incluído | Ver e controlar Notebook, 2º monitor ou Os dois lado a lado direto no navegador |
 | **Painel Web instalável (PWA)** | Incluído (recomendado) | 100% das funções no celular e PC, sem loja de apps |
 | **Convite de convidado (QR)** | Incluído | Controle temporário só de volume e mídia, sem instalar nada |
 | **Atualizador com backup e rollback** | Incluído | Atualiza o pacote inteiro em 1 clique e volta sozinho se algo falhar |
@@ -96,8 +97,18 @@ No passo final do assistente:
 ## Principais funções
 
 - **Assistente inicial em 5 passos** dentro do painel (nome do notebook, detecção automática dos apps instalados, modos prontos, teste seguro e QR Code do celular).
-- **Diagnóstico em 1 botão (`Conferir tudo`)**: checa ponte, rede privada, chave, painel, apps e inicialização automática em português simples, com botão **Resolver** sem códigos técnicos crus.
-- **Painel PWA em 10 seções (`chulapito-shell-v24`)** com barra lateral retrátil (fundo desfocado e escurecido ao abrir no celular/PWA estreito), guarda contra clique acidental ao rolar, faixa de estado ao vivo, *Undo* imediato sem loop e tema escuro/claro.
+- **Diagnóstico em 1 botão (`Conferir tudo`)**: checa ponte, rede privada, chave, painel, apps, inicialização automática e **Espelho de tela** (7 itens) em português simples, com botão **Resolver** sem códigos técnicos crus.
+- **Painel PWA em 11 seções (`chulapito-shell-v25`)** com barra lateral retrátil (fundo desfocado e escurecido ao abrir no celular/PWA estreito), guarda contra clique acidental ao rolar, faixa de estado ao vivo, *Undo* imediato sem loop e tema escuro/claro.
+- **Espelho em tempo real dos dois monitores (`v2.1.0`)**:
+  - Escolha **Notebook**, **2º monitor** ou **Os dois** lado a lado respeitando o layout real do Windows e DPI misto;
+  - Abre sempre em **Somente olhar** (bloqueado no servidor com `403`); em **Controlar**, oferece clique, clique direito por toque longo, arrasto (soltura automática ao desconectar/ocioso), rolagem de 2 dedos, zoom por pinça local, tela cheia e teclado virtual de lista fechada;
+  - Pipeline nativo H.264 (Windows Media Foundation MFT, fallback JPEG) + WebSocket RFC 6455 pelo mesmo túnel Tailscale Serve (zero regras de firewall, zero novas portas) + WebCodecs `VideoDecoder` no navegador;
+  - Qualidade adaptativa (**Automático**, **Leve 480p**, **Equilibrado 720p**, **Nítido 1080p**), indicador visível no notebook excluído da captura (`WDA_EXCLUDEFROMCAPTURE`), pausa automática em tela de bloqueio / UAC, ticket único de 60s em RAM (nunca token na URL), convidado bloqueado (`401`/`403`) e histórico sem quadros, textos ou títulos;
+  - **Medido em RTX 3050 real (Windows 11, H.264 Encoder MFT síncrono):** `480p` → `11,7 fps` (`0,34 Mbps`), `720p` → `18,9 fps` (`0,37 Mbps`, 1º quadro `318 ms`), `1080p` → `15,4 fps` (`0,71 Mbps`).
+
+| Celular (Somente olhar) | Celular (Controlar + teclado) | Desktop (Os dois monitores) |
+| :---: | :---: | :---: |
+| ![Espelho somente olhar no celular](docs/imagens/espelho-celular-olhar.png) | ![Espelho controlando com teclado virtual](docs/imagens/espelho-celular-controlar-teclado.png) | ![Espelho com os dois monitores no desktop](docs/imagens/espelho-desktop-dois-monitores.png) |
 - **Modos e cenas**: Cinema (brilho interno mínimo seguro sem apagar a tela), Jogo, Estudo, Foco com timer e Modo dormir programável.
 - **Streaming em dois monitores**: YouTube, Prime Video (app) e Crunchyroll abrem no 2º monitor em tela cheia, mantendo apenas um streaming aberto por vez sem fechar abas de trabalho.
 - **Áudio e baterias**: troca de saída de som, mudo global de microfone, mixer por aplicativo, perfis de EQ no Peace/Equalizer APO (`Device: {<GUID>}` com CRLF, isolado do microfone) e painel de baterias.
@@ -109,6 +120,8 @@ No passo final do assistente:
 ## Limites honestos
 
 - **Aviso do SmartScreen:** sem certificado pago, o Windows mostra o aviso de editor desconhecido na primeira execução do `Setup.exe`.
+- **Jogos competitivos no Espelho:** o Espelho é feito para desktop remoto, suporte e uso casual. Para jogos em 60 fps com latência mínima, prefira Sunshine + Moonlight (o painel avisa quando o Sunshine está ativo).
+- **Telas protegidas do Windows:** tela de bloqueio e janelas UAC não podem ser capturadas sem elevação; o Espelho pausa automaticamente com aviso claro até você desbloquear no notebook.
 - **Acordar por Wi-Fi:** não há botão de acordar pela rede porque muitos notebooks Windows (mesmo com WoL/WoWLAN ativos na BIOS) não respondem de forma confiável fora do cabo. Se o notebook estiver dormindo, o painel mostra tela amigável e volta sozinho assim que você acordá-lo.
 - **Desinstalação não mexe em `Downloads\Chulapito`:** seus arquivos baixados e capturas pessoais ficam seguros lá.
 - **Discord:** por segurança, a ponte não guarda senha nem token do Discord; o controle depende de atalhos globais configurados no próprio app.
@@ -149,7 +162,7 @@ python scripts\build_release.py --out dist --verify
 - `scripts/build_release.py` — empacotador reproduzível com Python 3.12.10 Embeddable oficial
 - `web/` — painel PWA (`painel.html`, `sw.js`, `manifest.webmanifest`, `convidado.html`, ícones)
 - `android/` — código-fonte do app companheiro opcional (sem APK, sem chaves)
-- `tests/` — suíte automatizada (`74` testes cobrindo segurança, onboarding, atualizador, rollback e desinstalação)
+- `tests/` — suíte automatizada (`90` testes cobrindo segurança, onboarding, atualizador, rollback, desinstalação e os 16 cenários do Espelho)
 - `docs/arquitetura-e-seguranca.md` — detalhes técnicos de arquitetura e modelo de ameaça
 
 ---

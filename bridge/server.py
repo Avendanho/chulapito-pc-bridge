@@ -23,6 +23,7 @@ import etapa3_features
 import etapa4_features
 import etapa_a_audio
 import installer
+import mirror_stream
 import onboarding
 import screen_capture
 import updater
@@ -1765,6 +1766,10 @@ def _sleep_timer_worker(duration_seconds, final_action, stop_event):
     if stop_event.is_set():
         return
     win_system.pause_all_playing_media()
+    try:
+        MIRROR_MANAGER.stop(reason="modo_dormir")
+    except Exception:
+        pass
     win_system.restore_internal_brightness()
     win_system.set_keep_awake(False)
     with SCENE_LOCK:
@@ -1873,6 +1878,7 @@ def build_live_state():
         "discord": bridge_features.get_discord_status(snapshot_processes(), COMMANDS),
         "downloads_ativos": DOWNLOAD_MANAGER.active_count(),
         "gravacao_ativa": CAPTURE_MANAGER.get_recording_status(),
+        "espelho": MIRROR_MANAGER.get_compact_state(),
         "foco": FOCUS_MANAGER.get_compact_state(),
         "tela_viva": TELA_VIVA_STORE.get_compact_state(AMBIENT_DISPLAY.get_runtime_status()),
         "avisos_novos": ALERT_MANAGER.get_unread_count(),
@@ -1913,6 +1919,9 @@ SENSITIVE_HISTORY_COMMANDS = frozenset({
     "tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir",
     "convidado_criar", "convidado_revogar",
     "pareamento_criar", "pareamento_cancelar", "onboarding_salvar",
+    "espelho_iniciar", "espelho_parar", "espelho_pausar", "espelho_retomar",
+    "espelho_configurar", "espelho_ticket", "espelho_mover", "espelho_clicar",
+    "espelho_arrastar", "espelho_rolar", "espelho_digitar", "espelho_tecla",
 })
 
 
@@ -2073,6 +2082,12 @@ def safe_history_summary(cmd_name, payload_res):
         return f"atualizacao v{payload_res.get('nova_versao', '?')}" if payload_res.get("ok") else "atualizacao nao aplicada"
     if cmd_name == "diagnostico_resolver":
         return "ajuste do diagnostico aplicado" if payload_res.get("ok") else "ajuste nao aplicado"
+    if cmd_name == "espelho_iniciar":
+        return "espelho iniciado" if payload_res.get("ok") else "espelho nao iniciado"
+    if cmd_name == "espelho_parar":
+        return "espelho encerrado"
+    if cmd_name.startswith("espelho_"):
+        return "acao do espelho"
     if cmd_name in ("tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir"):
         return "tela viva atualizada" if payload_res.get("ok") else "falha ao atualizar tela viva"
     if cmd_name == "capturar_tela":
@@ -4067,7 +4082,34 @@ def run_command(name, payload_data=None):
         return onboarding.configure_private_network(port=PORT)
 
     if action == "atualizar_ponte":
+        try:
+            MIRROR_MANAGER.stop(reason="atualizacao")
+        except Exception:
+            pass
         return BRIDGE_UPDATER.apply_update()
+
+    if action == "espelho_iniciar":
+        return MIRROR_MANAGER.start(payload_data if isinstance(payload_data, dict) else {})
+    if action == "espelho_parar":
+        return MIRROR_MANAGER.stop(reason="manual")
+    if action == "espelho_pausar":
+        return MIRROR_MANAGER.set_paused(True)
+    if action == "espelho_retomar":
+        return MIRROR_MANAGER.set_paused(False)
+    if action == "espelho_configurar":
+        return MIRROR_MANAGER.configure(payload_data if isinstance(payload_data, dict) else {})
+    if action == "espelho_ticket":
+        return MIRROR_MANAGER.issue_fresh_ticket()
+    if action in ("espelho_mover", "espelho_clicar", "espelho_arrastar", "espelho_rolar", "espelho_digitar", "espelho_tecla"):
+        _m_map = {
+            "espelho_mover": "move",
+            "espelho_clicar": "click",
+            "espelho_arrastar": "drag",
+            "espelho_rolar": "scroll",
+            "espelho_digitar": "text",
+            "espelho_tecla": "key",
+        }
+        return MIRROR_MANAGER.handle_input(_m_map[action], payload_data if isinstance(payload_data, dict) else {})
 
     if action == "diagnostico_resolver":
         acao = str((payload_data or {}).get("acao") or "").strip()
@@ -5253,6 +5295,55 @@ class Handler(BaseHTTPRequestHandler):
             mons = get_monitors()
             self.send_json(200, onboarding.build_onboarding_detection(CONFIG, monitors_count=len(mons), port=PORT))
             return
+        if path == "/espelho/status":
+            qs_m = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if any(k in qs_m for k in ("token", "ticket", "key", "auth", "code", "codigo", "session", "secret")):
+                self.send_json(400, {"ok": False, "error": "nao envie chave ou ticket pela URL"})
+                return
+            if onboarding.is_funnel_request(self):
+                self.send_json(403, {"ok": False, "error": "Conexao publica bloqueada. Use apenas a rede privada."})
+                return
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(200, MIRROR_MANAGER.get_status())
+            return
+        if path == "/espelho/ws":
+            qs_ws = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if any(k in qs_ws for k in ("token", "ticket", "key", "auth", "code", "codigo", "session", "secret")):
+                self.send_json(400, {"ok": False, "error": "nao envie chave ou ticket pela URL; autentique no primeiro frame"})
+                return
+            if onboarding.is_funnel_request(self):
+                self.send_json(403, {"ok": False, "error": "Conexao publica bloqueada. Use apenas a rede privada."})
+                return
+            origin = str(self.headers.get("Origin") or "").strip()
+            host_hdr = str(self.headers.get("Host") or "").strip().lower()
+            if origin:
+                orig_host = urllib.parse.urlsplit(origin).netloc.lower()
+                if not orig_host or orig_host != host_hdr:
+                    self.send_json(403, {"ok": False, "error": "origem nao permitida"})
+                    return
+            upgrade = str(self.headers.get("Upgrade") or "").strip().lower()
+            ws_key = str(self.headers.get("Sec-WebSocket-Key") or "").strip()
+            if upgrade != "websocket" or not ws_key:
+                self.send_json(400, {"ok": False, "error": "cabecalhos WebSocket invalidos"})
+                return
+            accept_val = mirror_stream.ws_compute_accept(ws_key)
+            resp = (
+                "HTTP/1.1 101 Switching Protocols\r\n"
+                "Upgrade: websocket\r\n"
+                "Connection: Upgrade\r\n"
+                f"Sec-WebSocket-Accept: {accept_val}\r\n"
+                "Cache-Control: no-store\r\n"
+                "X-Content-Type-Options: nosniff\r\n\r\n"
+            ).encode("ascii")
+            self.protocol_version = "HTTP/1.1"
+            self.close_connection = True
+            self.connection.sendall(resp)
+            fwd = str(self.headers.get("X-Forwarded-For") or self.headers.get("Tailscale-User-Login") or "")
+            client_key = f"{self.client_address[0] if self.client_address else 'local'}|{fwd[:64]}"
+            MIRROR_MANAGER.serve_websocket(self.connection, client_key=client_key)
+            return
         if path == "/diagnostico":
             if not self.authorized():
                 self.send_json(401, {"ok": False, "error": "token invalido"})
@@ -5267,6 +5358,7 @@ class Handler(BaseHTTPRequestHandler):
                     port=PORT,
                     uptime_sec=int(time.monotonic() - SERVER_STARTED_MONO),
                     version=APP_VERSION,
+                    mirror_diag_item=MIRROR_MANAGER.get_diagnostics_item(),
                 ),
             )
             return
@@ -5425,7 +5517,22 @@ class Handler(BaseHTTPRequestHandler):
             return
         name = raw_name.strip()
         status, payload = run_command(name, payload_data=data)
-        if name not in ("mouse_mover", "historico_limpar"):
+        if name not in (
+            "mouse_mover",
+            "historico_limpar",
+            "espelho_iniciar",
+            "espelho_parar",
+            "espelho_pausar",
+            "espelho_retomar",
+            "espelho_configurar",
+            "espelho_ticket",
+            "espelho_mover",
+            "espelho_clicar",
+            "espelho_arrastar",
+            "espelho_rolar",
+            "espelho_digitar",
+            "espelho_tecla",
+        ):
             win_system.record_history(name, status < 400 and payload.get("ok", False), safe_history_summary(name, payload))
         self.send_json(status, payload)
 
@@ -5441,6 +5548,23 @@ CAPTURE_MANAGER = screen_capture.ScreenCaptureManager(
     DOWNLOADS_DIR / "Capturas",
     bridge_base_dir=BASE,
     state_path=BASE / "capturas_index.json",
+)
+def _get_active_scene_name():
+    with SCENE_LOCK:
+        return ACTIVE_SCENE
+
+MIRROR_MANAGER = mirror_stream.MirrorManager(
+    base_dir=BASE,
+    get_monitors_fn=get_monitors,
+    get_active_scene_fn=_get_active_scene_name,
+    is_sunshine_installed_fn=is_sunshine_installed,
+    is_sunshine_running_fn=is_sunshine_running,
+    get_recording_status_fn=CAPTURE_MANAGER.get_recording_status,
+    send_unicode_text_fn=send_unicode_text,
+    send_virtual_key_fn=send_virtual_key,
+    send_virtual_key_combo_fn=send_virtual_key_combo,
+    history_fn=win_system.record_history,
+    max_text_chars=CONFIG_MAX_TEXT_CHARS,
 )
 ROUTINE_MANAGER = bridge_features.RoutineManager(run_command, alert_manager=ALERT_MANAGER)
 WAKE_MONITOR = wake_monitor.WakeMonitor(
@@ -5476,6 +5600,9 @@ def _ambient_should_hide(ambient_hwnd):
         def _chk_sec_cb(hwnd, _lp):
             nonlocal found_user_win
             if ambient_hwnd and int(hwnd) == int(ambient_hwnd):
+                return True
+            ind_hwnd = MIRROR_MANAGER.get_indicator_hwnd()
+            if ind_hwnd and int(hwnd) == int(ind_hwnd):
                 return True
             if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
                 return True
@@ -5777,6 +5904,7 @@ if __name__ == "__main__":
         pass
     finally:
         PAIRING_MANAGER.cleanup_pending_file()
+        MIRROR_MANAGER.shutdown()
         AMBIENT_DISPLAY.stop()
         WAKE_MONITOR.stop()
         ALERT_MANAGER.stop()

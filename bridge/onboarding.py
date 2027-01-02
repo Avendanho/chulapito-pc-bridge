@@ -44,6 +44,7 @@ ALLOWED_DIAG_FIX_IDS = frozenset({
     "limpar_cache_painel",
     "trocar_chave",
     "abrir_link_tailscale",
+    "abrir_espelho",
 })
 
 PROXY_AND_TS_HEADERS = (
@@ -68,6 +69,18 @@ BUILTIN_SYSTEM_COMMANDS = {
     "rede_privada_configurar": {"action": "rede_privada_configurar"},
     "atualizar_ponte": {"action": "atualizar_ponte"},
     "diagnostico_resolver": {"action": "diagnostico_resolver"},
+    "espelho_iniciar": {"action": "espelho_iniciar"},
+    "espelho_parar": {"action": "espelho_parar"},
+    "espelho_pausar": {"action": "espelho_pausar"},
+    "espelho_retomar": {"action": "espelho_retomar"},
+    "espelho_configurar": {"action": "espelho_configurar"},
+    "espelho_ticket": {"action": "espelho_ticket"},
+    "espelho_mover": {"action": "espelho_mover"},
+    "espelho_clicar": {"action": "espelho_clicar"},
+    "espelho_arrastar": {"action": "espelho_arrastar"},
+    "espelho_rolar": {"action": "espelho_rolar"},
+    "espelho_digitar": {"action": "espelho_digitar"},
+    "espelho_tecla": {"action": "espelho_tecla"},
 }
 
 PRIME_VIDEO_AUMID = "AmazonVideo.PrimeVideo_pwbj9vvecjh7j!PWA"
@@ -1151,6 +1164,7 @@ def build_diagnostics_report(
     apps_probe_fn=None,
     ts_probe_fn=None,
     autostart_probe_fn=None,
+    mirror_diag_item: dict | None = None,
 ) -> dict:
     """Relatorio amigavel em portugues simples com acoes permitidas (zero codigo tecnico cru)."""
     ts = (ts_probe_fn or probe_tailscale_status)(port=port)
@@ -1229,6 +1243,8 @@ def build_diagnostics_report(
             "acao_rotulo": None if autostart.get("ativo") else "Ativar inicialização",
         },
     ]
+    if isinstance(mirror_diag_item, dict) and mirror_diag_item.get("id") == "espelho":
+        itens.append(mirror_diag_item)
 
     statuses = {i["status"] for i in itens}
     if "erro" in statuses:

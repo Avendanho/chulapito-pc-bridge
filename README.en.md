@@ -21,7 +21,7 @@ You do **not** need to install Python, edit config files, or understand ports or
 
 ### 1. Download the single Windows installer
 Go to [**GitHub Releases**](https://github.com/Avendanho/chulapito-pc-bridge/releases/latest) and download:
-- **`ChulapitoPCBridge-Setup-2.0.0-Windows-x64.exe`** *(recommended — bundles the official PSF-signed Python 3.12 Embeddable runtime)*
+- **`ChulapitoPCBridge-Setup-2.1.0-Windows-x64.exe`** *(recommended — bundles the official PSF-signed Python 3.12 Embeddable runtime and the native H.264 screen-mirroring helper)*
 - Optionally verify the download against `SHA256SUMS.txt`.
 
 > **About Windows SmartScreen:** because this open-source project does not use a paid code-signing certificate, Windows may show *"Windows protected your PC"*. Click **More info → Run anyway**. No administrator privileges (UAC) are required.
@@ -59,7 +59,8 @@ On the last wizard step:
 
 | Component | Status | Purpose |
 | :--- | :---: | :--- |
-| **Windows Installer (`Setup.exe`)** | Included | Everything required (official Python 3.12 Embeddable + bridge + web UI) |
+| **Windows Installer (`Setup.exe`)** | Included | Everything required (official Python 3.12 Embeddable + bridge + web UI + native H.264 mirror helper) |
+| **Real-Time Screen Mirror (`Espelho`)** | Included | Live view/control of Laptop, 2nd monitor, or Both side-by-side over private WebSocket + WebCodecs |
 | **Installable Web Panel (PWA)** | Included (recommended) | 100% of features on phone & desktop, no app store needed |
 | **Temporary Guest QR** | Included | Volume & media only, zero install required |
 | **Unified Updater (backup + rollback)** | Included | One-click update with automatic rollback on failure |
@@ -81,8 +82,26 @@ On the last wizard step:
 
 ---
 
+## Real-time dual-monitor Mirror (`v2.1.0`)
+
+Open **Espelho** in the panel sidebar (no extra phone app or codec install required) to view and control your Windows screens live:
+- **Monitor selector:** **Notebook** (primary), **2º monitor** (secondary), or **Os dois** side-by-side respecting real Windows layout and mixed DPI.
+- **Safe by default:** always opens in **Somente olhar** (view-only) enforced server-side (`403`); switch to **Controlar** for tap-to-click, long-press right-click, drag (auto-releases on disconnect/idle), 2-finger scroll, client-side pinch zoom, fullscreen, and a closed fixed virtual keyboard.
+- **Low-latency native pipeline:** compiled C# helper using Windows Media Foundation H.264 MFT (JPEG fallback), RFC 6455 WebSocket over your existing Tailscale Serve tunnel (zero firewall rules, zero new ports), and browser WebCodecs `VideoDecoder`.
+- **Adaptive quality:** **Automático**, **Leve (480p)**, **Equilibrado (720p)**, and **Nítido (1080p)** with hysteresis.
+- **Measured on a real RTX 3050 laptop (Windows 11, H.264 Encoder MFT sync):** 480p `11.7 fps` (`0.34 Mbps`), 720p `18.9 fps` (`0.37 Mbps`, first frame `318 ms`), 1080p `15.4 fps` (`0.71 Mbps`).
+- **Privacy & coexistence:** single-use 60s SHA-256 RAM `stream_ticket` (never token in URL), guest access blocked (`401`/`403`), session TTL (5–60 min), on-screen indicator hidden from capture (`WDA_EXCLUDEFROMCAPTURE`), automatic pause on lock screen/UAC, and zero frames/text/titles stored in history.
+
+| Mobile (View-only) | Mobile (Control + Keyboard) | Desktop (Both Monitors) |
+| :---: | :---: | :---: |
+| ![Mirror view-only on mobile](docs/imagens/espelho-celular-olhar.png) | ![Mirror control and keyboard on mobile](docs/imagens/espelho-celular-controlar-teclado.png) | ![Dual monitor mirror on desktop](docs/imagens/espelho-desktop-dois-monitores.png) |
+
+---
+
 ## Honest limitations
 
+- **Competitive gaming:** Mirror targets remote desktop, troubleshooting, and casual control. For 60 fps low-latency gaming, prefer Sunshine + Moonlight (Mirror warns when Sunshine is active).
+- **Protected Windows desktops:** Windows lock screen and UAC prompts cannot be captured without elevated privileges; Mirror pauses automatically with a clear notice until unlocked locally.
 - **SmartScreen warning:** unsigned releases trigger the standard unknown-publisher prompt on first launch.
 - **No Wi-Fi wake from sleep:** removed intentionally because Windows Wi-Fi WoWLAN is unreliable on many laptops; the panel shows a calm offline screen and auto-reconnects when the PC wakes.
 - **Uninstaller preserves `Downloads\Chulapito`:** personal downloads and captures are never deleted.

@@ -2947,6 +2947,263 @@
       .wiz-body { padding: 10px 12px; gap: 8px; }
       .wiz-footer { padding: 8px 12px; }
     }
+
+    /* === ESPELHO DE TELA (Console Tatil v2.1.0) === */
+    .mirror-stage-wrap {
+      position: relative;
+      width: 100%;
+      background: #0A0B0D;
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .mirror-stage-wrap.is-dual .mirror-canvas {
+      width: 100%;
+      height: auto;
+    }
+    .mirror-stage-wrap.is-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      border-radius: 0;
+      border: 0;
+      aspect-ratio: auto;
+    }
+    .mirror-canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      display: block;
+      transform-origin: center center;
+      touch-action: none;
+      background: #0A0B0D;
+    }
+    .mirror-overlay-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      background: rgba(10, 11, 13, 0.88);
+      color: #ECEEF0;
+      z-index: 4;
+    }
+    .mirror-overlay-msg.hidden { display: none; }
+    .mirror-overlay-msg strong { font-size: 0.96rem; letter-spacing: -0.01em; }
+    .mirror-overlay-msg span { font-size: 0.84rem; color: #9BA1AB; max-width: 340px; line-height: 1.45; }
+    .mirror-fs-exit {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 6;
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1px solid #3E434D;
+      border-radius: var(--radius-sm);
+      background: rgba(18, 19, 21, 0.9);
+      color: #ECEEF0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mirror-fs-exit.hidden { display: none; }
+    .mirror-toolbar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 680px) {
+      .mirror-toolbar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+    .mirror-tool-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 50px;
+      padding: 6px 8px;
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mirror-tool-btn.is-active {
+      background: var(--accent-fill);
+      border-color: var(--accent-fill);
+      color: var(--on-accent);
+    }
+    .mirror-tool-btn.is-danger {
+      border-color: var(--ribbon);
+      color: var(--danger-text);
+    }
+    .mirror-tool-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mirror-mon-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .mirror-seg-btn {
+      min-height: 44px;
+      padding: 6px 8px;
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      background: var(--surface-recessed);
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mirror-seg-btn.is-active {
+      background: var(--surface-2);
+      border-color: var(--accent-fill);
+      color: var(--accent-text);
+    }
+    .mirror-seg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .mirror-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--divider);
+      background: var(--surface-1);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .mirror-mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .mirror-kbd-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-md);
+      background: var(--surface-1);
+    }
+    .mirror-kbd-panel.hidden { display: none; }
+    .mirror-kbd-keys {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mirror-kbd-chip {
+      min-height: 40px;
+      min-width: 46px;
+      padding: 0 10px;
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mirror-tech-details {
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-md);
+      background: var(--surface-1);
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .mirror-tech-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-soft);
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+    }
+    .mirror-tech-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+    @media (min-width: 680px) {
+      .mirror-tech-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .mirror-tech-cell {
+      padding: 6px 8px;
+      background: var(--surface-recessed);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+    }
+    .mirror-tech-cell span { display: block; color: var(--text-muted); font-size: 0.66rem; }
+    .mirror-tech-cell strong { display: block; color: var(--text); margin-top: 2px; }
+    .mirror-ctl-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+    .mirror-sun-warn {
+      padding: 10px 12px;
+      border: 1px solid var(--warning);
+      border-radius: var(--radius-sm);
+      background: var(--warning-soft);
+      color: var(--text);
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+    .mirror-sun-warn.hidden { display: none; }
+    .mirror-home-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-md);
+      background: var(--surface-1);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .mirror-home-link:hover { background: var(--surface-2); }
+    .mirror-home-link-meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .mirror-home-link-title { font-weight: 700; font-size: 0.88rem; display: block; }
+    .mirror-home-link-sub { font-size: 0.76rem; color: var(--text-muted); display: block; }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .mirror-stage-wrap { min-height: 180px; max-height: calc(100dvh - 150px); }
+    }
   </style>
 </head>
 <body>
@@ -3031,6 +3288,10 @@
           <button type="button" class="side-link" data-page="tela-viva" title="Tela viva">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="13" rx="1"/><path d="M8 21h8M12 17v4"/></svg>
             <span class="side-hide-collapsed">Tela viva</span>
+          </button>
+          <button type="button" class="side-link" data-page="espelho" title="Espelho">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="14" height="10" rx="1"/><rect x="11" y="9" width="11" height="10" rx="1"/><path d="M6 19h5"/></svg>
+            <span class="side-hide-collapsed">Espelho</span>
           </button>
         </div>
 
@@ -3318,6 +3579,17 @@
                     </div>
                   </div>
                 </section>
+
+                <button type="button" class="mirror-home-link" id="home-mirror-shortcut" data-page="espelho">
+                  <span class="mirror-home-link-meta">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="14" height="10" rx="1"/><rect x="11" y="9" width="11" height="10" rx="1"/></svg>
+                    <span>
+                      <span class="mirror-home-link-title">Espelho de tela</span>
+                      <span class="mirror-home-link-sub" id="home-mirror-sub">Ver ou controlar o notebook ao vivo</span>
+                    </span>
+                  </span>
+                  <span class="tag" id="home-mirror-tag">Abrir</span>
+                </button>
 
                 <!-- USADOS RECENTEMENTE (discreto, desligavel e limpavel; NAO e favoritos) -->
                 <section id="home-recent-card" class="module hidden" aria-labelledby="home-recent-heading">
@@ -4463,6 +4735,134 @@
               </section>
           </div>
 
+          <!-- ==================== 8B. ESPELHO DE TELA ==================== -->
+          <div id="page-espelho" class="page-view" data-page-view="espelho">
+            <div class="col-stack">
+              <div id="mirror-sunshine-warn" class="mirror-sun-warn hidden" role="status">
+                O Sunshine está ativo em segundo plano. Para jogos com menor atraso, prefira o Moonlight.
+              </div>
+
+              <section class="module" aria-label="Espelho em tempo real dos monitores">
+                <div class="module-head">
+                  <h2 class="silk-label">Espelho de tela</h2>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <span class="tag" id="mirror-status-tag">Parado</span>
+                    <button type="button" class="btn-exec" id="mirror-start-btn" style="min-height:36px;padding:0 12px;font-size:0.8rem">Iniciar</button>
+                  </div>
+                </div>
+
+                <div class="module-body" style="display:flex;flex-direction:column;gap:10px">
+                  <div class="mirror-mon-row" role="group" aria-label="Escolher monitor">
+                    <button type="button" class="mirror-seg-btn is-active" id="mirror-mon-interno" data-mirror-mon="interno">Notebook</button>
+                    <button type="button" class="mirror-seg-btn" id="mirror-mon-secundario" data-mirror-mon="secundario">2º monitor</button>
+                    <button type="button" class="mirror-seg-btn" id="mirror-mon-ambos" data-mirror-mon="ambos">Os dois</button>
+                  </div>
+
+                  <div class="mirror-ctl-row">
+                    <div>
+                      <label class="field-label" for="mirror-quality-select">Qualidade</label>
+                      <select id="mirror-quality-select" class="input" style="min-height:42px">
+                        <option value="automatico">Automático</option>
+                        <option value="leve">Leve (480p)</option>
+                        <option value="equilibrado">Equilibrado (720p)</option>
+                        <option value="nitido">Nítido (1080p)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label" for="mirror-ttl-select">Tempo máximo</label>
+                      <select id="mirror-ttl-select" class="input" style="min-height:42px">
+                        <option value="5">5 minutos</option>
+                        <option value="15" selected>15 minutos</option>
+                        <option value="30">30 minutos</option>
+                        <option value="60">60 minutos</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="mirror-stage-wrap" class="mirror-stage-wrap">
+                  <canvas id="mirror-canvas" class="mirror-canvas" width="1280" height="720" aria-label="Prévia da tela do notebook"></canvas>
+                  <button type="button" id="mirror-fs-exit" class="mirror-fs-exit hidden" aria-label="Sair da tela cheia">Sair tela cheia</button>
+                  <div id="mirror-overlay" class="mirror-overlay-msg">
+                    <svg class="ico" style="width:28px;height:28px;color:#E3B341" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="14" height="10" rx="1"/><rect x="11" y="9" width="11" height="10" rx="1"/></svg>
+                    <strong id="mirror-overlay-title">Pronto para espelhar</strong>
+                    <span id="mirror-overlay-desc">Escolha qual monitor quer ver e toque em Iniciar. O espelho sempre abre em modo Somente olhar para evitar toques sem querer.</span>
+                  </div>
+                </div>
+
+                <div class="mirror-meta-bar">
+                  <span class="mirror-mode-badge">
+                    <span class="led" id="mirror-mode-led" aria-hidden="true"></span>
+                    <span id="mirror-mode-label">Somente olhar</span>
+                  </span>
+                  <span id="mirror-timer-label">Sessão desligada</span>
+                </div>
+
+                <div class="module-body" style="padding-top:10px;display:flex;flex-direction:column;gap:10px">
+                  <div class="mirror-toolbar" role="group" aria-label="Controles do espelho">
+                    <button type="button" class="mirror-tool-btn is-active" id="mirror-mode-btn" disabled aria-pressed="false">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      <span id="mirror-mode-btn-text">Somente olhar</span>
+                    </button>
+                    <button type="button" class="mirror-tool-btn" id="mirror-pause-btn" disabled>
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+                      <span id="mirror-pause-text">Pausar</span>
+                    </button>
+                    <button type="button" class="mirror-tool-btn" id="mirror-fs-btn">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+                      <span>Tela cheia</span>
+                    </button>
+                    <button type="button" class="mirror-tool-btn" id="mirror-kbd-btn" disabled>
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h2M10 9h2M14 9h2M18 9h0M6 13h2M10 13h6"/></svg>
+                      <span>Teclado</span>
+                    </button>
+                    <button type="button" class="mirror-tool-btn is-danger" id="mirror-stop-btn" disabled>
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+                      <span>Encerrar</span>
+                    </button>
+                    <button type="button" class="mirror-tool-btn" id="mirror-lock-btn">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                      <span>Bloquear</span>
+                    </button>
+                  </div>
+
+                  <div id="mirror-kbd-panel" class="mirror-kbd-panel hidden" aria-label="Teclado virtual do espelho">
+                    <form id="mirror-text-form" style="display:flex;gap:6px;align-items:center">
+                      <input id="mirror-text-input" class="input" type="text" maxlength="500" placeholder="Digitar no notebook..." style="flex:1;min-height:44px">
+                      <button type="submit" class="btn-exec" style="min-height:44px;padding:0 12px;white-space:nowrap">Enviar</button>
+                    </form>
+                    <div class="mirror-kbd-keys">
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="esc">Esc</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="tab">Tab</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="enter">Enter</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="space">Espaço</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="backspace">Apagar</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="up">↑</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="down">↓</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="left">←</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="right">→</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="f5">F5</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="delete">Del</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="home">Home</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="end">End</button>
+                      <button type="button" class="mirror-kbd-chip" data-mirror-key="browser_back">Voltar</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <details id="mirror-tech-details" class="mirror-tech-details">
+                <summary>Detalhes técnicos (opcional)</summary>
+                <div class="mirror-tech-grid">
+                  <div class="mirror-tech-cell"><span>Resolução</span><strong id="mirror-stat-res">--</strong></div>
+                  <div class="mirror-tech-cell"><span>Quadros / s</span><strong id="mirror-stat-fps">0 fps</strong></div>
+                  <div class="mirror-tech-cell"><span>Atraso rede</span><strong id="mirror-stat-rtt">-- ms</strong></div>
+                  <div class="mirror-tech-cell"><span>Codificador</span><strong id="mirror-stat-enc">--</strong></div>
+                </div>
+              </details>
+            </div>
+          </div>
+
           <!-- ==================== 9. SAÚDE E SISTEMA ==================== -->
           <div id="page-sistema" class="page-view" data-page-view="sistema">
             <div class="seg-tabs cols-3" role="tablist" aria-label="Seções de saúde e sistema">
@@ -5483,12 +5883,13 @@
       const CMD_TIMEOUT_MS = 15000;
       const UPLOAD_TIMEOUT_MS = 30000;
       const PC_POLL_INTERVAL_MS = 5000;
-      const VALID_PAGES = ["inicio", "cenas", "midia", "jogos", "apps", "trocar", "foco", "tela-viva", "sistema", "config"];
+      const VALID_PAGES = ["inicio", "cenas", "midia", "jogos", "apps", "trocar", "foco", "tela-viva", "espelho", "sistema", "config"];
       const PAGE_ALIASES = {
         controle: { page: "midia", midiaTab: "reproducao" },
         mouse: { page: "apps", appsTab: "entrada" },
         pc: { page: "sistema", sysTab: "saude" },
-        enviar: { page: "trocar" }
+        enviar: { page: "trocar" },
+        mirror: { page: "espelho" }
       };
       const PAGE_TITLES = {
         inicio: "Início",
@@ -5499,6 +5900,7 @@
         trocar: "Enviar e trocar",
         foco: "Foco e estudo",
         "tela-viva": "Tela viva",
+        espelho: "Espelho de tela",
         sistema: "Saúde e sistema",
         config: "Histórico e configurações"
       };
@@ -6184,9 +6586,15 @@
           if (!o.sysTab && al.sysTab) o.sysTab = al.sysTab;
         }
         const target = VALID_PAGES.includes(page) ? page : "inicio";
-        const changed = target !== currentPage;
-        if (changed && currentPage) {
-          pageScrollMap.set(currentPage, window.scrollY || 0);
+        const prevPage = currentPage;
+        const changed = target !== prevPage;
+        if (changed && prevPage) {
+          pageScrollMap.set(prevPage, window.scrollY || 0);
+        }
+        if (changed && prevPage === "espelho" && typeof mirrorState !== "undefined" && mirrorState.active && !mirrorState.paused) {
+          sendCommand("espelho_pausar", null, null, { skipRefresh: true, skipUndo: true }).catch(function () {});
+          mirrorState.paused = true;
+          if (typeof updateMirrorUi === "function") updateMirrorUi();
         }
         if (typeof closeMobileDrawer === "function") closeMobileDrawer();
         currentPage = target;
@@ -6249,6 +6657,8 @@
           fetchFocusState();
         } else if (target === "tela-viva") {
           fetchTelaViva();
+        } else if (target === "espelho") {
+          if (typeof fetchMirrorStatus === "function") fetchMirrorStatus();
         } else if (target === "config") {
           if (currentCfgTab === "registros") { fetchHistory(); fetchWakes(); }
           else fetchAudioState();
@@ -6275,6 +6685,7 @@
         { title: "Cenas e modos", sub: "Página · Cinema, Jogo, Estudo, Dormir e brilho", kw: "cenas modos brilho dormir timer", action: "page", page: "cenas" },
         { title: "Foco e estudo", sub: "Página · Timer de foco e Canvas", kw: "foco estudo timer pomodoro canvas", action: "page", page: "foco" },
         { title: "Tela viva (2º monitor)", sub: "Página · Relógio, tarefas e entregas", kw: "tela viva segundo monitor painel", action: "page", page: "tela-viva" },
+        { title: "Espelho de tela (ao vivo)", sub: "Notebook · Ver e controlar os dois monitores pelo celular", kw: "espelho tela monitor espelhar mirror ao vivo controlar", action: "page", page: "espelho" },
         { title: "Captura com destino", sub: "Enviar e trocar · Pasta, clipboard, celular ou nota", kw: "print captura nota clipboard celular foto tela", action: "page", page: "trocar", sendTab: "tela" },
         { title: "Modo cinema", sub: "Início · 2º monitor + brilho reduzido", kw: "cinema filme serie assistir escuro", action: "cmd", cmd: "modo_cinema" },
         { title: "Sair do modo cinema", sub: "Início · Restaura o brilho do notebook", kw: "sair cinema brilho", action: "cmd", cmd: "sair_modo_cinema" },
@@ -11796,6 +12207,8 @@
                   window.open("https://tailscale.com/download", "_blank", "noopener,noreferrer");
                 } else if (act === "abrir_assistente_apps") {
                   closeDiagModal(); openWizard(2);
+                } else if (act === "abrir_espelho") {
+                  closeDiagModal(); navigateTo("espelho", { push: true });
                 } else if (act === "trocar_chave") {
                   closeDiagModal(); showAuthScreen("");
                 } else if (act === "limpar_cache_painel") {
@@ -11967,6 +12380,610 @@
       document.getElementById("offhelp-retry-btn").addEventListener("click", async function () {
         if (offhelpScrim) offhelpScrim.classList.add("hidden");
         await checkHealth({ manual: true });
+      });
+
+      /* --- ESPELHO DE TELA (WebSocket + WebCodecs H.264 / JPEG + Gestos) --- */
+      const mirrorState = {
+        active: false,
+        paused: false,
+        sessionId: null,
+        monitor: "interno",
+        mode: "olhar",
+        quality: "automatico",
+        hasSecondary: false,
+        expiresAtMs: 0,
+        ws: null,
+        decoder: null,
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        fpsCount: 0,
+        fpsTimer: 0,
+        pingTimer: null,
+        countdownTimer: null,
+        hiddenTimer: null,
+        lastPingSent: 0,
+        rttMs: 0,
+        encoderLabel: "--",
+        resolution: "--",
+        codecUsed: "h264",
+        dragActive: false
+      };
+
+      const mCanvas = document.getElementById("mirror-canvas");
+      const mCtx = mCanvas ? mCanvas.getContext("2d") : null;
+      const mStage = document.getElementById("mirror-stage-wrap");
+      const mOverlay = document.getElementById("mirror-overlay");
+      const mOverlayTitle = document.getElementById("mirror-overlay-title");
+      const mOverlayDesc = document.getElementById("mirror-overlay-desc");
+      const mStartBtn = document.getElementById("mirror-start-btn");
+      const mStopBtn = document.getElementById("mirror-stop-btn");
+      const mPauseBtn = document.getElementById("mirror-pause-btn");
+      const mPauseText = document.getElementById("mirror-pause-text");
+      const mModeBtn = document.getElementById("mirror-mode-btn");
+      const mModeBtnText = document.getElementById("mirror-mode-btn-text");
+      const mModeLed = document.getElementById("mirror-mode-led");
+      const mModeLabel = document.getElementById("mirror-mode-label");
+      const mStatusTag = document.getElementById("mirror-status-tag");
+      const mTimerLabel = document.getElementById("mirror-timer-label");
+      const mFsBtn = document.getElementById("mirror-fs-btn");
+      const mFsExit = document.getElementById("mirror-fs-exit");
+      const mKbdBtn = document.getElementById("mirror-kbd-btn");
+      const mKbdPanel = document.getElementById("mirror-kbd-panel");
+      const mLockBtn = document.getElementById("mirror-lock-btn");
+      const mQualSel = document.getElementById("mirror-quality-select");
+      const mTtlSel = document.getElementById("mirror-ttl-select");
+      const mSunWarn = document.getElementById("mirror-sunshine-warn");
+      const mStatRes = document.getElementById("mirror-stat-res");
+      const mStatFps = document.getElementById("mirror-stat-fps");
+      const mStatRtt = document.getElementById("mirror-stat-rtt");
+      const mStatEnc = document.getElementById("mirror-stat-enc");
+
+      function setMirrorOverlay(show, title, desc) {
+        if (!mOverlay) return;
+        mOverlay.classList.toggle("hidden", !show);
+        if (title && mOverlayTitle) mOverlayTitle.textContent = title;
+        if (desc && mOverlayDesc) mOverlayDesc.textContent = desc;
+      }
+
+      function applyMirrorCanvasTransform() {
+        if (!mCanvas) return;
+        const z = Math.max(1, Math.min(3.5, mirrorState.zoom));
+        mirrorState.zoom = z;
+        if (z <= 1.01) { mirrorState.panX = 0; mirrorState.panY = 0; }
+        mCanvas.style.transform = z <= 1.01 ? "none" : ("translate(" + mirrorState.panX.toFixed(1) + "px," + mirrorState.panY.toFixed(1) + "px) scale(" + z.toFixed(3) + ")");
+      }
+
+      function updateMirrorUi() {
+        const active = mirrorState.active;
+        const paused = mirrorState.paused;
+        const controlling = active && mirrorState.mode === "controlar" && !paused;
+        if (mStartBtn) mStartBtn.textContent = active ? "Reconectar" : "Iniciar";
+        if (mStopBtn) mStopBtn.disabled = !active;
+        if (mPauseBtn) mPauseBtn.disabled = !active;
+        if (mPauseText) mPauseText.textContent = paused ? "Retomar" : "Pausar";
+        if (mModeBtn) {
+          mModeBtn.disabled = !active;
+          mModeBtn.classList.toggle("is-active", !controlling);
+          mModeBtn.setAttribute("aria-pressed", controlling ? "true" : "false");
+        }
+        if (mModeBtnText) mModeBtnText.textContent = controlling ? "Controlando" : "Somente olhar";
+        if (mModeLabel) mModeLabel.textContent = !active ? "Somente olhar" : (paused ? "Pausado" : (controlling ? "Controlando" : "Somente olhar"));
+        if (mModeLed) mModeLed.className = "led " + (!active ? "" : (paused ? "is-warn" : (controlling ? "is-green" : "")));
+        if (mKbdBtn) mKbdBtn.disabled = !controlling;
+        if (!controlling && mKbdPanel) mKbdPanel.classList.add("hidden");
+        if (mStatusTag) {
+          mStatusTag.textContent = !active ? "Parado" : (paused ? "Pausado" : "Ao vivo");
+          mStatusTag.className = "tag " + (!active ? "" : (paused ? "warn" : "ok"));
+        }
+        if (mStage) mStage.classList.toggle("is-dual", mirrorState.monitor === "ambos");
+        document.querySelectorAll("[data-mirror-mon]").forEach(function (btn) {
+          const id = btn.getAttribute("data-mirror-mon");
+          btn.classList.toggle("is-active", id === mirrorState.monitor);
+          if (id !== "interno") btn.disabled = !mirrorState.hasSecondary;
+        });
+        const homeSub = document.getElementById("home-mirror-sub");
+        const homeTag = document.getElementById("home-mirror-tag");
+        if (homeSub) homeSub.textContent = active ? (paused ? "Sessão pausada" : ("Ao vivo · " + (controlling ? "Controlando" : "Somente olhar"))) : "Ver ou controlar o notebook ao vivo";
+        if (homeTag) { homeTag.textContent = active ? "Ativo" : "Abrir"; homeTag.className = "tag " + (active ? "ok" : ""); }
+        if (mStatRes) mStatRes.textContent = mirrorState.resolution || "--";
+        if (mStatRtt) mStatRtt.textContent = mirrorState.rttMs > 0 ? (Math.round(mirrorState.rttMs) + " ms") : "-- ms";
+        if (mStatEnc) mStatEnc.textContent = mirrorState.encoderLabel || "--";
+      }
+
+      function closeMirrorSocketAndDecoder() {
+        if (mirrorState.pingTimer) { clearInterval(mirrorState.pingTimer); mirrorState.pingTimer = null; }
+        if (mirrorState.countdownTimer) { clearInterval(mirrorState.countdownTimer); mirrorState.countdownTimer = null; }
+        if (mirrorState.ws) {
+          try { mirrorState.ws.onclose = null; mirrorState.ws.close(1000, "fechar"); } catch (e) {}
+          mirrorState.ws = null;
+        }
+        if (mirrorState.decoder) {
+          try { mirrorState.decoder.close(); } catch (e) {}
+          mirrorState.decoder = null;
+        }
+        mirrorState.dragActive = false;
+      }
+
+      function ensureH264Decoder() {
+        if (typeof VideoDecoder !== "function") return null;
+        if (mirrorState.decoder && mirrorState.decoder.state === "configured") return mirrorState.decoder;
+        if (mirrorState.decoder) { try { mirrorState.decoder.close(); } catch (e) {} }
+        try {
+          const dec = new VideoDecoder({
+            output: function (frame) {
+              try {
+                if (mCanvas && mCtx) {
+                  if (mCanvas.width !== frame.displayWidth || mCanvas.height !== frame.displayHeight) {
+                    mCanvas.width = frame.displayWidth;
+                    mCanvas.height = frame.displayHeight;
+                  }
+                  mCtx.drawImage(frame, 0, 0);
+                  mirrorState.resolution = frame.displayWidth + "x" + frame.displayHeight;
+                  mirrorState.fpsCount++;
+                  setMirrorOverlay(false);
+                }
+              } finally {
+                frame.close();
+              }
+            },
+            error: function () {
+              mirrorState.decoder = null;
+              if (mirrorState.ws && mirrorState.ws.readyState === 1) {
+                try { mirrorState.ws.send(JSON.stringify({ type: "force_idr" })); } catch (e) {}
+              }
+            }
+          });
+          dec.configure({ codec: "avc1.42E01F", optimizeForLatency: true });
+          mirrorState.decoder = dec;
+          return dec;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      async function handleMirrorBinaryFrame(buf) {
+        if (!buf || buf.byteLength < 24) return;
+        const dv = new DataView(buf);
+        if (dv.getUint8(0) !== 0x43 || dv.getUint8(1) !== 0x4D) return;
+        const codec = dv.getUint8(2);
+        const flags = dv.getUint8(3);
+        const isKey = (flags & 1) !== 0;
+        const tsUs = Number(dv.getBigUint64 ? dv.getBigUint64(8, false) : BigInt(dv.getUint32(12, false)));
+        const w = dv.getUint16(16, false);
+        const h = dv.getUint16(18, false);
+        const plen = dv.getUint32(20, false);
+        if (buf.byteLength < 24 + plen) return;
+        const payload = new Uint8Array(buf, 24, plen);
+        mirrorState.resolution = w + "x" + h;
+
+        if (codec === 2) {
+          mirrorState.codecUsed = "jpeg";
+          try {
+            const blob = new Blob([payload], { type: "image/jpeg" });
+            if (typeof createImageBitmap === "function") {
+              const bmp = await createImageBitmap(blob);
+              if (mCanvas && mCtx) {
+                if (mCanvas.width !== bmp.width || mCanvas.height !== bmp.height) {
+                  mCanvas.width = bmp.width; mCanvas.height = bmp.height;
+                }
+                mCtx.drawImage(bmp, 0, 0);
+                mirrorState.fpsCount++;
+                setMirrorOverlay(false);
+              }
+              bmp.close();
+            }
+          } catch (e) {}
+          return;
+        }
+
+        const dec = ensureH264Decoder();
+        if (!dec) {
+          setMirrorOverlay(true, "Navegador sem decodificação H.264", "Use Chrome, Edge ou Safari atualizado para ver o vídeo ao vivo.");
+          return;
+        }
+        if (dec.decodeQueueSize > 3) {
+          if (mirrorState.ws && mirrorState.ws.readyState === 1) {
+            try { mirrorState.ws.send(JSON.stringify({ type: "telemetry", rtt_ms: mirrorState.rttMs, decode_queue: dec.decodeQueueSize, dropped: 1 })); } catch (e) {}
+            try { mirrorState.ws.send(JSON.stringify({ type: "force_idr" })); } catch (e) {}
+          }
+          if (!isKey) return;
+        }
+        try {
+          dec.decode(new EncodedVideoChunk({
+            type: isKey ? "key" : "delta",
+            timestamp: tsUs,
+            data: payload
+          }));
+        } catch (e) {
+          if (mirrorState.ws && mirrorState.ws.readyState === 1) {
+            try { mirrorState.ws.send(JSON.stringify({ type: "force_idr" })); } catch (er) {}
+          }
+        }
+      }
+
+      function startMirrorTimers() {
+        if (mirrorState.pingTimer) clearInterval(mirrorState.pingTimer);
+        if (mirrorState.countdownTimer) clearInterval(mirrorState.countdownTimer);
+        mirrorState.fpsTimer = Date.now();
+        mirrorState.fpsCount = 0;
+        mirrorState.pingTimer = setInterval(function () {
+          const now = Date.now();
+          const dt = (now - mirrorState.fpsTimer) / 1000;
+          if (dt >= 1 && mStatFps) {
+            mStatFps.textContent = Math.round(mirrorState.fpsCount / dt) + " fps";
+            mirrorState.fpsCount = 0;
+            mirrorState.fpsTimer = now;
+          }
+          if (mirrorState.ws && mirrorState.ws.readyState === 1) {
+            mirrorState.lastPingSent = now;
+            try { mirrorState.ws.send(JSON.stringify({ type: "ping", t: now })); } catch (e) {}
+          }
+        }, 2000);
+        mirrorState.countdownTimer = setInterval(function () {
+          if (!mirrorState.active || !mirrorState.expiresAtMs) {
+            if (mTimerLabel) mTimerLabel.textContent = "Sessão desligada";
+            return;
+          }
+          const rem = Math.max(0, Math.round((mirrorState.expiresAtMs - Date.now()) / 1000));
+          const mm = Math.floor(rem / 60), ss = rem % 60;
+          if (mTimerLabel) mTimerLabel.textContent = "Expira em " + mm + ":" + (ss < 10 ? "0" : "") + ss;
+          if (rem <= 0) {
+            mirrorState.active = false;
+            closeMirrorSocketAndDecoder();
+            setMirrorOverlay(true, "Sessão encerrada", "O tempo limite do espelho acabou. Toque em Iniciar se quiser continuar.");
+            updateMirrorUi();
+          }
+        }, 1000);
+      }
+
+      function connectMirrorWebSocket(ticket, sessionId) {
+        closeMirrorSocketAndDecoder();
+        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const ws = new WebSocket(proto + "//" + window.location.host + "/espelho/ws");
+        ws.binaryType = "arraybuffer";
+        mirrorState.ws = ws;
+        ws.onopen = function () {
+          ws.send(JSON.stringify({ type: "auth", ticket: ticket, session_id: sessionId }));
+          startMirrorTimers();
+        };
+        ws.onmessage = function (ev) {
+          if (typeof ev.data === "string") {
+            try {
+              const msg = JSON.parse(ev.data);
+              if (msg.type === "pong" && mirrorState.lastPingSent) {
+                mirrorState.rttMs = Math.max(0, Date.now() - mirrorState.lastPingSent);
+                if (mStatRtt) mStatRtt.textContent = Math.round(mirrorState.rttMs) + " ms";
+                if (mirrorState.ws && mirrorState.ws.readyState === 1) {
+                  const dq = (mirrorState.decoder && mirrorState.decoder.decodeQueueSize) || 0;
+                  mirrorState.ws.send(JSON.stringify({ type: "telemetry", rtt_ms: mirrorState.rttMs, decode_queue: dq, dropped: 0 }));
+                }
+              } else if (msg.type === "status") {
+                if (msg.state && msg.state !== "active" && msg.state !== "default") {
+                  setMirrorOverlay(true, "Tela protegida do Windows", msg.message || "Desbloqueie no notebook para retomar o espelho.");
+                } else {
+                  setMirrorOverlay(false);
+                }
+              } else if (msg.type === "quality") {
+                mirrorState.resolution = msg.resolution || mirrorState.resolution;
+                if (mStatRes) mStatRes.textContent = mirrorState.resolution;
+              } else if (msg.type === "input_error" && msg.error) {
+                setResult("warn", "Ação bloqueada", msg.error);
+              }
+            } catch (e) {}
+            return;
+          }
+          if (ev.data instanceof ArrayBuffer) {
+            handleMirrorBinaryFrame(ev.data);
+          }
+        };
+        ws.onclose = function () {
+          mirrorState.ws = null;
+          if (mirrorState.active) {
+            setMirrorOverlay(true, "Conexão interrompida", "Toque em Reconectar para retomar o vídeo.");
+          }
+          updateMirrorUi();
+        };
+      }
+
+      async function fetchMirrorStatus() {
+        const token = getToken();
+        if (!token) return;
+        try {
+          const resp = await fetchWithTimeout("/espelho/status", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, 5000);
+          if (!resp.ok) return;
+          const d = await resp.json();
+          mirrorState.hasSecondary = Boolean(d.monitores && d.monitores.tem_secundario);
+          if (!mirrorState.hasSecondary && mirrorState.monitor !== "interno") mirrorState.monitor = "interno";
+          if (mSunWarn) mSunWarn.classList.toggle("hidden", !d.sunshine_ativo);
+          if (d.capacidades && d.capacidades.encoder_name) mirrorState.encoderLabel = d.capacidades.encoder_name;
+          if (d.ativo) {
+            mirrorState.active = true;
+            mirrorState.paused = Boolean(d.pausado);
+            mirrorState.sessionId = d.session_id;
+            mirrorState.monitor = d.monitor || "interno";
+            mirrorState.mode = d.modo || "olhar";
+            mirrorState.expiresAtMs = Date.now() + (Number(d.expira_em_seg || 0) * 1000);
+            if (d.telemetria && d.telemetria.resolution) mirrorState.resolution = d.telemetria.resolution;
+          } else {
+            mirrorState.active = false;
+            mirrorState.paused = false;
+            mirrorState.sessionId = null;
+            mirrorState.mode = "olhar";
+            mirrorState.expiresAtMs = 0;
+          }
+          updateMirrorUi();
+        } catch (e) {}
+      }
+
+      async function startOrReconnectMirror(confirmSunshine) {
+        const token = getToken();
+        if (!token) { showAuthScreen(""); return; }
+        if (mirrorState.active) {
+          const tk = await sendCommand("espelho_ticket", null, mStartBtn, { skipRefresh: true, skipUndo: true });
+          if (tk && tk.ok && tk.stream_ticket) {
+            setMirrorOverlay(true, "Conectando...", "Abrindo transmissão segura.");
+            connectMirrorWebSocket(tk.stream_ticket, tk.session_id);
+          }
+          return;
+        }
+        const minutos = parseInt((mTtlSel && mTtlSel.value) || "15", 10) || 15;
+        const qual = (mQualSel && mQualSel.value) || "automatico";
+        const body = { monitor: mirrorState.monitor, qualidade: qual, modo: "olhar", minutos: minutos };
+        if (confirmSunshine) body.confirmar_sunshine = true;
+        setMirrorOverlay(true, "Iniciando espelho...", "Preparando a captura no notebook.");
+        const res = await sendCommand("espelho_iniciar", body, mStartBtn, { skipRefresh: true, skipUndo: true });
+        if (res && res.needs_confirmation && res.conflict === "sunshine") {
+          openModal({
+            variant: "warn",
+            title: "Sunshine está ativo",
+            desc: res.message || "O Sunshine / Moonlight está em uso. Abrir o espelho junto pode disputar a captura.",
+            confirmText: "Abrir mesmo assim",
+            onConfirm: function () { startOrReconnectMirror(true); }
+          });
+          setMirrorOverlay(true, "Aguardando confirmação", "Prefira o Moonlight para jogos.");
+          return;
+        }
+        if (!res || !res.ok) {
+          setMirrorOverlay(true, "Não consegui iniciar", (res && res.error) || "Confira se o notebook está acordado.");
+          return;
+        }
+        mirrorState.active = true;
+        mirrorState.paused = false;
+        mirrorState.sessionId = res.session_id;
+        mirrorState.mode = res.modo || "olhar";
+        mirrorState.resolution = res.resolucao || "--";
+        mirrorState.expiresAtMs = Date.now() + (Number(res.expira_em_seg || 900) * 1000);
+        updateMirrorUi();
+        connectMirrorWebSocket(res.stream_ticket, res.session_id);
+      }
+
+      function sendMirrorInput(msg) {
+        if (!mirrorState.active || mirrorState.paused || mirrorState.mode !== "controlar") return;
+        if (mirrorState.ws && mirrorState.ws.readyState === 1) {
+          try { mirrorState.ws.send(JSON.stringify(msg)); } catch (e) {}
+        }
+      }
+
+      function clientToNorm(clientX, clientY) {
+        if (!mCanvas) return null;
+        const r = mCanvas.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return null;
+        const x = (clientX - r.left) / r.width;
+        const y = (clientY - r.top) / r.height;
+        if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+        return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+      }
+
+      /* Gestos sem conflito com Touch Tap Guard ou swipe lateral */
+      (function initMirrorGestures() {
+        if (!mStage) return;
+        let g = null;
+        let lastMoveSent = 0;
+        let pinchStartDist = 0;
+        let pinchStartZoom = 1;
+
+        mStage.addEventListener("touchstart", function (ev) {
+          ev.stopPropagation();
+          if (ev.touches.length === 2) {
+            const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+            const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+            pinchStartDist = Math.hypot(dx, dy) || 1;
+            pinchStartZoom = mirrorState.zoom;
+            g = { kind: "two", lastY: (ev.touches[0].clientY + ev.touches[1].clientY) / 2, lastX: (ev.touches[0].clientX + ev.touches[1].clientX) / 2 };
+            return;
+          }
+          if (ev.touches.length !== 1) return;
+          const t = ev.touches[0];
+          const norm = clientToNorm(t.clientX, t.clientY);
+          const timer = setTimeout(function () {
+            if (g && g.kind === "one" && !g.moved && mirrorState.mode === "controlar" && g.norm) {
+              g.longFired = true;
+              sendMirrorInput({ type: "click", x: g.norm.x, y: g.norm.y, botao: "right", duplo: false });
+              if (navigator.vibrate) { try { navigator.vibrate(25); } catch (e) {} }
+            }
+          }, 500);
+          g = { kind: "one", sx: t.clientX, sy: t.clientY, norm: norm, moved: false, longFired: false, dragging: false, timer: timer };
+        }, { passive: false });
+
+        mStage.addEventListener("touchmove", function (ev) {
+          if (!g) return;
+          ev.stopPropagation();
+          ev.preventDefault();
+          if (g.kind === "two" && ev.touches.length === 2) {
+            const d = Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY) || 1;
+            const cy = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
+            const ratio = d / pinchStartDist;
+            if (Math.abs(ratio - 1) > 0.12) {
+              mirrorState.zoom = pinchStartZoom * ratio;
+              applyMirrorCanvasTransform();
+            } else if (mirrorState.mode === "controlar") {
+              const dy = cy - g.lastY;
+              if (Math.abs(dy) >= 6) {
+                sendMirrorInput({ type: "scroll", dy: Math.max(-120, Math.min(120, Math.round(dy * 2))), dx: 0 });
+                g.lastY = cy;
+              }
+            }
+            return;
+          }
+          if (g.kind === "one" && ev.touches.length === 1) {
+            const t = ev.touches[0];
+            const dist = Math.hypot(t.clientX - g.sx, t.clientY - g.sy);
+            if (dist > 10 && !g.moved) {
+              g.moved = true;
+              clearTimeout(g.timer);
+            }
+            if (g.moved && mirrorState.mode === "controlar") {
+              const now = Date.now();
+              if (now - lastMoveSent < 25) return;
+              lastMoveSent = now;
+              const n = clientToNorm(t.clientX, t.clientY);
+              if (!n) return;
+              if (!g.dragging) {
+                g.dragging = true;
+                mirrorState.dragActive = true;
+                sendMirrorInput({ type: "drag", fase: "start", botao: "left", x: n.x, y: n.y });
+              } else {
+                sendMirrorInput({ type: "drag", fase: "move", botao: "left", x: n.x, y: n.y });
+              }
+            }
+          }
+        }, { passive: false });
+
+        function endTouch(ev) {
+          if (!g) return;
+          ev.stopPropagation();
+          if (g.timer) clearTimeout(g.timer);
+          if (g.kind === "one") {
+            if (g.dragging) {
+              mirrorState.dragActive = false;
+              const t = (ev.changedTouches && ev.changedTouches[0]) || null;
+              const n = t ? clientToNorm(t.clientX, t.clientY) : null;
+              sendMirrorInput({ type: "drag", fase: "end", botao: "left", x: n ? n.x : (g.norm ? g.norm.x : 0.5), y: n ? n.y : (g.norm ? g.norm.y : 0.5) });
+            } else if (!g.moved && !g.longFired && g.norm && mirrorState.mode === "controlar") {
+              sendMirrorInput({ type: "click", x: g.norm.x, y: g.norm.y, botao: "left", duplo: false });
+            }
+          }
+          g = null;
+        }
+        mStage.addEventListener("touchend", endTouch, { passive: true });
+        mStage.addEventListener("touchcancel", endTouch, { passive: true });
+
+        /* Mouse/desktop direto no canvas */
+        if (mCanvas) {
+          mCanvas.addEventListener("click", function (ev) {
+            if (mirrorState.mode !== "controlar") return;
+            const n = clientToNorm(ev.clientX, ev.clientY);
+            if (n) sendMirrorInput({ type: "click", x: n.x, y: n.y, botao: "left", duplo: false });
+          });
+          mCanvas.addEventListener("contextmenu", function (ev) {
+            if (mirrorState.mode !== "controlar") return;
+            ev.preventDefault();
+            const n = clientToNorm(ev.clientX, ev.clientY);
+            if (n) sendMirrorInput({ type: "click", x: n.x, y: n.y, botao: "right", duplo: false });
+          });
+          mCanvas.addEventListener("wheel", function (ev) {
+            if (mirrorState.mode !== "controlar") return;
+            ev.preventDefault();
+            const dy = Math.max(-240, Math.min(240, Math.round(-ev.deltaY)));
+            sendMirrorInput({ type: "scroll", dy: dy, dx: 0 });
+          }, { passive: false });
+        }
+      })();
+
+      if (mStartBtn) mStartBtn.addEventListener("click", function () { startOrReconnectMirror(false); });
+      if (mStopBtn) mStopBtn.addEventListener("click", async function () {
+        closeMirrorSocketAndDecoder();
+        await sendCommand("espelho_parar", null, mStopBtn, { skipRefresh: true, skipUndo: true });
+        mirrorState.active = false;
+        mirrorState.paused = false;
+        mirrorState.mode = "olhar";
+        mirrorState.expiresAtMs = 0;
+        mirrorState.zoom = 1;
+        applyMirrorCanvasTransform();
+        setMirrorOverlay(true, "Espelho encerrado", "A captura foi parada no notebook e os recursos foram liberados.");
+        updateMirrorUi();
+      });
+      if (mPauseBtn) mPauseBtn.addEventListener("click", async function () {
+        const nextPause = !mirrorState.paused;
+        const r = await sendCommand(nextPause ? "espelho_pausar" : "espelho_retomar", null, mPauseBtn, { skipRefresh: true, skipUndo: true });
+        if (r && r.ok) {
+          mirrorState.paused = nextPause;
+          setMirrorOverlay(nextPause, "Espelho pausado", "Toque em Retomar para voltar a ver ao vivo.");
+          updateMirrorUi();
+        }
+      });
+      if (mModeBtn) mModeBtn.addEventListener("click", async function () {
+        const nextMode = mirrorState.mode === "controlar" ? "olhar" : "controlar";
+        const r = await sendCommand("espelho_configurar", { modo: nextMode }, mModeBtn, { skipRefresh: true, skipUndo: true });
+        if (r && r.ok) {
+          mirrorState.mode = nextMode;
+          updateMirrorUi();
+        }
+      });
+      document.querySelectorAll("[data-mirror-mon]").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          const mon = btn.getAttribute("data-mirror-mon");
+          mirrorState.monitor = mon;
+          if (mirrorState.active) {
+            await sendCommand("espelho_configurar", { monitor: mon }, btn, { skipRefresh: true, skipUndo: true });
+          }
+          updateMirrorUi();
+        });
+      });
+      if (mQualSel) mQualSel.addEventListener("change", async function () {
+        mirrorState.quality = mQualSel.value;
+        if (mirrorState.active) {
+          await sendCommand("espelho_configurar", { qualidade: mQualSel.value }, null, { skipRefresh: true, skipUndo: true });
+        }
+      });
+      function toggleMirrorFullscreen(forceOff) {
+        if (!mStage) return;
+        const next = forceOff ? false : !mStage.classList.contains("is-fullscreen");
+        mStage.classList.toggle("is-fullscreen", next);
+        if (mFsExit) mFsExit.classList.toggle("hidden", !next);
+      }
+      if (mFsBtn) mFsBtn.addEventListener("click", function () { toggleMirrorFullscreen(false); });
+      if (mFsExit) mFsExit.addEventListener("click", function () { toggleMirrorFullscreen(true); });
+      if (mKbdBtn) mKbdBtn.addEventListener("click", function () {
+        if (mKbdPanel) mKbdPanel.classList.toggle("hidden");
+      });
+      const mTextForm = document.getElementById("mirror-text-form");
+      if (mTextForm) mTextForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const inp = document.getElementById("mirror-text-input");
+        const val = inp ? inp.value : "";
+        if (!val) return;
+        sendMirrorInput({ type: "text", texto: val, enviar_enter: false });
+        if (inp) inp.value = "";
+      });
+      document.querySelectorAll("[data-mirror-key]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          sendMirrorInput({ type: "key", tecla: btn.getAttribute("data-mirror-key") });
+        });
+      });
+      if (mLockBtn) mLockBtn.addEventListener("click", function () {
+        openModal({
+          variant: "warn",
+          title: "Bloquear o notebook agora?",
+          desc: "A sessão do Windows será bloqueada e o espelho vai pausar automaticamente.",
+          confirmText: "Bloquear PC",
+          onConfirm: function () { sendCommand("bloquear", null, mLockBtn, { skipRefresh: true, skipUndo: true }); }
+        });
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden" && mirrorState.active && !mirrorState.paused) {
+          mirrorState.hiddenTimer = setTimeout(function () {
+            if (document.visibilityState === "hidden" && mirrorState.active && !mirrorState.paused) {
+              sendCommand("espelho_pausar", null, null, { skipRefresh: true, skipUndo: true }).then(function () {
+                mirrorState.paused = true; updateMirrorUi();
+              }).catch(function () {});
+            }
+          }, 3000);
+        } else if (document.visibilityState === "visible" && mirrorState.hiddenTimer) {
+          clearTimeout(mirrorState.hiddenTimer);
+          mirrorState.hiddenTimer = null;
+        }
       });
 
       /* --- BOOT --- */

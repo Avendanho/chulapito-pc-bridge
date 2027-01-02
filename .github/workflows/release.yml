@@ -92,6 +92,7 @@ jobs:
           $p = Start-Process -FilePath $exe -ArgumentList "/S", "/D=$tmp", "--no-start" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Instalador silencioso falhou: $($p.ExitCode)" }
           if (-not (Test-Path "$tmp\python\pythonw.exe")) { throw "pythonw.exe embutido ausente!" }
+          if (-not (Test-Path "$tmp\bridge\bin\ChulapitoMirrorHelper.exe")) { throw "ChulapitoMirrorHelper.exe ausente!" }
           if (-not (Test-Path "$tmp\data\token.txt")) { throw "token.txt nao criado!" }
           if (-not (Test-Path "$tmp\data\config.json")) { throw "config.json nao criado!" }
           $py = "$tmp\python\python.exe"
@@ -111,24 +112,25 @@ jobs:
           $ver = $env:VER
           $tag = $env:GITHUB_REF_NAME
           $notes = @"
-          ## Chulapito PC Bridge v$ver — Entrada simplificada para Windows
+          ## Chulapito PC Bridge v$ver — Espelho em tempo real + Entrada simplificada
 
           ### Comece em 3 passos
-          1. Baixe **ChulapitoPCBridge-Setup-$ver-Windows-x64.exe** abaixo (já traz Python 3.12 oficial embutido).
+          1. Baixe **ChulapitoPCBridge-Setup-$ver-Windows-x64.exe** abaixo (já traz Python 3.12 oficial e helper nativo de espelho H.264 embutidos).
           2. Execute o instalador guiado (se o Windows mostrar SmartScreen, clique em *Mais informações → Executar assim mesmo*).
           3. No assistente aberto no navegador, escolha seus apps e aponte a câmera do celular para o QR Code na sua rede privada Tailscale.
 
           ### Novidades desta versão
-          - **Pacote único sem dependências manuais** (`Setup.exe` + `ZIP` portátil + `SHA256SUMS.txt`).
-          - **Assistente inicial em 5 passos** dentro do painel (sem editar JSON).
-          - **QR Code SVG 100% offline** para conectar celular (`#parear=`) e convite temporário de convidado (`#code=`).
-          - **Diagnóstico em 1 botão (`Conferir tudo`)** com orientações em português simples.
-          - **Atualizador unificado** com verificação SHA-256, backup automático e rollback se algo falhar.
-          - **Desinstalação limpa** perguntando se deseja manter configurações e histórico.
+          - **Espelho em tempo real dos dois monitores** dentro do painel web: escolha **Notebook**, **2º monitor** ou **Os dois** lado a lado.
+          - **Vídeo H.264 de baixa latência** via Windows Media Foundation + WebSocket + WebCodecs no navegador (fallback JPEG automático quando necessário).
+          - **Seguro por padrão**: sempre abre em **Somente olhar**; modo **Controlar** com clique, clique direito, arrasto (com soltura automática ao desconectar), rolagem de 2 dedos, zoom por pinça e teclado virtual fixo.
+          - **Qualidade adaptativa** (**Automático**, **Leve**, **Equilibrado**, **Nítido**), indicador visível no notebook excluído da captura (`WDA_EXCLUDEFROMCAPTURE`) e pausa automática na tela de bloqueio / UAC.
+          - **Privacidade estrita**: ticket único de 60s em RAM (nunca token na URL), convidado bloqueado, sessões com tempo limite (5–60 min) e histórico sem quadros, textos ou títulos.
+          - **Diagnóstico atualizado** com o 7º item (**Espelho de tela**) + toda a entrada simplificada e atualizador seguro da v2.0.0.
 
           ### Segurança e limites honestos
           - Sem token, sem chave privada e sem APK anexados nesta release.
           - Funciona somente na sua rede privada (sem portas públicas e sem Funnel).
+          - Para jogos competitivos, prefira Sunshine / Moonlight. Em telas protegidas (UAC / bloqueio), o espelho pausa até desbloquear no notebook.
           - O app Android continua opcional e enxuto; o painel web já tem todas as funções.
           "@
           $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"

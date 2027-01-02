@@ -91,8 +91,38 @@ def _add_file_deterministic(zf: zipfile.ZipFile, src: Path, arcname: str) -> Non
     zf.writestr(zi, src.read_bytes())
 
 
-def build_portable_zip(out_zip: Path) -> Path:
+def build_mirror_helper(out_exe: Path) -> Path:
+    csc = _find_csc_exe()
+    if not csc:
+        raise SystemExit("csc.exe (.NET Framework 4.x) nao encontrado neste Windows.")
+    cs_src = REPO_ROOT / "installer" / "ChulapitoMirrorHelper.cs"
+    if not cs_src.is_file():
+        raise SystemExit("installer/ChulapitoMirrorHelper.cs ausente.")
+    out_exe.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        str(csc),
+        "/nologo",
+        "/optimize+",
+        "/unsafe",
+        "/platform:x64",
+        "/target:exe",
+        f"/out:{out_exe}",
+        "/r:System.dll",
+        "/r:System.Core.dll",
+        "/r:System.Drawing.dll",
+        str(cs_src),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, shell=False)
+    if res.returncode != 0:
+        raise SystemExit(f"Falha ao compilar ChulapitoMirrorHelper.exe:\n{res.stdout}\n{res.stderr}")
+    return out_exe
+
+
+def build_portable_zip(out_zip: Path, extra_files: list[tuple[Path, str]] | None = None) -> Path:
     items = _iter_allowlisted_files()
+    if extra_files:
+        items.extend(extra_files)
+    items.sort(key=lambda t: t[1])
     out_zip.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for src, arcname in items:
@@ -245,9 +275,22 @@ def verify_artifacts(out_dir: Path, ver: str) -> None:
     zip_path = out_dir / f"ChulapitoPCBridge-{ver}-Windows-x64.zip"
     with zipfile.ZipFile(zip_path, "r") as zf:
         names = zf.namelist()
-        for req in ("VERSION", "bridge/server.py", "bridge/onboarding.py", "bridge/updater.py", "web/painel.html", "web/sw.js"):
+        required = (
+            "VERSION",
+            "bridge/server.py",
+            "bridge/onboarding.py",
+            "bridge/updater.py",
+            "bridge/mirror_geometry.py",
+            "bridge/mirror_system.py",
+            "bridge/mirror_stream.py",
+            "web/painel.html",
+            "web/sw.js",
+        )
+        for req in required:
             if req not in names:
                 raise SystemExit(f"Arquivo obrigatorio ausente no ZIP: {req}")
+        if os.name == "nt" and "bridge/bin/ChulapitoMirrorHelper.exe" not in names:
+            raise SystemExit("Helper nativo bridge/bin/ChulapitoMirrorHelper.exe ausente no ZIP!")
         for n in names:
             parts = n.replace("\\", "/").split("/")
             if any(p.lower() in FORBIDDEN_NAMES for p in parts):
@@ -270,7 +313,13 @@ def main(argv: list[str] | None = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     zip_path = out_dir / f"ChulapitoPCBridge-{ver}-Windows-x64.zip"
-    build_portable_zip(zip_path)
+    with tempfile.TemporaryDirectory(prefix="chu_helper_") as htd:
+        extra_files: list[tuple[Path, str]] = []
+        if os.name == "nt" and _find_csc_exe() is not None:
+            helper_exe = Path(htd) / "ChulapitoMirrorHelper.exe"
+            build_mirror_helper(helper_exe)
+            extra_files.append((helper_exe, "bridge/bin/ChulapitoMirrorHelper.exe"))
+        build_portable_zip(zip_path, extra_files=extra_files)
     artifacts = [zip_path]
 
     if not args.skip_exe and os.name == "nt":
