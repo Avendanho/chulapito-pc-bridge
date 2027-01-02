@@ -1,4 +1,4 @@
-const SHELL_CACHE = "chulapito-shell-v23";
+const SHELL_CACHE = "chulapito-shell-v24";
 const PANEL_NETWORK_TIMEOUT_MS = 1800;
 const ASSET_NETWORK_TIMEOUT_MS = 2500;
 const SHELL_ASSETS = [
@@ -105,7 +105,8 @@ self.addEventListener("fetch", (event) => {
     "/clipboard", "/downloads", "/capturas", "/captura",
     "/tela-viva", "/jogos/perfis", "/foco",
     "/saude", "/intencoes", "/convidado", "/convidados",
-    "/audio", "/baterias"
+    "/audio", "/baterias",
+    "/onboarding", "/setup", "/diagnostico", "/atualizacao"
   ];
   if (noCachePrefixes.some((p) => url.pathname === p || url.pathname.startsWith(p + "/"))) {
     return;

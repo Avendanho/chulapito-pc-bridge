@@ -20,10 +20,16 @@ jobs:
           python-version: "3.12"
 
       - name: Verificar sintaxe Python
-        run: python -m py_compile bridge/server.py bridge/wake_monitor.py bridge/win_audio.py bridge/win_system.py bridge/bridge_features.py bridge/download_manager.py bridge/screen_capture.py bridge/etapa3_features.py bridge/ambient_display.py bridge/etapa4_features.py bridge/etapa_a_audio.py bridge/youtube_search.py tests/test_bridge.py tests/test_wake_monitor.py tests/test_youtube_search.py tests/test_video_player_fullscreen.py tests/test_etapa1_security.py tests/test_etapa2_security.py tests/test_etapa3_security.py tests/test_etapa4_security.py tests/test_etapa_a_security.py tests/test_capture_destinations.py
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path bridge, scripts, tests -Filter *.py -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          python -m py_compile @files
 
       - name: Executar testes automatizados
         run: python -m unittest discover -s tests -v
+
+      - name: Validar empacotamento e SHA256SUMS (modo CI rapido)
+        run: python scripts/build_release.py --out dist --skip-python-download --verify
 
   build-android-check:
     runs-on: ubuntu-latest

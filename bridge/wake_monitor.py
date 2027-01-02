@@ -195,6 +195,7 @@ def _query_powercfg_lastwake():
             timeout=4,
             shell=False,
             stdin=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if r.returncode == 0 and r.stdout:
             return _clean_short(r.stdout, 240)
@@ -234,6 +235,7 @@ def query_latest_windows_wake_event(include_lastwake=True):
             timeout=6,
             shell=False,
             stdin=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if r.returncode == 0 and r.stdout.strip():
             data = json.loads(r.stdout.strip().splitlines()[-1])

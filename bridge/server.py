@@ -22,16 +22,29 @@ import download_manager
 import etapa3_features
 import etapa4_features
 import etapa_a_audio
+import installer
+import onboarding
 import screen_capture
+import updater
+import version
 import wake_monitor
 import youtube_search
 
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
 BRIDGE_DIR = Path(__file__).resolve().parent
 BASE = BRIDGE_DIR.parent
+_ENV_DATA_DIR = os.environ.get("CHULAPITO_DATA_DIR", "").strip()
+DATA_DIR = Path(_ENV_DATA_DIR).resolve() if _ENV_DATA_DIR else BASE
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 WEB_DIR = BASE / "web"
-CONFIG_PATH = BASE / "config.json"
+CONFIG_PATH = DATA_DIR / "config.json"
 CONFIG_EXAMPLE_PATH = BASE / "config.example.json"
-TOKEN_PATH = BASE / "token.txt"
+TOKEN_PATH = DATA_DIR / "token.txt"
+APP_VERSION = version.read_version(BASE)
 PANEL_PATH = WEB_DIR / "painel.html"
 CONVIDADO_PATH = WEB_DIR / "convidado.html"
 ICONS_DIR = WEB_DIR / "icons"
@@ -463,24 +476,18 @@ kernel32.CloseHandle.restype = wintypes.BOOL
 
 
 def load_config():
-    if not CONFIG_PATH.exists():
-        raise SystemExit(
-            f"Arquivo {CONFIG_PATH.name} nao encontrado na raiz do projeto. "
-            f"Copie {CONFIG_EXAMPLE_PATH.name} para {CONFIG_PATH.name}, ajuste os caminhos do seu PC e tente novamente."
-        )
-    with CONFIG_PATH.open("r", encoding="utf-8-sig") as f:
-        return json.load(f)
+    cfg, _created = onboarding.ensure_config_exists(CONFIG_PATH, CONFIG_EXAMPLE_PATH)
+    return cfg
 
 
 def load_or_create_token():
-    if TOKEN_PATH.exists():
-        token = TOKEN_PATH.read_text(encoding="utf-8-sig").strip()
-        if token:
-            return token
-    token = secrets.token_urlsafe(32)
-    TOKEN_PATH.write_text(token, encoding="utf-8")
-    print("Token criado em token.txt. Guarde esse arquivo, nao compartilhe.")
+    token, created = onboarding.load_or_create_token_safe(TOKEN_PATH)
+    if created:
+        print("Chave de acesso criada com seguranca em token.txt.", flush=True)
     return token
+
+
+CONFIG_LOCK = threading.RLock()
 
 
 def validate_host(host):
@@ -503,11 +510,20 @@ TOKEN = load_or_create_token()
 HOST = validate_host(CONFIG.get("host", "127.0.0.1"))
 PORT = int(CONFIG.get("port", 8765))
 COMMANDS = CONFIG.get("commands", {})
+if not isinstance(COMMANDS, dict):
+    COMMANDS = {}
+for _builtin_k, _builtin_v in onboarding.BUILTIN_SYSTEM_COMMANDS.items():
+    COMMANDS.setdefault(_builtin_k, dict(_builtin_v))
 CLOSABLE_APPS = CONFIG.get("closable_apps", [])
 CLOSE_GRACE_SECONDS = float(CONFIG.get("close_grace_seconds", 5))
 BROWSER_PATH = os.path.expandvars(
     str(CONFIG.get("browser_path", r"%PROGRAMFILES%\Google\Chrome\Application\chrome.exe")).strip()
 )
+
+
+def get_browser_process_names():
+    name = Path(BROWSER_PATH).name.lower() if BROWSER_PATH else "chrome.exe"
+    return {name or "chrome.exe"}
 DOWNLOADS_DIR = Path(
     os.path.expandvars(str(CONFIG.get("downloads_dir", r"%USERPROFILE%\Downloads\Chulapito")).strip())
 )
@@ -1385,7 +1401,7 @@ def close_other_streamings(target_service, target_surface):
     with STREAMING_LOCK:
         tracked = _load_tracked_streaming_windows()
 
-    chrome_wins = list_visible_windows_for_processes({"chrome.exe"})
+    chrome_wins = list_visible_windows_for_processes(get_browser_process_names())
     edge_wins = list_visible_windows_for_processes({"msedge.exe"})
 
     # Mapa de hwnds rastreados criados pela ponte por servico/superficie
@@ -1558,7 +1574,7 @@ def close_all_streamings():
     # fechando primeiro Store apps (Prime/Crunchy) e janelas rastreadas do Chrome (YouTube/Prime/Crunchy).
     with STREAMING_LOCK:
         tracked = _load_tracked_streaming_windows()
-    chrome_wins = list_visible_windows_for_processes({"chrome.exe"})
+    chrome_wins = list_visible_windows_for_processes(get_browser_process_names())
     edge_wins = list_visible_windows_for_processes({"msedge.exe"})
 
     tracked_chrome_by_hwnd = {}
@@ -1677,7 +1693,7 @@ def get_active_streaming_info():
                     "monitor": mon["device"] if mon else "desconhecido",
                     "fullscreen": is_window_fullscreen(hwnd),
                 }
-    chrome_wins = list_visible_windows_for_processes({"chrome.exe"})
+    chrome_wins = list_visible_windows_for_processes(get_browser_process_names())
     for svc, entries in tracked.items():
         for item in entries:
             if item.get("surface") == "chrome" and item["hwnd"] in chrome_wins:
@@ -1866,6 +1882,13 @@ def build_live_state():
         "sunshine_rodando": is_sunshine_running(),
         "online_desde": SERVER_STARTED_AT,
         "uptime_segundos": int(time.monotonic() - SERVER_STARTED_MONO),
+        "versao": APP_VERSION,
+        "nome_notebook": onboarding.get_notebook_name(CONFIG),
+        "onboarding_concluido": onboarding.is_onboarding_completed(CONFIG),
+        "apps_habilitados": onboarding.get_enabled_apps(CONFIG),
+        "servicos_cinema": onboarding.get_enabled_cinema_services(CONFIG),
+        "atualizacao_disponivel": bool(BRIDGE_UPDATER.get_cached_summary().get("disponivel", False)),
+        "atualizacao": BRIDGE_UPDATER.get_cached_summary(),
     }
 
 
@@ -1889,6 +1912,7 @@ SENSITIVE_HISTORY_COMMANDS = frozenset({
     "enviar_texto", "digitar_texto", "clipboard_ler", "clipboard_escrever",
     "tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir",
     "convidado_criar", "convidado_revogar",
+    "pareamento_criar", "pareamento_cancelar", "onboarding_salvar",
 })
 
 
@@ -2037,6 +2061,18 @@ def safe_history_summary(cmd_name, payload_res):
         return f"convidado criado ({payload_res.get('minutos', '?')} min)" if payload_res.get("ok") else "falha ao criar convidado"
     if cmd_name == "convidado_revogar":
         return "convidado revogado" if payload_res.get("ok") else "falha ao revogar convidado"
+    if cmd_name == "onboarding_salvar":
+        return "configuracao inicial salva" if payload_res.get("ok") else "falha na configuracao inicial"
+    if cmd_name == "pareamento_criar":
+        return "codigo de conexao temporario gerado" if payload_res.get("ok") else "falha ao gerar codigo de conexao"
+    if cmd_name == "pareamento_cancelar":
+        return "codigo de conexao cancelado"
+    if cmd_name == "rede_privada_configurar":
+        return "rede privada ativada" if payload_res.get("ok") else "rede privada pendente"
+    if cmd_name == "atualizar_ponte":
+        return f"atualizacao v{payload_res.get('nova_versao', '?')}" if payload_res.get("ok") else "atualizacao nao aplicada"
+    if cmd_name == "diagnostico_resolver":
+        return "ajuste do diagnostico aplicado" if payload_res.get("ok") else "ajuste nao aplicado"
     if cmd_name in ("tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir"):
         return "tela viva atualizada" if payload_res.get("ok") else "falha ao atualizar tela viva"
     if cmd_name == "capturar_tela":
@@ -3032,7 +3068,7 @@ def _format_video_position(seconds):
 
 
 def run_command(name, payload_data=None):
-    global ACTIVE_SCENE, LAST_STREAMING_SERVICE
+    global ACTIVE_SCENE, LAST_STREAMING_SERVICE, CONFIG, COMMANDS, BROWSER_PATH, CLOSABLE_APPS
     payload_data = payload_data or {}
     spec = COMMANDS.get(name)
     if not isinstance(spec, dict):
@@ -3106,7 +3142,7 @@ def run_command(name, payload_data=None):
             close_info = close_other_streamings(streaming_svc, target_surface="chrome")
 
         before_hwnds = (
-            set(list_visible_windows_for_processes({"chrome.exe"}).keys()) if secondary_fs else set()
+            set(list_visible_windows_for_processes(get_browser_process_names()).keys()) if secondary_fs else set()
         )
         ok, msg = open_url_in_chrome(valid_url, new_window=secondary_fs)
         if not ok:
@@ -3117,7 +3153,7 @@ def run_command(name, payload_data=None):
         if secondary_fs:
             use_f11 = streaming_svc != "youtube"
             placed = place_streaming_window(
-                {"chrome.exe"},
+                get_browser_process_names(),
                 before_hwnds,
                 title_hints=spec.get("window_title_hints", []),
                 allow_existing_match=False,
@@ -3160,7 +3196,7 @@ def run_command(name, payload_data=None):
             close_info = close_other_streamings(streaming_svc, target_surface="chrome")
 
         before_hwnds = (
-            set(list_visible_windows_for_processes({"chrome.exe"}).keys()) if secondary_fs else set()
+            set(list_visible_windows_for_processes(get_browser_process_names()).keys()) if secondary_fs else set()
         )
         ok, msg = open_url_in_chrome(valid_url, new_window=secondary_fs)
         if not ok:
@@ -3172,7 +3208,7 @@ def run_command(name, payload_data=None):
             is_yt_video = streaming_svc == "youtube" and _is_youtube_video_url(valid_url)
             use_f11 = streaming_svc != "youtube"
             placed = place_streaming_window(
-                {"chrome.exe"}, before_hwnds, allow_existing_match=False, use_f11=use_f11
+                get_browser_process_names(), before_hwnds, allow_existing_match=False, use_f11=use_f11
             )
             all_warnings.extend(placed.get("warnings", []))
             if is_yt_video and placed.get("window_hwnd"):
@@ -3375,14 +3411,14 @@ def run_command(name, payload_data=None):
 
         # 6) Fechar streamings anteriores (sem tocar em abas de trabalho) e abrir no 2o monitor em tela cheia
         close_info = close_all_streamings()
-        before_hwnds = set(list_visible_windows_for_processes({"chrome.exe"}).keys())
+        before_hwnds = set(list_visible_windows_for_processes(get_browser_process_names()).keys())
         ok, msg = open_url_in_chrome(final_url, new_window=True)
         if not ok:
             return 500, {"ok": False, "error": msg, "command": name, "servico": target_svc}
 
         use_f11 = target_svc != "youtube"
         placed = place_streaming_window(
-            {"chrome.exe"}, before_hwnds, allow_existing_match=False, use_f11=use_f11
+            get_browser_process_names(), before_hwnds, allow_existing_match=False, use_f11=use_f11
         )
         all_warnings = list(close_info["avisos"]) + list(placed.get("warnings", []))
         if placed.get("window_hwnd"):
@@ -3654,7 +3690,7 @@ def run_command(name, payload_data=None):
         if streaming_svc:
             return run_command("abrir_video", {"command": "abrir_video", "url": valid_url})
 
-        before_hwnds = set(list_visible_windows_for_processes({"chrome.exe"}).keys())
+        before_hwnds = set(list_visible_windows_for_processes(get_browser_process_names()).keys())
         ok, msg = open_url_in_chrome(valid_url, new_window=True)
         if not ok:
             return 500, {"ok": False, "error": msg, "command": name}
@@ -3667,7 +3703,7 @@ def run_command(name, payload_data=None):
             target_mon = next((m for m in monitors if m["primary"]), None)
 
         warnings = []
-        win = wait_for_streaming_window({"chrome.exe"}, before_hwnds, timeout_seconds=7.0, allow_existing_match=False)
+        win = wait_for_streaming_window(get_browser_process_names(), before_hwnds, timeout_seconds=7.0, allow_existing_match=False)
         placed_info = {}
         if win and target_mon:
             time.sleep(0.25)
@@ -3984,6 +4020,74 @@ def run_command(name, payload_data=None):
             "backup": info,
             "message": f"Backup criado em backups\\{info['name']} (token.txt nao incluido)",
         }
+
+    if action == "onboarding_salvar":
+        with CONFIG_LOCK:
+            st_o, res_o, updated_cfg = onboarding.apply_onboarding_config(
+                CONFIG_PATH,
+                CONFIG,
+                payload_data if isinstance(payload_data, dict) else {},
+                validate_https_url_fn=validate_https_url,
+            )
+            if st_o == 200 and updated_cfg is not None:
+                CONFIG = updated_cfg
+                COMMANDS = CONFIG.setdefault("commands", {})
+                for _bk, _bv in onboarding.BUILTIN_SYSTEM_COMMANDS.items():
+                    COMMANDS.setdefault(_bk, dict(_bv))
+                BROWSER_PATH = os.path.expandvars(
+                    str(CONFIG.get("browser_path", r"%PROGRAMFILES%\Google\Chrome\Application\chrome.exe")).strip()
+                )
+                CLOSABLE_APPS = CONFIG.get("closable_apps", CLOSABLE_APPS)
+        return st_o, res_o
+
+    if action == "pareamento_criar":
+        ts_info = onboarding.probe_tailscale_status(port=PORT)
+        pair = PAIRING_MANAGER.create_phone_pairing(ts_info, ttl_sec=180)
+        return 200, {
+            "ok": True,
+            "command": name,
+            "code": pair["code"],
+            "fragment": pair["fragment"],
+            "path": pair["path"],
+            "qr_url": pair["qr_url"],
+            "expires_in_sec": pair["expires_in_sec"],
+            "tailscale_pronto": pair["tailscale_pronto"],
+            "message": (
+                "QR Code temporário pronto! Aponte a câmera do celular."
+                if pair["tailscale_pronto"]
+                else "Código temporário pronto. Ative o Tailscale para abrir pelo QR Code fora do computador."
+            ),
+        }
+
+    if action == "pareamento_cancelar":
+        c_res = PAIRING_MANAGER.cancel_phone_pairing()
+        return 200, {"ok": True, "command": name, **c_res, "message": "Código de conexão cancelado."}
+
+    if action == "rede_privada_configurar":
+        return onboarding.configure_private_network(port=PORT)
+
+    if action == "atualizar_ponte":
+        return BRIDGE_UPDATER.apply_update()
+
+    if action == "diagnostico_resolver":
+        acao = str((payload_data or {}).get("acao") or "").strip()
+        if acao == "instalar_inicializacao":
+            try:
+                installer._default_register_autostart(BASE, DATA_DIR)
+                return 200, {
+                    "ok": True,
+                    "command": name,
+                    "message": "Inicialização automática ativada! A ponte vai subir sozinha ao ligar o notebook.",
+                }
+            except Exception:
+                return 500, {
+                    "ok": False,
+                    "command": name,
+                    "error": "Não foi possível ativar a inicialização automática agora.",
+                }
+        if acao == "ativar_tailscale_serve":
+            return onboarding.configure_private_network(port=PORT)
+        return 400, {"ok": False, "command": name, "error": "Ação de diagnóstico não permitida."}
 
     if action == "desfazer_ultimo_modo":
         with SCENE_LOCK:
@@ -4634,14 +4738,14 @@ def run_command(name, payload_data=None):
         if err:
             erros.append(f"Canvas: {err}")
         else:
-            before_hwnds = set(list_visible_windows_for_processes({"chrome.exe"}).keys())
+            before_hwnds = set(list_visible_windows_for_processes(get_browser_process_names()).keys())
             ok, msg = open_url_in_chrome(canvas_url, new_window=True, profile_directory=chrome_profile)
             if ok:
                 abertos.append(f"Canvas ({canvas_url}, perfil {chrome_profile})")
                 monitors = get_monitors()
                 primary_mon = next((m for m in monitors if m["primary"]), None)
                 win = wait_for_streaming_window(
-                    {"chrome.exe"}, before_hwnds, timeout_seconds=8.0, allow_existing_match=False
+                    get_browser_process_names(), before_hwnds, timeout_seconds=8.0, allow_existing_match=False
                 )
                 if win:
                     if primary_mon:
@@ -4819,7 +4923,11 @@ class BridgeServer(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
-        sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+        if sys.stderr is not None:
+            try:
+                sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+            except Exception:
+                pass
 
     def send_json(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -4866,9 +4974,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
         if path == "/health":
-            self.send_json(200, {"ok": True, "service": "chulapito-pc-bridge"})
+            self.send_json(200, {"ok": True, "service": "chulapito-pc-bridge", "version": APP_VERSION})
             return
         if path in ("/painel", "/painel/"):
+            qs_p = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if any(k in qs_p for k in ("token", "setup", "bootstrap", "parear", "code", "codigo")):
+                self.send_json(400, {"ok": False, "error": "nao envie codigo ou chave pela query string; use o fragmento #"})
+                return
             if not PANEL_PATH.exists():
                 self.send_json(404, {"ok": False, "error": "painel.html nao encontrado"})
                 return
@@ -5134,10 +5246,93 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.send_json(200, {"ok": True, "online_desde": SERVER_STARTED_AT, "items": win_system.get_history(80)})
             return
+        if path == "/onboarding/detectar":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            mons = get_monitors()
+            self.send_json(200, onboarding.build_onboarding_detection(CONFIG, monitors_count=len(mons), port=PORT))
+            return
+        if path == "/diagnostico":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            self.send_json(
+                200,
+                onboarding.build_diagnostics_report(
+                    cfg=CONFIG,
+                    token_path=TOKEN_PATH,
+                    token_loaded=bool(TOKEN),
+                    panel_path=PANEL_PATH,
+                    port=PORT,
+                    uptime_sec=int(time.monotonic() - SERVER_STARTED_MONO),
+                    version=APP_VERSION,
+                ),
+            )
+            return
+        if path == "/atualizacao":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            qs_u = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            force_chk = str(qs_u.get("forcar", ["0"])[0]).strip() in ("1", "true", "sim")
+            self.send_json(200, BRIDGE_UPDATER.check_for_update(force=force_chk))
+            return
         self.send_json(404, {"ok": False, "error": "rota nao encontrada"})
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
+        if path == "/setup/bootstrap":
+            if not onboarding.is_strict_direct_localhost(self, PORT):
+                self.send_json(403, {"ok": False, "error": "A configuracao automatica inicial funciona somente direto neste notebook."})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                self.send_json(400, {"ok": False, "error": "Content-Length invalido"})
+                return
+            if length <= 0 or length > 1024:
+                self.send_json(400, {"ok": False, "error": "requisicao invalida"})
+                return
+            try:
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+            except Exception:
+                self.send_json(400, {"ok": False, "error": "json invalido"})
+                return
+            code = data.get("code", "") if isinstance(data, dict) else ""
+            client_ip = self.client_address[0] if self.client_address else "127.0.0.1"
+            st, ok, msg = PAIRING_MANAGER.consume_localhost_bootstrap(code, client_ip=client_ip)
+            if not ok:
+                self.send_json(st, {"ok": False, "error": msg})
+                return
+            self.send_json(200, {"ok": True, "token": TOKEN, "onboarding_concluido": onboarding.is_onboarding_completed(CONFIG)})
+            return
+        if path == "/setup/parear":
+            if onboarding.is_funnel_request(self):
+                self.send_json(403, {"ok": False, "error": "Conexao publica bloqueada. Use apenas a rede privada."})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                self.send_json(400, {"ok": False, "error": "Content-Length invalido"})
+                return
+            if length <= 0 or length > 1024:
+                self.send_json(400, {"ok": False, "error": "requisicao invalida"})
+                return
+            try:
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+            except Exception:
+                self.send_json(400, {"ok": False, "error": "json invalido"})
+                return
+            code = data.get("code", "") if isinstance(data, dict) else ""
+            fwd = str(self.headers.get("X-Forwarded-For") or self.headers.get("Tailscale-User-Login") or "")
+            client_key = f"{self.client_address[0] if self.client_address else 'local'}|{fwd[:64]}"
+            st, ok, msg = PAIRING_MANAGER.consume_phone_pairing(code, client_key=client_key)
+            if not ok:
+                self.send_json(st, {"ok": False, "error": msg})
+                return
+            self.send_json(200, {"ok": True, "token": TOKEN, "nome_notebook": onboarding.get_notebook_name(CONFIG)})
+            return
         if path == "/convidado/command":
             guest_code = self.headers.get("X-Chulapito-Guest", "")
             client_ip = self.client_address[0] if self.client_address else "local"
@@ -5479,25 +5674,109 @@ FOCUS_MANAGER = etapa3_features.FocusSessionManager(
 )
 HEALTH_TRACKER = etapa4_features.HealthPeakTracker()
 PRESENCE_TRACKER = etapa4_features.PresenceTracker(peer_hint="MeuCelular", tolerance_minutes=5)
-GUEST_MANAGER = etapa4_features.GuestSessionManager(BASE / "convidado_sessoes.json")
+GUEST_MANAGER = etapa4_features.GuestSessionManager(DATA_DIR / "convidado_sessoes.json")
+PAIRING_MANAGER = onboarding.PairingManager(pending_file=DATA_DIR / ".bootstrap_pending")
+_ACTIVE_HTTP_SERVER = None
+
+
+def _schedule_self_restart():
+    time.sleep(1.8)
+    srv = _ACTIVE_HTTP_SERVER
+    try:
+        if srv is not None:
+            srv.shutdown()
+    except Exception:
+        pass
+    try:
+        py_exe = sys.executable
+        env = os.environ.copy()
+        env["CHULAPITO_DATA_DIR"] = str(DATA_DIR)
+        subprocess.Popen(
+            [py_exe, str(Path(__file__).resolve())],
+            cwd=str(BASE),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            shell=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except Exception:
+        pass
+
+
+BRIDGE_UPDATER = updater.BridgeUpdater(
+    BASE,
+    current_version=APP_VERSION,
+    data_dir=DATA_DIR,
+    backups_dir=DATA_DIR / "backups",
+    on_restart_fn=_schedule_self_restart,
+)
+
+
+def _run_self_check():
+    if not PANEL_PATH.exists():
+        return 1
+    try:
+        chk_srv = BridgeServer(("127.0.0.1", 0), Handler)
+        cport = chk_srv.server_address[1]
+        t = threading.Thread(target=chk_srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            import urllib.request as _ur
+            with _ur.urlopen(f"http://127.0.0.1:{cport}/health", timeout=4) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                return 0 if (resp.status == 200 and data.get("ok") is True) else 1
+        finally:
+            chk_srv.shutdown()
+            chk_srv.server_close()
+    except Exception:
+        return 1
+
+
+def _bind_with_retry(host, port, retries=10, delay=0.5):
+    last_exc = None
+    for _ in range(retries):
+        try:
+            return BridgeServer((host, port), Handler)
+        except OSError as exc:
+            last_exc = exc
+            time.sleep(delay)
+    raise last_exc
 
 
 if __name__ == "__main__":
-    win_system.record_history("ponte_iniciada", True, f"servidor iniciado em http://{HOST}:{PORT}")
+    cli_args = set(sys.argv[1:])
+    if "--init-only" in cli_args:
+        raise SystemExit(0)
+    if "--self-check" in cli_args:
+        raise SystemExit(_run_self_check())
+
+    win_system.record_history("ponte_iniciada", True, f"servidor v{APP_VERSION} iniciado em http://{HOST}:{PORT}")
     ALERT_MANAGER.emit("ponte_reiniciada", f"Ponte reiniciou e voltou ao ar ({SERVER_STARTED_AT})")
     ALERT_MANAGER.start()
     ROUTINE_MANAGER.start()
     WAKE_MONITOR.start()
     if os.environ.get("CHULAPITO_DISABLE_AMBIENT") != "1" and os.environ.get("CHULAPITO_DISABLE_WAKE_HOOKS") != "1":
         AMBIENT_DISPLAY.start()
-    server = BridgeServer((HOST, PORT), Handler)
-    print(f"Chulapito PC Bridge rodando em http://{HOST}:{PORT}", flush=True)
+    BRIDGE_UPDATER.start_background_check(delay_sec=10.0)
+    server = _bind_with_retry(HOST, PORT)
+    _ACTIVE_HTTP_SERVER = server
+    if "--open-setup" in cli_args:
+        try:
+            import webbrowser
+            boot = PAIRING_MANAGER.create_localhost_bootstrap(PORT, ttl_sec=300)
+            threading.Timer(0.6, lambda: webbrowser.open(boot["url"])).start()
+        except Exception:
+            pass
+    print(f"Chulapito PC Bridge v{APP_VERSION} rodando em http://{HOST}:{PORT}", flush=True)
     print("Comandos permitidos:", ", ".join(sorted(COMMANDS.keys())), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        PAIRING_MANAGER.cleanup_pending_file()
         AMBIENT_DISPLAY.stop()
         WAKE_MONITOR.stop()
         ALERT_MANAGER.stop()

@@ -327,10 +327,10 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
     def test_offline_shell_and_sw_timeout_security(self):
         st_sw, sw_text = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v23", sw_text)
+        self.assertIn("chulapito-shell-v24", sw_text)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw_text)
         self.assertIn("noCachePrefixes", sw_text)
-        for pfx in ("/despertares", "/clipboard", "/downloads", "/capturas", "/captura", "/tela-viva", "/jogos/perfis", "/foco", "/saude", "/intencoes", "/convidado", "/convidados"):
+        for pfx in ("/despertares", "/clipboard", "/downloads", "/capturas", "/captura", "/tela-viva", "/jogos/perfis", "/foco", "/saude", "/intencoes", "/convidado", "/convidados", "/onboarding", "/setup", "/diagnostico", "/atualizacao"):
             self.assertIn(pfx, sw_text)
         self.assertIn("AbortController", sw_text)
         self.assertIn("/health", sw_text)
@@ -434,12 +434,15 @@ class BridgeSecurityAndApiTests(unittest.TestCase):
         # 1) sw.js v22 + guest bypass + noCachePrefixes
         st_sw, sw_txt = self._req("GET", "/sw.js", token=None)
         self.assertEqual(st_sw, 200)
-        self.assertIn("chulapito-shell-v23", sw_txt)
+        self.assertIn("chulapito-shell-v24", sw_txt)
         self.assertIn('"/audio"', sw_txt)
         self.assertIn('"/baterias"', sw_txt)
         self.assertIn("X-Chulapito-Guest", sw_txt)
-        for pfx in ("/saude", "/intencoes", "/convidado", "/convidados"):
+        for pfx in ("/saude", "/intencoes", "/convidado", "/convidados", "/onboarding", "/setup", "/diagnostico", "/atualizacao"):
             self.assertIn(pfx, sw_txt)
+        for prot in ("/onboarding/detectar", "/diagnostico", "/atualizacao"):
+            st_u, _ = self._req("GET", prot, token=None)
+            self.assertEqual(st_u, 401, f"{prot} deve exigir token")
 
         # 2) /saude & /intencoes with token
         st_s, sd = self._req("GET", "/saude")

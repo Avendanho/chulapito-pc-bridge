@@ -156,6 +156,7 @@ def _run_ps_fixed(script_text, timeout=6):
         timeout=timeout,
         shell=False,
         stdin=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
 
 
@@ -494,6 +495,7 @@ def get_gpu_info(force_refresh=False):
                 timeout=4,
                 shell=False,
                 stdin=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             if r.returncode == 0 and r.stdout.strip():
                 parts = [p.strip() for p in r.stdout.strip().splitlines()[0].split(",")]
@@ -678,6 +680,7 @@ def check_phone_home_presence(peer_hint="MeuCelular"):
             timeout=5,
             shell=False,
             stdin=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if r.returncode != 0:
             return {"reliable": False, "at_home": None, "reason": "falha ao ler tailscale status"}

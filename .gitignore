@@ -76,3 +76,10 @@ screenshots/
 prints/
 temp/
 tmp/
+
+# --- Pacotes de release, staging e bootstrap temporario ---
+dist/
+*.exe
+SHA256SUMS.txt
+.bootstrap_pending
+.update_staging/

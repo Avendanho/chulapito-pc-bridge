@@ -1,6 +1,6 @@
 {
   "id": "/painel",
-  "name": "Painel do Bernardo",
+  "name": "Chulapito PC Bridge",
   "short_name": "Chulapito",
   "description": "Painel privado de controle do notebook via Tailscale",
   "lang": "pt-BR",

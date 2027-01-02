@@ -516,6 +516,24 @@
     "volume_mudo": {
       "action": "send_key",
       "vk": 173
+    },
+    "atualizar_ponte": {
+      "action": "atualizar_ponte"
+    },
+    "diagnostico_resolver": {
+      "action": "diagnostico_resolver"
+    },
+    "onboarding_salvar": {
+      "action": "onboarding_salvar"
+    },
+    "pareamento_cancelar": {
+      "action": "pareamento_cancelar"
+    },
+    "pareamento_criar": {
+      "action": "pareamento_criar"
+    },
+    "rede_privada_configurar": {
+      "action": "rede_privada_configurar"
     }
   }
 }

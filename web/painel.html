@@ -2810,6 +2810,143 @@
     body.one-hand-mode { padding-bottom: calc(var(--thumb-dock-h, 0px) + 18px + env(safe-area-inset-bottom, 0px)) !important; }
     @media (min-width: 960px) { body.one-hand-mode { padding-bottom: 24px !important; } }
     
+    /* Onboarding v2: Wizard, Offline QR SVG, Diagnostico e Atualizador */
+    .qr-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      background: var(--surface-1);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-md);
+      text-align: center;
+    }
+    #guest-share-card { scroll-margin-top: 72px; }
+    .qr-frame {
+      background: #FFFFFF;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--divider);
+      width: min(210px, 100%);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+    }
+    .qr-frame svg { width: 100%; height: 100%; display: block; }
+    .qr-caption { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--text-muted); }
+    .qr-caption strong { color: var(--text); font-size: 0.84rem; }
+
+    .wiz-scrim { z-index: 75; }
+    .wiz-box {
+      width: 100%;
+      max-width: 580px;
+      max-height: calc(100dvh - 24px);
+      background: var(--surface-1);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .wiz-stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+      width: 160px;
+      max-width: 100%;
+    }
+    .wiz-seg { height: 4px; border-radius: 2px; background: var(--divider); }
+    .wiz-seg.is-done { background: var(--success); }
+    .wiz-seg.is-current { background: var(--accent-fill); }
+    .wiz-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .wiz-step { display: none; flex-direction: column; gap: 12px; }
+    .wiz-step.is-active { display: flex; }
+    .wiz-footer {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+      gap: 8px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--divider);
+      background: var(--surface-1);
+    }
+    .wiz-footer.is-single { grid-template-columns: 1fr; }
+    .wiz-app-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 379px) { .wiz-app-grid { grid-template-columns: 1fr; } }
+    html[data-ui-scale="grande"] .wiz-app-grid { grid-template-columns: 1fr; }
+    .wiz-app-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 58px;
+      padding: 10px 11px;
+      text-align: left;
+      min-width: 0;
+      width: 100%;
+    }
+    .wiz-app-chip.is-on {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+    .wiz-app-chip:disabled { opacity: 0.56; cursor: default; }
+    .wiz-app-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; font-weight: 600; font-size: 0.86rem; }
+    .wiz-app-sub { font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+    .wiz-check-row { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; }
+    .diag-list { display: flex; flex-direction: column; }
+    .diag-row {
+      display: grid;
+      grid-template-columns: 10px minmax(0, 1fr);
+      gap: 4px 10px;
+      padding: 11px 12px;
+      border-top: 1px solid var(--divider);
+      align-items: start;
+    }
+    .diag-row:first-child { border-top: 0; }
+    .diag-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .diag-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .diag-name { font-size: 0.9rem; color: var(--text); }
+    .diag-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+    .diag-fix-btn { grid-column: 2; width: 100%; margin-top: 6px; min-height: 44px; padding: 0 12px; white-space: normal; }
+    @media (min-width: 560px) {
+      .diag-row { grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; }
+      .diag-fix-btn { grid-column: 3; width: auto; margin-top: 0; white-space: nowrap; }
+    }
+    .side-ver-btn {
+      grid-column: span 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      cursor: pointer;
+    }
+    .side-ver-btn.has-update { border-color: var(--accent-fill); color: var(--accent-text); }
+    .recessed-box.is-ok { border-color: var(--success); }
+    .recessed-box.is-warn { border-color: var(--warn); }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .wiz-box { max-height: calc(100dvh - 12px); }
+      .wiz-body { padding: 10px 12px; gap: 8px; }
+      .wiz-footer { padding: 8px 12px; }
+    }
   </style>
 </head>
 <body>
@@ -2911,6 +3048,10 @@
       </nav>
 
       <div class="side-footer">
+        <button type="button" id="side-version-btn" class="side-ver-btn side-hide-collapsed" aria-label="Versão e atualização">
+          <span id="side-version-label">v2.0.0</span>
+          <span id="side-update-tag" class="tag hidden" style="min-height:18px;padding:0 6px;font-size:0.62rem">Novidade</span>
+        </button>
         <button type="button" class="side-util key side-hide-collapsed" id="side-theme-btn" aria-label="Alternar tema claro e escuro">
           <span id="side-theme-label">Claro</span>
         </button>
@@ -3003,6 +3144,7 @@
               O painel continua verificando a cada poucos segundos e sai desta tela sozinho assim que o notebook acordar, sem você precisar fechar o app.
             </div>
             <button id="offline-retry-btn" class="btn-exec" type="button" style="width:100%">Tentar de novo</button>
+            <button id="offline-help-btn" class="key btn-key" type="button" style="width:100%;margin-top:8px">Ajuda para reconectar</button>
             <div id="offline-queue-box" class="stack-gap hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--divider)">
               <div class="silk-label" style="color:var(--accent-text)">Fila guardada para quando acordar</div>
               <div class="module-sub">Nada roda escondido. Ao acordar, você escolhe o que executar.</div>
@@ -4330,6 +4472,15 @@
             </div>
 
             <div id="sys-panel-saude" class="sys-panel is-active" role="tabpanel">
+              <section class="module" id="sec-diag-quick" aria-label="Diagnóstico rápido">
+                <div class="module-head">
+                  <div class="module-head-left">
+                    <h2 class="silk-label">Diagnóstico rápido</h2>
+                    <div id="diag-quick-sub" class="module-sub">Confere ponte, rede privada, chave, painel e apps em 1 toque</div>
+                  </div>
+                  <button id="sys-diag-btn" class="key btn-key is-accent-outline" type="button" style="padding:0 12px;min-height:44px">Conferir tudo</button>
+                </div>
+              </section>
               <section class="module" id="sec-saude" aria-labelledby="saude-heading">
               <div class="module-head">
                 <div class="module-head-left">
@@ -4608,6 +4759,13 @@
                       <span id="guest-share-countdown" class="tag warn mono">--:--</span>
                     </div>
                     <div class="module-sub">Envie para quem vai controlar o filme agora. Depois de fechar este cartão, o código não aparece de novo.</div>
+                    <div id="guest-qr-wrap" class="qr-card">
+                      <div id="guest-qr-svg" class="qr-frame" role="img" aria-label="QR Code do acesso de convidado"></div>
+                      <div class="qr-caption">
+                        <strong>Aponte a câmera do celular</strong>
+                        <span>Abre o controle simples de volume e mídia sem instalar nada.</span>
+                      </div>
+                    </div>
                     <div>
                       <span class="field-label">Código de acesso</span>
                       <div id="guest-share-code" class="guest-code-display"></div>
@@ -4812,6 +4970,48 @@
                 </div>
 
                 <div class="col-stack">
+                  <section class="module" id="sec-wizard-entry" aria-labelledby="wiz-entry-heading">
+                    <div class="module-head">
+                      <h2 class="silk-label" id="wiz-entry-heading">Primeiros passos</h2>
+                      <span class="tag ok">Guiado</span>
+                    </div>
+                    <div class="module-body stack-gap">
+                      <p class="module-sub" style="margin:0">Configure nome do notebook, programas instalados, modos prontos, rede privada e QR Code do celular sem editar arquivo nenhum.</p>
+                      <div class="grid-2">
+                        <button id="cfg-open-wizard-btn" class="key btn-key" type="button">Assistente inicial</button>
+                        <button id="cfg-open-pair-btn" class="btn-exec" type="button">Conectar celular (QR)</button>
+                      </div>
+                      <button id="cfg-open-diag-btn" class="key btn-key" type="button" style="width:100%">Conferir tudo (diagnóstico)</button>
+                    </div>
+                  </section>
+
+                  <section class="module" id="sec-atualizacao" aria-labelledby="upd-heading">
+                    <div class="module-head">
+                      <div class="module-head-left">
+                        <h2 class="silk-label" id="upd-heading">Versão &amp; Atualização</h2>
+                        <div id="upd-sub" class="module-sub mono">Versão atual: v2.0.0</div>
+                      </div>
+                      <span id="upd-badge" class="tag ok">Atualizado</span>
+                    </div>
+                    <div class="module-body stack-gap">
+                      <div id="upd-info-box" class="recessed-box">
+                        <div id="upd-summary" class="saude-summary">Você está usando a versão mais recente.</div>
+                        <div id="upd-notes" class="module-sub hidden" style="margin-top:6px"></div>
+                      </div>
+                      <div id="upd-progress-box" class="recessed-box hidden" aria-live="polite">
+                        <div style="display:flex;align-items:center;gap:8px">
+                          <span id="upd-prog-led" class="led is-info"></span>
+                          <strong id="upd-prog-title">Preparando atualização...</strong>
+                        </div>
+                        <div id="upd-prog-sub" class="module-sub" style="margin-top:4px">Backup automático criado antes de trocar os arquivos.</div>
+                      </div>
+                      <div class="grid-2">
+                        <button id="upd-check-btn" type="button" class="key btn-key">Procurar novidades</button>
+                        <button id="upd-apply-btn" type="button" class="btn-exec hidden">Atualizar agora</button>
+                      </div>
+                    </div>
+                  </section>
+
                   <section class="module" aria-labelledby="token-heading">
                     <div class="module-head">
                       <h2 class="silk-label" id="token-heading">Acesso neste aparelho</h2>
@@ -5049,6 +5249,201 @@
           <button id="gp-save-btn" class="btn-exec" type="submit" style="min-height:48px">Salvar perfil</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ASSISTENTE DE PRIMEIRA CONFIGURACAO (5 passos) -->
+  <div id="onboarding-scrim" class="scrim wiz-scrim hidden" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+    <div id="wiz-box" class="wiz-box">
+      <div class="module-head">
+        <div class="module-head-left">
+          <span class="silk-label" id="wiz-step-kicker">Assistente · Passo 1 de 5</span>
+          <div class="wiz-stepper" id="wiz-stepper" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1">
+            <span class="wiz-seg is-current"></span>
+            <span class="wiz-seg"></span>
+            <span class="wiz-seg"></span>
+            <span class="wiz-seg"></span>
+            <span class="wiz-seg"></span>
+          </div>
+        </div>
+        <button id="wiz-skip-btn" type="button" class="link-btn">Pular</button>
+      </div>
+      <div id="wiz-body" class="wiz-body">
+        <div class="wiz-step is-active" data-wiz-step="1">
+          <h2 id="wiz-title" class="state-title" style="margin:0">Vamos deixar seu painel pronto</h2>
+          <p class="module-sub" style="margin:0">Leva menos de 2 minutos. Você não precisa editar arquivo nenhum e pode mudar tudo depois em Configurações.</p>
+          <div>
+            <label class="field-label" for="wiz-pc-name">Nome deste notebook</label>
+            <input id="wiz-pc-name" class="input" type="text" maxlength="40" placeholder="Ex.: Notebook do João">
+          </div>
+          <div class="recessed-box stack-gap">
+            <div class="wiz-check-row"><span class="led is-green" aria-hidden="true"></span><span>Funciona só na sua rede privada</span></div>
+            <div class="wiz-check-row"><span class="led is-green" aria-hidden="true"></span><span>Sem programas extras pesados no PC</span></div>
+            <div class="wiz-check-row"><span class="led is-green" aria-hidden="true"></span><span>Nada roda sem sua permissão</span></div>
+          </div>
+        </div>
+
+        <div class="wiz-step" data-wiz-step="2">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div>
+              <h2 class="state-title" style="margin:0">Seus programas</h2>
+              <p class="module-sub" style="margin:2px 0 0">Marque os que você quer controlar pelo celular.</p>
+            </div>
+            <button id="wiz-redetect-btn" type="button" class="key btn-key" style="min-height:40px;padding:0 12px">Verificar novamente</button>
+          </div>
+          <div id="wiz-app-grid" class="wiz-app-grid">
+            <div class="recessed-box"><span class="module-sub">Procurando programas instalados...</span></div>
+          </div>
+          <div class="module-sub">Se algum aparecer como não encontrado, é só instalar depois e tocar em Verificar novamente.</div>
+        </div>
+
+        <div class="wiz-step" data-wiz-step="3">
+          <h2 class="state-title" style="margin:0">Modos prontos</h2>
+          <p class="module-sub" style="margin:0">Deixamos tudo montado com padrões seguros para o seu dia a dia.</p>
+          <div class="recessed-box stack-gap">
+            <label class="check-label"><input id="wiz-mode-cinema" type="checkbox" checked> <strong>Modo Cinema</strong> — baixa o brilho interno (sem apagar), mantém ligado e pausa o Spotify.</label>
+            <label class="check-label"><input id="wiz-mode-jogo" type="checkbox" checked> <strong>Modo Jogo</strong> — <span id="wiz-jogo-sub">restaura brilho e abre seus apps de jogo detectados.</span></label>
+            <label class="check-label"><input id="wiz-mode-estudo" type="checkbox" checked> <strong>Modo Estudo</strong> — organiza seu ambiente de estudo.</label>
+          </div>
+          <div>
+            <label class="field-label" for="wiz-study-url">Link do portal de estudos (opcional, https://)</label>
+            <input id="wiz-study-url" class="input" type="url" maxlength="240" placeholder="https://...">
+          </div>
+          <div class="recessed-box stack-gap">
+            <span class="silk-label">Streamings disponíveis</span>
+            <div id="wiz-stream-list" class="wiz-app-grid"></div>
+          </div>
+        </div>
+
+        <div class="wiz-step" data-wiz-step="4">
+          <h2 class="state-title" style="margin:0">Testar conexão agora</h2>
+          <p class="module-sub" style="margin:0">Vamos mandar um comando seguro para confirmar que o notebook responde.</p>
+          <div id="wiz-test-box" class="recessed-box stack-gap">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span id="wiz-test-led" class="led" aria-hidden="true"></span>
+              <strong id="wiz-test-title">Pronto para testar</strong>
+            </div>
+            <div id="wiz-test-sub" class="module-sub">Toque no botão abaixo para enviar um teste seguro ao notebook.</div>
+          </div>
+          <button id="wiz-test-btn" type="button" class="btn-exec" style="width:100%;min-height:52px">Testar conexão agora</button>
+          <button id="wiz-test-diag-btn" type="button" class="key btn-key hidden" style="width:100%">Abrir diagnóstico rápido</button>
+        </div>
+
+        <div class="wiz-step" data-wiz-step="5">
+          <h2 class="state-title" style="margin:0">Usar no celular</h2>
+          <div id="wiz-ts-card" class="recessed-box stack-gap">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:8px">
+                <span id="wiz-ts-led" class="led is-warn" aria-hidden="true"></span>
+                <strong id="wiz-ts-title">Verificando rede privada...</strong>
+              </div>
+              <span id="wiz-ts-tag" class="tag warn">Aguardando</span>
+            </div>
+            <div id="wiz-ts-desc" class="module-sub">Celular e notebook precisam estar na mesma rede privada (Tailscale gratuito) para funcionar fora de casa sem abrir portas na internet.</div>
+            <div id="wiz-ts-actions" class="stack-gap">
+              <a id="wiz-ts-dl-link" href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer" class="key btn-key hidden" style="text-decoration:none;width:100%;justify-content:center">Baixar Tailscale oficial</a>
+              <button id="wiz-ts-serve-btn" type="button" class="btn-exec hidden" style="width:100%">Ativar acesso privado</button>
+            </div>
+          </div>
+          <div id="wiz-pair-qr-card" class="qr-card hidden">
+            <div id="wiz-pair-qr-svg" class="qr-frame" role="img" aria-label="QR Code para abrir no celular"></div>
+            <div class="qr-caption">
+              <strong>Aponte a câmera do celular</strong>
+              <span>Conecta automaticamente sem precisar digitar a chave.</span>
+            </div>
+            <div id="wiz-pair-url-text" class="module-sub mono" style="word-break:break-all"></div>
+            <button id="wiz-pair-copy-btn" type="button" class="key btn-key" style="width:100%">Copiar endereço privado</button>
+          </div>
+          <div class="recessed-box stack-gap">
+            <span class="silk-label">Adicionar à tela inicial (opcional)</span>
+            <div class="module-sub"><strong>Android (Chrome):</strong> abra o link → toque nos 3 pontinhos → <em>Adicionar à tela inicial</em>.<br><strong>iPhone (Safari):</strong> abra o link → Compartilhar → <em>Adicionar à Tela de Início</em>.</div>
+          </div>
+          <div class="recessed-box" style="opacity:0.9">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+              <strong>App Android enxuto</strong>
+              <span class="tag">Opcional</span>
+            </div>
+            <div class="module-sub">O painel no navegador já tem tudo. O app Android é opcional e serve apenas para widget na tela inicial e atalhos na cortina.</div>
+          </div>
+        </div>
+      </div>
+      <div id="wiz-footer" class="wiz-footer is-single">
+        <button id="wiz-prev-btn" type="button" class="key btn-key hidden">Voltar</button>
+        <button id="wiz-next-btn" type="button" class="btn-exec">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIAGNOSTICO EM 1 BOTAO -->
+  <div id="diag-scrim" class="scrim wiz-scrim hidden" role="dialog" aria-modal="true" aria-labelledby="diag-title">
+    <div id="diag-box" class="wiz-box">
+      <div class="module-head">
+        <div class="module-head-left">
+          <h2 id="diag-title" class="silk-label">Diagnóstico do sistema</h2>
+          <div id="diag-sub" class="module-sub">Toque em Conferir tudo para verificar ponte, rede, chave e apps</div>
+        </div>
+        <button id="diag-close-btn" type="button" class="link-btn">Fechar</button>
+      </div>
+      <div class="wiz-body">
+        <div id="diag-summary-box" class="recessed-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span id="diag-overall-led" class="led" aria-hidden="true"></span>
+            <strong id="diag-overall-text" style="font-size:0.9rem">Pronto para conferir</strong>
+          </div>
+          <span id="diag-time-tag" class="tag mono">--:--</span>
+        </div>
+        <div class="module" style="margin:0">
+          <div id="diag-list" class="diag-list">
+            <div class="diag-row"><span class="led"></span><div class="diag-main"><div class="diag-desc">Toque em Conferir tudo abaixo.</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="wiz-footer is-single">
+        <button id="diag-run-btn" type="button" class="btn-exec" style="width:100%">Conferir tudo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE PAREAMENTO RAPIDO DO CELULAR (QR) -->
+  <div id="pair-qr-scrim" class="scrim wiz-scrim hidden" role="dialog" aria-modal="true" aria-labelledby="pair-modal-title">
+    <div id="pair-modal-box" class="wiz-box" style="max-width:440px">
+      <div class="module-head">
+        <div class="module-head-left">
+          <h2 id="pair-modal-title" class="silk-label">Conectar celular (QR)</h2>
+          <span id="pair-modal-timer" class="module-sub mono">Expira em 03:00</span>
+        </div>
+        <button id="pair-modal-close-btn" type="button" class="link-btn">Fechar</button>
+      </div>
+      <div class="wiz-body">
+        <div id="pair-modal-content" class="qr-card">
+          <div id="pair-modal-svg" class="qr-frame" role="img" aria-label="QR Code de pareamento"></div>
+          <div class="qr-caption">
+            <strong id="pair-modal-heading">Gerando QR Code...</strong>
+            <span id="pair-modal-desc">Este código funciona uma única vez e nunca coloca sua chave fixa na URL.</span>
+          </div>
+        </div>
+        <button id="pair-modal-copy-btn" type="button" class="key btn-key hidden" style="width:100%">Copiar link temporário</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AJUDA OFFLINE SIMPLES -->
+  <div id="offline-help-scrim" class="scrim wiz-scrim hidden" role="dialog" aria-modal="true" aria-labelledby="offhelp-title">
+    <div id="offhelp-box" class="wiz-box" style="max-width:460px">
+      <div class="module-head">
+        <h2 id="offhelp-title" class="silk-label">Ajuda para reconectar</h2>
+        <button id="offhelp-close-btn" type="button" class="link-btn">Fechar</button>
+      </div>
+      <div class="wiz-body">
+        <div class="recessed-box stack-gap">
+          <div class="wiz-check-row"><span class="led is-warn" aria-hidden="true"></span><span><strong>1. Notebook acordado?</strong> Aperte o botão de energia ou mexa no mouse se estiver dormindo.</span></div>
+          <div class="wiz-check-row"><span class="led is-warn" aria-hidden="true"></span><span><strong>2. Tailscale ligado?</strong> Confira no celular e perto do relógio do Windows se ambos estão conectados.</span></div>
+          <div class="wiz-check-row"><span class="led is-warn" aria-hidden="true"></span><span><strong>3. Mesmo endereço privado?</strong> Se mudou de conta no Tailscale, gere um novo QR no notebook.</span></div>
+        </div>
+      </div>
+      <div class="wiz-footer is-single">
+        <button id="offhelp-retry-btn" type="button" class="btn-exec" style="width:100%">Testar conexão agora</button>
+      </div>
     </div>
   </div>
 
@@ -5961,6 +6356,10 @@
         { title: "Reiniciar notebook", sub: "Sistema · Pede confirmação", kw: "reiniciar restart reboot", action: "modal_reiniciar" },
         { title: "Fazer backup", sub: "Sistema · Cópia segura das configurações", kw: "backup copia seguranca", action: "cmd", cmd: "backup_criar" },
         { title: "Testar conexão", sub: "Confere se o notebook responde", kw: "status ping teste ponte conexao", action: "cmd", cmd: "status" },
+        { title: "Assistente inicial (configuração guiada)", sub: "Configurações · Nome, apps, modos e celular em 5 passos", kw: "assistente inicial onboarding configuracao comecar wizard primeiro uso", action: "open_wizard" },
+        { title: "Conectar celular (QR Code)", sub: "Configurações · Pareamento temporário sem digitar chave", kw: "conectar celular qr code parear pareamento link", action: "open_pair_qr" },
+        { title: "Diagnóstico rápido (Conferir tudo)", sub: "Sistema · Confere ponte, rede privada, chave e apps", kw: "diagnostico conferir tudo erro problema testar ajuda", action: "open_diag" },
+        { title: "Versão e atualização", sub: "Configurações · Procura novidades com backup e volta automática", kw: "atualizar atualizacao versao novidade update", action: "page", page: "config", cfgTab: "prefs", scrollToId: "sec-atualizacao" },
         { title: "Comando por voz", sub: "Fale em português (modo cinema, volume, pausar...)", kw: "voz falar microfone audio ditado comando", action: "voice" }
       ];
 
@@ -5977,7 +6376,7 @@
         searchOverlay.classList.add("hidden");
         searchInput.value = "";
         searchClear.classList.add("hidden");
-        if (confirmModal.classList.contains("hidden") && moreSheetScrim.classList.contains("hidden")) setShellInert(false);
+        if (allOverlaysClosed()) setShellInert(false);
         if (wasOpen && lastFocusBeforeDialog && typeof lastFocusBeforeDialog.focus === "function") {
           lastFocusBeforeDialog.focus();
           lastFocusBeforeDialog = null;
@@ -6027,6 +6426,9 @@
             else if (item.action === "canvas") sendCommand("enviar_link", { url: "https://canvas.exemplo.edu.br", monitor: "principal" }, null);
             else if (item.action === "steam_game") sendCommand("abrir_jogo_steam", { id: item.gameId }, null);
             else if (item.action === "voice") startVoiceSession({ mode: "tap" });
+            else if (item.action === "open_wizard") { if (window.__chulapitoOpenWizard) window.__chulapitoOpenWizard(1); }
+            else if (item.action === "open_pair_qr") { if (window.__chulapitoOpenPairModal) window.__chulapitoOpenPairModal(); }
+            else if (item.action === "open_diag") { if (window.__chulapitoOpenDiag) window.__chulapitoOpenDiag(true); }
             else if (item.action === "focus_start") startFocusSessionFlow(45);
             else if (item.action === "pres_off") sendCommand("presenca_configurar", { ativo: false }, null, { skipRefresh: false });
             else if (item.action === "guest_revoke_all") sendCommand("convidado_revogar", { todas: true }, null, { skipRefresh: true }).then(function () { fetchGuestSessions(); });
@@ -6111,6 +6513,7 @@
         if (typeof closeMobileDrawer === "function") closeMobileDrawer();
         setMoreSheetOpen(false);
         closeSearch();
+        if (window.__chulapitoCloseOnboardingOverlays) window.__chulapitoCloseOnboardingOverlays();
         document.body.classList.remove("remote-only-mode");
         document.body.classList.add("no-nav-pad");
         mainDeck.classList.add("hidden");
@@ -6151,6 +6554,7 @@
         if (typeof closeMobileDrawer === "function") closeMobileDrawer();
         setMoreSheetOpen(false);
         closeSearch();
+        if (window.__chulapitoCloseOnboardingOverlays) window.__chulapitoCloseOnboardingOverlays();
         document.body.classList.remove("remote-only-mode");
         document.body.classList.add("no-nav-pad");
         mainDeck.classList.add("hidden");
@@ -6335,6 +6739,7 @@
 
       function renderLiveState(d) {
         if (!d || !d.ok) return;
+        if (window.__chulapitoOnLiveStateMeta) window.__chulapitoOnLiveStateMeta(d);
         if (window.__chulapitoUpdateStatusStrip) window.__chulapitoUpdateStatusStrip(d);
         document.querySelectorAll('[data-cmd="desfazer_ultimo_modo"]').forEach(function (el) { el.classList.toggle("hidden", !d.pode_desfazer); });
         const sceneLabel = SCENE_NAMES[d.cena_ativa] || "Normal";
@@ -7127,10 +7532,57 @@
         const resp = await fetchWithTimeout("/commands", { method: "GET", cache: "no-store", headers: { "X-Chulapito-Token": token } }, AUTH_TIMEOUT_MS);
         return resp.status;
       }
+      async function tryRedeemHashPairing() {
+        const rawHash = String(window.location.hash || "");
+        if (!rawHash) return null;
+        let mode = "";
+        let code = "";
+        const mSetup = rawHash.match(/(?:^#|&)(?:setup|bootstrap)=([A-Za-z0-9_\-]{16,96})/);
+        const mPair = rawHash.match(/(?:^#|&)parear=([A-Za-z0-9_\-]{16,96})/);
+        if (mSetup) { mode = "bootstrap"; code = mSetup[1]; }
+        else if (mPair) { mode = "parear"; code = mPair[1]; }
+        else return null;
+        try { history.replaceState(null, "", "/painel"); } catch (e) {}
+        const endpoint = mode === "bootstrap" ? "/setup/bootstrap" : "/setup/parear";
+        try {
+          const resp = await fetchWithTimeout(endpoint, {
+            method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: code })
+          }, AUTH_TIMEOUT_MS);
+          const data = await resp.json().catch(function () { return {}; });
+          if (resp.ok && data && data.ok && data.token) {
+            saveToken(data.token);
+            return { ok: true, mode: mode, nome_notebook: data.nome_notebook || "" };
+          }
+          return { ok: false, mode: mode, error: (data && data.error) || "O código de conexão expirou ou já foi usado." };
+        } catch (e) {
+          return { ok: false, mode: mode, error: "Não consegui concluir a conexão automática agora. Tente novamente." };
+        }
+      }
       async function initAuth() {
+        const redeemed = await tryRedeemHashPairing();
+        if (redeemed && redeemed.ok) {
+          showMainDeck();
+          setResult(
+            "ok",
+            redeemed.mode === "parear" ? "Celular conectado!" : "Notebook pronto!",
+            redeemed.mode === "parear"
+              ? "Acesso privado salvo apenas neste navegador. Você já pode controlar tudo."
+              : "Chave protegida configurada automaticamente neste notebook."
+          );
+          return;
+        }
         const tok = getToken();
-        if (!tok) { showAuthScreen(""); return; }
+        if (!tok) {
+          showAuthScreen(redeemed && redeemed.error ? redeemed.error : "");
+          return;
+        }
         showMainDeck();
+        if (redeemed && redeemed.error) {
+          setResult("warn", "Link expirado", redeemed.error);
+        }
         try {
           const st = await verifyToken(tok);
           if (st === 401) showAuthScreen("A chave salva não foi aceita. Confira token.txt no notebook e cole novamente.");
@@ -8168,7 +8620,7 @@
       function closeModal() {
         confirmModal.classList.add("hidden");
         pendingAction = null;
-        if (searchOverlay.classList.contains("hidden") && moreSheetScrim.classList.contains("hidden") && voiceSheetScrim.classList.contains("hidden")) setShellInert(false);
+        if (allOverlaysClosed()) setShellInert(false);
         if (lastFocusBeforeDialog && typeof lastFocusBeforeDialog.focus === "function") {
           lastFocusBeforeDialog.focus();
           lastFocusBeforeDialog = null;
@@ -9008,7 +9460,8 @@
         navigator.serviceWorker.addEventListener("controllerchange", function () {
           if (!hadController || swReloading || isNotebookOffline || !navigator.onLine) return;
           const ae = document.activeElement;
-          if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && ae.value) {
+          const wizEl = document.getElementById("onboarding-scrim");
+          if ((ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && ae.value) || (wizEl && !wizEl.classList.contains("hidden"))) {
             pendingSwReload = true;
             return;
           }
@@ -9612,6 +10065,7 @@
         if (card) card.classList.add("hidden");
         const cEl = document.getElementById("guest-share-code"); if (cEl) cEl.textContent = "";
         const lEl = document.getElementById("guest-share-link"); if (lEl) lEl.textContent = "";
+        const qrEl = document.getElementById("guest-qr-svg"); if (qrEl) qrEl.innerHTML = "";
       }
       function startGuestCountdown(seconds) {
         stopGuestCountdown();
@@ -9677,6 +10131,8 @@
           guestLatestLink = window.location.origin + "/convidado#code=" + encodeURIComponent(guestLatestCode);
           document.getElementById("guest-share-code").textContent = guestLatestCode;
           document.getElementById("guest-share-link").textContent = guestLatestLink;
+          const gQr = document.getElementById("guest-qr-svg");
+          if (gQr && window.QrSvg) { gQr.innerHTML = window.QrSvg.toSvg(guestLatestLink); }
           document.getElementById("guest-share-card").classList.remove("hidden");
           startGuestCountdown(Number(r.data.expires_in_sec || (selectedGuestMin * 60)));
           if (lblInput) lblInput.value = "";
@@ -10692,6 +11148,826 @@
       });
       renderOfflineQueuePreview();
       window.__chulapitoRenderWakeQueueBanner();
+
+      /* --- QR SVG OFFLINE (ISO/IEC 18004 Byte Mode, EC-L, V1-V8, zero CDN, zero eval) --- */
+      const QrSvg = (function () {
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x; LOG[x] = i;
+          x <<= 1; if (x & 256) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+        function gfMul(a, b) { return (a && b) ? EXP[LOG[a] + LOG[b]] : 0; }
+        function rsGen(deg) {
+          let poly = [1];
+          for (let i = 0; i < deg; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], EXP[i]);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+        function rsEc(data, ecLen) {
+          const gen = rsGen(ecLen);
+          const buf = new Uint8Array(data.length + ecLen);
+          buf.set(data, 0);
+          for (let i = 0; i < data.length; i++) {
+            const coef = buf[i];
+            if (coef !== 0) {
+              for (let j = 0; j < gen.length; j++) buf[i + j] ^= gfMul(gen[j], coef);
+            }
+          }
+          return Array.from(buf.slice(data.length));
+        }
+        // [version, dataCapBytes, ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data, alignCenters]
+        const VER_TABLE = [
+          null,
+          [1, 17, 7, 1, 19, 0, 0, []],
+          [2, 32, 10, 1, 34, 0, 0, [6, 18]],
+          [3, 53, 15, 1, 55, 0, 0, [6, 22]],
+          [4, 78, 20, 1, 80, 0, 0, [6, 26]],
+          [5, 106, 26, 1, 108, 0, 0, [6, 30]],
+          [6, 134, 18, 2, 68, 0, 0, [6, 34]],
+          [7, 154, 20, 2, 78, 0, 0, [6, 22, 38]],
+          [8, 192, 24, 2, 97, 0, 0, [6, 24, 42]]
+        ];
+        const VER_BITS = { 7: 0x07C94, 8: 0x085BC };
+        const FMT_EC_L = [0x77C4, 0x72F3, 0x7DAA, 0x789D, 0x662F, 0x6318, 0x6C41, 0x6976];
+        function encodeUtf8(str) {
+          if (typeof TextEncoder !== "undefined") return Array.from(new TextEncoder().encode(str));
+          const s = unescape(encodeURIComponent(str));
+          const out = [];
+          for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i));
+          return out;
+        }
+        function buildCodewords(bytes, spec) {
+          const totalData = spec[3] * spec[4] + spec[5] * spec[6];
+          const bits = [];
+          function push(val, len) { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); }
+          push(0b0100, 4); // Byte mode
+          push(bytes.length, 8); // V1-V8 uses 8-bit char count
+          for (let i = 0; i < bytes.length; i++) push(bytes[i], 8);
+          const maxBits = totalData * 8;
+          for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+          while (bits.length % 8 !== 0) bits.push(0);
+          const data = [];
+          for (let i = 0; i < bits.length; i += 8) {
+            let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+            data.push(b);
+          }
+          const pads = [0xEC, 0x11];
+          let pi = 0;
+          while (data.length < totalData) { data.push(pads[pi & 1]); pi++; }
+          const blocks = [];
+          const ecs = [];
+          let off = 0;
+          for (let i = 0; i < spec[3]; i++) {
+            const bl = data.slice(off, off + spec[4]); off += spec[4];
+            blocks.push(bl); ecs.push(rsEc(bl, spec[2]));
+          }
+          for (let i = 0; i < spec[5]; i++) {
+            const bl = data.slice(off, off + spec[6]); off += spec[6];
+            blocks.push(bl); ecs.push(rsEc(bl, spec[2]));
+          }
+          const out = [];
+          const maxLen = Math.max(spec[4], spec[6]);
+          for (let c = 0; c < maxLen; c++) for (let b = 0; b < blocks.length; b++) if (c < blocks[b].length) out.push(blocks[b][c]);
+          for (let c = 0; c < spec[2]; c++) for (let b = 0; b < ecs.length; b++) out.push(ecs[b][c]);
+          return out;
+        }
+        function makeMatrix(ver, cw, align, maskId) {
+          const n = 17 + 4 * ver;
+          const m = Array.from({ length: n }, function () { return new Int8Array(n); });
+          const rsv = Array.from({ length: n }, function () { return new Uint8Array(n); });
+          function setM(r, c, v, lock) { m[r][c] = v ? 1 : 0; if (lock) rsv[r][c] = 1; }
+          function finder(tr, tc) {
+            for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+              const rr = tr + r, cc = tc + c;
+              if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+              const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const dark = inBox && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+              setM(rr, cc, dark, true);
+            }
+          }
+          finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
+          for (let i = 8; i < n - 8; i++) { setM(6, i, (i & 1) === 0, true); setM(i, 6, (i & 1) === 0, true); }
+          for (let ai = 0; ai < align.length; ai++) for (let bi = 0; bi < align.length; bi++) {
+            const cr = align[ai], cc = align[bi];
+            if (rsv[cr][cc]) continue;
+            for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+              const dark = Math.max(Math.abs(r), Math.abs(c)) !== 1;
+              setM(cr + r, cc + c, dark, true);
+            }
+          }
+          setM(4 * ver + 9, 8, true, true);
+          for (let i = 0; i < 9; i++) { rsv[8][i] = 1; rsv[i][8] = 1; }
+          for (let i = 0; i < 8; i++) { rsv[8][n - 1 - i] = 1; rsv[n - 1 - i][8] = 1; }
+          if (ver >= 7 && VER_BITS[ver]) {
+            const vb = VER_BITS[ver];
+            for (let i = 0; i < 18; i++) {
+              const bit = (vb >> i) & 1;
+              const a = Math.floor(i / 3), b = n - 11 + (i % 3);
+              setM(a, b, bit, true); setM(b, a, bit, true);
+            }
+          }
+          const bitStream = [];
+          for (let i = 0; i < cw.length; i++) for (let j = 7; j >= 0; j--) bitStream.push((cw[i] >> j) & 1);
+          let bi = 0, dir = -1;
+          for (let col = n - 1; col >= 1; col -= 2) {
+            if (col === 6) col--;
+            for (let step = 0; step < n; step++) {
+              const r = dir === -1 ? (n - 1 - step) : step;
+              for (let dc = 0; dc < 2; dc++) {
+                const c = col - dc;
+                if (rsv[r][c]) continue;
+                let v = bi < bitStream.length ? bitStream[bi++] : 0;
+                const inv = (
+                  maskId === 0 ? (r + c) % 2 === 0 :
+                  maskId === 1 ? r % 2 === 0 :
+                  maskId === 2 ? c % 3 === 0 :
+                  maskId === 3 ? (r + c) % 3 === 0 :
+                  maskId === 4 ? (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0 :
+                  maskId === 5 ? ((r * c) % 2 + (r * c) % 3) === 0 :
+                  maskId === 6 ? (((r * c) % 2 + (r * c) % 3) % 2) === 0 :
+                  (((r + c) % 2 + (r * c) % 3) % 2) === 0
+                );
+                if (inv) v ^= 1;
+                m[r][c] = v;
+              }
+            }
+            dir = -dir;
+          }
+          const fb = FMT_EC_L[maskId];
+          for (let i = 0; i < 6; i++) setM(8, i, (fb >> (14 - i)) & 1, true);
+          setM(8, 7, (fb >> 8) & 1, true);
+          setM(8, 8, (fb >> 7) & 1, true);
+          setM(7, 8, (fb >> 6) & 1, true);
+          for (let i = 0; i < 6; i++) setM(5 - i, 8, (fb >> (5 - i)) & 1, true);
+          for (let i = 0; i < 7; i++) setM(n - 1 - i, 8, (fb >> (14 - i)) & 1, true);
+          for (let i = 0; i < 8; i++) setM(8, n - 8 + i, (fb >> (7 - i)) & 1, true);
+          return m;
+        }
+        function penalty(m) {
+          const n = m.length;
+          let pen = 0, dark = 0;
+          for (let r = 0; r < n; r++) {
+            let run = 1;
+            for (let c = 0; c < n; c++) {
+              dark += m[r][c];
+              if (c > 0 && m[r][c] === m[r][c - 1]) { run++; if (run === 5) pen += 3; else if (run > 5) pen += 1; } else run = 1;
+            }
+          }
+          for (let c = 0; c < n; c++) {
+            let run = 1;
+            for (let r = 1; r < n; r++) {
+              if (m[r][c] === m[r - 1][c]) { run++; if (run === 5) pen += 3; else if (run > 5) pen += 1; } else run = 1;
+            }
+          }
+          for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
+            const s = m[r][c] + m[r][c + 1] + m[r + 1][c] + m[r + 1][c + 1];
+            if (s === 0 || s === 4) pen += 3;
+          }
+          pen += Math.floor(Math.abs(dark * 100 / (n * n) - 50) / 5) * 10;
+          return pen;
+        }
+        function toSvg(text) {
+          const bytes = encodeUtf8(String(text || ""));
+          let spec = null;
+          for (let v = 1; v < VER_TABLE.length; v++) {
+            if (bytes.length <= VER_TABLE[v][1]) { spec = VER_TABLE[v]; break; }
+          }
+          if (!spec) return '<div class="module-sub">Link longo demais para QR</div>';
+          const cw = buildCodewords(bytes, spec);
+          let bestM = null, bestP = 1e9;
+          for (let mk = 0; mk < 8; mk++) {
+            const mat = makeMatrix(spec[0], cw, spec[7], mk);
+            const p = penalty(mat);
+            if (p < bestP) { bestP = p; bestM = mat; }
+          }
+          const n = bestM.length, q = 4, s = n + q * 2;
+          const parts = [];
+          for (let r = 0; r < n; r++) {
+            let c = 0;
+            while (c < n) {
+              if (bestM[r][c]) {
+                let w = 1;
+                while (c + w < n && bestM[r][c + w]) w++;
+                parts.push("M" + (c + q) + "," + (r + q) + "h" + w + "v1h-" + w + "z");
+                c += w;
+              } else c++;
+            }
+          }
+          return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + s + ' ' + s + '" shape-rendering="crispEdges"><rect width="' + s + '" height="' + s + '" fill="#FFFFFF"/><path fill="#000000" d="' + parts.join("") + '"/></svg>';
+        }
+        return { toSvg: toSvg };
+      })();
+      window.QrSvg = QrSvg;
+
+      /* --- COORDENACAO DE OVERLAYS, ONBOARDING (5 PASSOS), PAREAMENTO QR, DIAGNOSTICO E ATUALIZADOR --- */
+      const onboardingScrim = document.getElementById("onboarding-scrim");
+      const diagScrim = document.getElementById("diag-scrim");
+      const pairQrScrim = document.getElementById("pair-qr-scrim");
+      const offhelpScrim = document.getElementById("offline-help-scrim");
+      const voiceSheetRef = document.getElementById("voice-sheet-scrim");
+
+      function allOverlaysClosed() {
+        return [confirmModal, searchOverlay, moreSheetScrim, voiceSheetRef, onboardingScrim, diagScrim, pairQrScrim, offhelpScrim].every(function (el) {
+          return !el || el.classList.contains("hidden");
+        });
+      }
+
+      let wizStep = 1;
+      let wizAutoOpenedOnce = false;
+      let wizDetected = null;
+      let wizSelectedApps = new Set();
+      let wizSelectedStreams = new Set(["youtube"]);
+      let wizTsPollTimer = null;
+      let wizPairUrl = "";
+      let wizTestPassed = false;
+      let pairModalTimer = null;
+      let pairModalExpiresAt = 0;
+      let pairModalUrl = "";
+      let latestUpdateInfo = null;
+      let currentAppVersion = "2.0.0";
+
+      function stopWizTsPoll() {
+        if (wizTsPollTimer) { clearInterval(wizTsPollTimer); wizTsPollTimer = null; }
+      }
+      function stopPairModalTimer() {
+        if (pairModalTimer) { clearInterval(pairModalTimer); pairModalTimer = null; }
+      }
+
+      function closeOnboardingOverlays() {
+        stopWizTsPoll();
+        stopPairModalTimer();
+        if (onboardingScrim) onboardingScrim.classList.add("hidden");
+        if (diagScrim) diagScrim.classList.add("hidden");
+        if (pairQrScrim) pairQrScrim.classList.add("hidden");
+        if (allOverlaysClosed()) setShellInert(false);
+      }
+      window.__chulapitoCloseOnboardingOverlays = closeOnboardingOverlays;
+
+      function applyNotebookBrandName(name) {
+        const clean = String(name || "").trim();
+        if (!clean) return;
+        document.title = clean + " — Chulapito";
+        document.querySelectorAll(".side-brand-name, .topbar-brand-name").forEach(function (el) {
+          el.textContent = clean;
+        });
+      }
+
+      function updateVersionBadges(ver, updObj) {
+        if (ver) currentAppVersion = String(ver).replace(/^[vV]/, "");
+        const sv = document.getElementById("side-version-label");
+        if (sv) sv.textContent = "v" + currentAppVersion;
+        const us = document.getElementById("upd-sub");
+        if (us) us.textContent = "Versão atual: v" + currentAppVersion;
+        const hasUpd = Boolean(updObj && updObj.disponivel);
+        const sideBtn = document.getElementById("side-version-btn");
+        const sideTag = document.getElementById("side-update-tag");
+        if (sideBtn) sideBtn.classList.toggle("has-update", hasUpd);
+        if (sideTag) sideTag.classList.toggle("hidden", !hasUpd);
+        if (updObj && typeof updObj === "object") renderUpdateCard(updObj);
+      }
+
+      function renderUpdateCard(info) {
+        latestUpdateInfo = info || null;
+        const badge = document.getElementById("upd-badge");
+        const sum = document.getElementById("upd-summary");
+        const notes = document.getElementById("upd-notes");
+        const applyBtn = document.getElementById("upd-apply-btn");
+        const hasUpd = Boolean(info && info.disponivel);
+        if (badge) {
+          badge.className = "tag " + (hasUpd ? "accent" : "ok");
+          badge.textContent = hasUpd ? ("v" + info.versao_mais_nova) : "Atualizado";
+        }
+        if (sum) sum.textContent = (info && info.mensagem) || ("Você já está na versão mais recente (v" + currentAppVersion + ").");
+        if (notes) {
+          const nt = (info && info.notas) ? String(info.notas).trim() : "";
+          notes.textContent = nt.slice(0, 280);
+          notes.classList.toggle("hidden", !nt || !hasUpd);
+        }
+        if (applyBtn) applyBtn.classList.toggle("hidden", !hasUpd);
+      }
+
+      window.__chulapitoOnLiveStateMeta = function (d) {
+        if (d.nome_notebook) applyNotebookBrandName(d.nome_notebook);
+        updateVersionBadges(d.versao, d.atualizacao);
+        if (d.onboarding_concluido === false && !wizAutoOpenedOnce) {
+          wizAutoOpenedOnce = true;
+          let dismissed = false;
+          try { dismissed = sessionStorage.getItem("chulapito_wizard_dismissed_session") === "1"; } catch (e) {}
+          if (!dismissed) openWizard(1);
+        }
+      };
+
+      function renderWizStep() {
+        document.querySelectorAll(".wiz-step").forEach(function (el) {
+          el.classList.toggle("is-active", Number(el.getAttribute("data-wiz-step")) === wizStep);
+        });
+        const kicker = document.getElementById("wiz-step-kicker");
+        if (kicker) kicker.textContent = "Assistente · Passo " + wizStep + " de 5";
+        const stepper = document.getElementById("wiz-stepper");
+        if (stepper) {
+          stepper.setAttribute("aria-valuenow", String(wizStep));
+          stepper.querySelectorAll(".wiz-seg").forEach(function (seg, i) {
+            seg.classList.toggle("is-done", i + 1 < wizStep);
+            seg.classList.toggle("is-current", i + 1 === wizStep);
+          });
+        }
+        const prevBtn = document.getElementById("wiz-prev-btn");
+        const nextBtn = document.getElementById("wiz-next-btn");
+        const footer = document.getElementById("wiz-footer");
+        if (prevBtn) prevBtn.classList.toggle("hidden", wizStep === 1);
+        if (footer) footer.classList.toggle("is-single", wizStep === 1);
+        if (nextBtn) nextBtn.textContent = wizStep === 5 ? "Concluir e abrir painel" : "Continuar";
+
+        stopWizTsPoll();
+        if (wizStep === 2) loadWizardDetection(false);
+        if (wizStep === 3) renderWizardModeOptions();
+        if (wizStep === 5) {
+          refreshWizardTailscale(true);
+          wizTsPollTimer = setInterval(function () {
+            if (!document.hidden && !onboardingScrim.classList.contains("hidden") && wizStep === 5) {
+              refreshWizardTailscale(false);
+            }
+          }, 3500);
+        }
+      }
+
+      async function loadWizardDetection(showToast) {
+        const token = getToken();
+        if (!token) return;
+        const grid = document.getElementById("wiz-app-grid");
+        try {
+          const resp = await fetchWithTimeout("/onboarding/detectar", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (!resp.ok) return;
+          const d = await resp.json();
+          wizDetected = d;
+          const pcIn = document.getElementById("wiz-pc-name");
+          if (pcIn && !pcIn.value.trim() && d.nome_notebook_sugerido) pcIn.value = d.nome_notebook_sugerido;
+          if (!wizSelectedApps.size) {
+            (d.apps || []).forEach(function (a) {
+              if (a.encontrado && a.tipo !== "opcional") wizSelectedApps.add(a.id);
+            });
+          }
+          if (d.modos_recomendados && Array.isArray(d.modos_recomendados.servicos_cinema)) {
+            wizSelectedStreams = new Set(d.modos_recomendados.servicos_cinema);
+          }
+          if (grid) {
+            grid.innerHTML = "";
+            (d.apps || []).filter(function (a) { return a.tipo !== "opcional"; }).forEach(function (app) {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "key wiz-app-chip";
+              btn.setAttribute("role", "switch");
+              const isOn = Boolean(app.encontrado && wizSelectedApps.has(app.id));
+              btn.classList.toggle("is-on", isOn);
+              btn.setAttribute("aria-checked", String(isOn));
+              btn.disabled = !app.encontrado;
+              const top = document.createElement("div"); top.className = "wiz-app-top";
+              const nm = document.createElement("span"); nm.textContent = app.nome;
+              const led = document.createElement("span"); led.className = "led" + (isOn ? " is-green" : "");
+              top.appendChild(nm); top.appendChild(led);
+              const sub = document.createElement("div"); sub.className = "wiz-app-sub";
+              sub.textContent = app.encontrado ? (isOn ? "Detectado · ativo" : "Detectado · fora") : "Não encontrado";
+              btn.appendChild(top); btn.appendChild(sub);
+              if (app.encontrado) {
+                btn.addEventListener("click", function () {
+                  if (wizSelectedApps.has(app.id)) wizSelectedApps.delete(app.id);
+                  else wizSelectedApps.add(app.id);
+                  const nowOn = wizSelectedApps.has(app.id);
+                  btn.classList.toggle("is-on", nowOn);
+                  btn.setAttribute("aria-checked", String(nowOn));
+                  led.classList.toggle("is-green", nowOn);
+                  sub.textContent = nowOn ? "Detectado · ativo" : "Detectado · fora";
+                });
+              }
+              grid.appendChild(btn);
+            });
+          }
+          if (showToast) setResult("ok", "Programas verificados", "A lista foi atualizada com o que está instalado agora.");
+        } catch (e) {
+          if (grid) grid.innerHTML = '<div class="recessed-box"><span class="module-sub">Não consegui verificar agora. Você pode tentar de novo.</span></div>';
+        }
+      }
+
+      function renderWizardModeOptions() {
+        const jogoSub = document.getElementById("wiz-jogo-sub");
+        if (jogoSub) {
+          const picked = ["steam", "discord", "spotify", "nitrosense"].filter(function (a) { return wizSelectedApps.has(a); });
+          const labels = { steam: "Steam", discord: "Discord", spotify: "Spotify", nitrosense: "NitroSense" };
+          jogoSub.textContent = picked.length
+            ? ("restaura brilho e abre " + picked.map(function (k) { return labels[k]; }).join(", ") + ".")
+            : "restaura brilho (abre apps quando você instalar Steam ou Discord).";
+        }
+        const stBox = document.getElementById("wiz-stream-list");
+        if (!stBox) return;
+        stBox.innerHTML = "";
+        const defs = [
+          { id: "youtube", nome: "YouTube", ok: true },
+          { id: "prime_video", nome: "Prime Video", ok: true },
+          { id: "crunchyroll", nome: "Crunchyroll", ok: true }
+        ];
+        defs.forEach(function (sv) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "key wiz-app-chip";
+          const on = wizSelectedStreams.has(sv.id);
+          btn.classList.toggle("is-on", on);
+          btn.setAttribute("role", "switch");
+          btn.setAttribute("aria-checked", String(on));
+          const top = document.createElement("div"); top.className = "wiz-app-top";
+          const nm = document.createElement("span"); nm.textContent = sv.nome;
+          const led = document.createElement("span"); led.className = "led" + (on ? " is-green" : "");
+          top.appendChild(nm); top.appendChild(led);
+          const sub = document.createElement("div"); sub.className = "wiz-app-sub";
+          sub.textContent = on ? "Ativo no Cinema" : "Desativado";
+          btn.appendChild(top); btn.appendChild(sub);
+          btn.addEventListener("click", function () {
+            if (wizSelectedStreams.has(sv.id) && wizSelectedStreams.size > 1) wizSelectedStreams.delete(sv.id);
+            else wizSelectedStreams.add(sv.id);
+            const nowOn = wizSelectedStreams.has(sv.id);
+            btn.classList.toggle("is-on", nowOn);
+            btn.setAttribute("aria-checked", String(nowOn));
+            led.classList.toggle("is-green", nowOn);
+            sub.textContent = nowOn ? "Ativo no Cinema" : "Desativado";
+          });
+          stBox.appendChild(btn);
+        });
+      }
+
+      async function saveWizardChoices(concluir) {
+        const pcName = (document.getElementById("wiz-pc-name").value || "").trim() || "Meu Notebook";
+        const studyUrl = (document.getElementById("wiz-study-url").value || "").trim();
+        const nav = (wizDetected && wizDetected.navegador_padrao) || "chrome";
+        const payload = {
+          nome_notebook: pcName,
+          navegador: nav,
+          apps_selecionados: Array.from(wizSelectedApps),
+          servicos_cinema: wizSelectedStreams.size ? Array.from(wizSelectedStreams) : ["youtube"],
+          concluir: Boolean(concluir)
+        };
+        if (studyUrl) payload.canvas_url = studyUrl;
+        const r = await sendCommand("onboarding_salvar", payload, null, { skipRefresh: true, skipUndo: true, silent: true });
+        if (r && r.ok) applyNotebookBrandName(pcName);
+        return r;
+      }
+
+      async function refreshWizardTailscale(createQrIfReady) {
+        const token = getToken();
+        if (!token) return;
+        try {
+          const resp = await fetchWithTimeout("/onboarding/detectar", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, READ_TIMEOUT_MS);
+          if (!resp.ok) return;
+          const d = await resp.json();
+          const ts = d.tailscale || {};
+          const led = document.getElementById("wiz-ts-led");
+          const title = document.getElementById("wiz-ts-title");
+          const tag = document.getElementById("wiz-ts-tag");
+          const desc = document.getElementById("wiz-ts-desc");
+          const dlLink = document.getElementById("wiz-ts-dl-link");
+          const svBtn = document.getElementById("wiz-ts-serve-btn");
+          const qrCard = document.getElementById("wiz-pair-qr-card");
+          if (title) title.textContent = ts.estado === "pronto" ? "Rede privada pronta" : (ts.estado === "serve_pendente" ? "Falta 1 toque para liberar" : "Conecte a rede privada");
+          if (desc) desc.textContent = ts.mensagem || "";
+          if (led) led.className = "led " + (ts.estado === "pronto" ? "is-green" : (ts.funnel_ativo ? "is-danger" : "is-warn"));
+          if (tag) {
+            tag.className = "tag " + (ts.estado === "pronto" ? "ok" : "warn");
+            tag.textContent = ts.estado === "pronto" ? "Pronto" : (ts.instalado ? "Pendente" : "Instalar");
+          }
+          if (dlLink) dlLink.classList.toggle("hidden", Boolean(ts.instalado));
+          if (svBtn) svBtn.classList.toggle("hidden", ts.estado !== "serve_pendente");
+          if (ts.estado === "pronto" && ts.painel_url) {
+            if (createQrIfReady || !wizPairUrl) {
+              const pr = await sendCommand("pareamento_criar", null, null, { skipRefresh: true, skipUndo: true, silent: true });
+              if (pr && pr.ok && pr.data && pr.data.qr_url) {
+                wizPairUrl = pr.data.qr_url;
+                const qrEl = document.getElementById("wiz-pair-qr-svg");
+                if (qrEl) qrEl.innerHTML = QrSvg.toSvg(wizPairUrl);
+                const uEl = document.getElementById("wiz-pair-url-text");
+                if (uEl) uEl.textContent = ts.painel_url;
+                if (qrCard) qrCard.classList.remove("hidden");
+              }
+            }
+          } else {
+            if (qrCard) qrCard.classList.add("hidden");
+          }
+        } catch (e) {}
+      }
+
+      function openWizard(stepNum) {
+        wizStep = Math.max(1, Math.min(5, Number(stepNum || 1)));
+        wizPairUrl = "";
+        if (onboardingScrim) {
+          onboardingScrim.classList.remove("hidden");
+          setShellInert(true);
+          renderWizStep();
+          if (wizStep === 1) loadWizardDetection(false);
+        }
+      }
+      window.__chulapitoOpenWizard = openWizard;
+
+      function closeWizard(markDismissedSession) {
+        stopWizTsPoll();
+        const qrEl = document.getElementById("wiz-pair-qr-svg"); if (qrEl) qrEl.innerHTML = "";
+        if (wizPairUrl) {
+          wizPairUrl = "";
+          sendCommand("pareamento_cancelar", null, null, { skipRefresh: true, skipUndo: true, silent: true });
+        }
+        if (onboardingScrim) onboardingScrim.classList.add("hidden");
+        if (markDismissedSession) {
+          try { sessionStorage.setItem("chulapito_wizard_dismissed_session", "1"); } catch (e) {}
+        }
+        if (allOverlaysClosed()) setShellInert(false);
+      }
+
+      document.getElementById("wiz-skip-btn").addEventListener("click", function () { closeWizard(true); });
+      document.getElementById("wiz-prev-btn").addEventListener("click", function () { if (wizStep > 1) { wizStep--; renderWizStep(); } });
+      document.getElementById("wiz-redetect-btn").addEventListener("click", function () { loadWizardDetection(true); });
+      document.getElementById("wiz-test-btn").addEventListener("click", async function () {
+        const box = document.getElementById("wiz-test-box");
+        const led = document.getElementById("wiz-test-led");
+        const title = document.getElementById("wiz-test-title");
+        const sub = document.getElementById("wiz-test-sub");
+        const diagBtn = document.getElementById("wiz-test-diag-btn");
+        led.className = "led is-info"; title.textContent = "Conversando com o notebook...";
+        sub.textContent = "Aguarde um instante...";
+        const r = await sendCommand("status", null, this, { skipRefresh: true, skipUndo: true, silent: true });
+        if (r && r.ok) {
+          wizTestPassed = true;
+          box.className = "recessed-box is-ok stack-gap";
+          led.className = "led is-green";
+          title.textContent = "Seu notebook respondeu!";
+          sub.textContent = "Comunicação local confirmada e funcionando com segurança.";
+          diagBtn.classList.add("hidden");
+        } else {
+          box.className = "recessed-box is-warn stack-gap";
+          led.className = "led is-warn";
+          title.textContent = "Não consegui falar com o notebook";
+          sub.textContent = "Abra o diagnóstico rápido para ver exatamente o que falta.";
+          diagBtn.classList.remove("hidden");
+        }
+      });
+      document.getElementById("wiz-test-diag-btn").addEventListener("click", function () { openDiagModal(true); });
+      document.getElementById("wiz-ts-serve-btn").addEventListener("click", async function () {
+        const r = await sendCommand("rede_privada_configurar", null, this, { skipRefresh: true, skipUndo: true });
+        if (r && r.ok) refreshWizardTailscale(true);
+      });
+      document.getElementById("wiz-pair-copy-btn").addEventListener("click", async function () {
+        const txt = document.getElementById("wiz-pair-url-text").textContent || "";
+        if (!txt) return;
+        try { await navigator.clipboard.writeText(txt); setResult("ok", "Endereço copiado", "Abra esse link no celular conectado ao Tailscale."); }
+        catch (e) { setResult("warn", "Copie manualmente", "Selecione o endereço acima e copie."); }
+      });
+      document.getElementById("wiz-next-btn").addEventListener("click", async function () {
+        if (wizStep < 4) { wizStep++; renderWizStep(); return; }
+        if (wizStep === 4) {
+          this.disabled = true;
+          const r = await saveWizardChoices(false);
+          this.disabled = false;
+          if (!r || !r.ok) {
+            setResult("warn", "Revise os dados", (r && r.data && r.data.error) || "Não foi possível salvar agora.");
+            return;
+          }
+          wizStep = 5;
+          renderWizStep();
+          return;
+        }
+        this.disabled = true;
+        await saveWizardChoices(true);
+        this.disabled = false;
+        closeWizard(false);
+        setResult("ok", "Tudo pronto!", "Seu painel está configurado e pronto para uso.");
+        fetchLiveState();
+      });
+
+      /* --- DIAGNOSTICO EM 1 BOTAO --- */
+      async function runDiagnostics() {
+        const token = getToken();
+        const listEl = document.getElementById("diag-list");
+        const led = document.getElementById("diag-overall-led");
+        const text = document.getElementById("diag-overall-text");
+        const tag = document.getElementById("diag-time-tag");
+        const runBtn = document.getElementById("diag-run-btn");
+        if (!token) {
+          text.textContent = "Conecte sua chave primeiro para conferir o sistema.";
+          return;
+        }
+        if (runBtn) { runBtn.disabled = true; runBtn.textContent = "Conferindo..."; }
+        try {
+          const resp = await fetchWithTimeout("/diagnostico", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, 8000);
+          if (!resp.ok) throw new Error("fail");
+          const d = await resp.json();
+          const st = d.status_geral || "aviso";
+          led.className = "led " + (st === "ok" ? "is-green" : (st === "erro" ? "is-danger" : "is-warn"));
+          text.textContent = d.resumo || "Diagnóstico concluído.";
+          tag.textContent = d.verificado_em || "--:--";
+          const qs = document.getElementById("diag-quick-sub");
+          if (qs) qs.textContent = d.resumo || "Diagnóstico atualizado.";
+          listEl.innerHTML = "";
+          (d.itens || []).forEach(function (it) {
+            const row = document.createElement("div"); row.className = "diag-row";
+            const rl = document.createElement("span");
+            rl.className = "led " + (it.status === "ok" ? "is-green" : (it.status === "erro" ? "is-danger" : "is-warn"));
+            const main = document.createElement("div"); main.className = "diag-main";
+            const head = document.createElement("div"); head.className = "diag-head";
+            const nm = document.createElement("strong"); nm.className = "diag-name"; nm.textContent = it.titulo;
+            const tg = document.createElement("span");
+            tg.className = "tag " + (it.status === "ok" ? "ok" : (it.status === "erro" ? "danger" : "warn"));
+            tg.textContent = it.status === "ok" ? "OK" : (it.status === "erro" ? "Atenção" : "Ajuste");
+            head.appendChild(nm); head.appendChild(tg);
+            const desc = document.createElement("div"); desc.className = "diag-desc"; desc.textContent = it.explicacao || "";
+            main.appendChild(head); main.appendChild(desc);
+            row.appendChild(rl); row.appendChild(main);
+            if (it.acao_resolver && it.acao_rotulo) {
+              const fb = document.createElement("button");
+              fb.type = "button";
+              fb.className = "key btn-key is-accent-outline diag-fix-btn";
+              fb.textContent = it.acao_rotulo;
+              fb.addEventListener("click", async function () {
+                const act = it.acao_resolver;
+                if (act === "abrir_link_tailscale") {
+                  window.open("https://tailscale.com/download", "_blank", "noopener,noreferrer");
+                } else if (act === "abrir_assistente_apps") {
+                  closeDiagModal(); openWizard(2);
+                } else if (act === "trocar_chave") {
+                  closeDiagModal(); showAuthScreen("");
+                } else if (act === "limpar_cache_painel") {
+                  if (typeof caches !== "undefined") {
+                    const ks = await caches.keys();
+                    await Promise.all(ks.map(function (k) { return caches.delete(k); }));
+                  }
+                  checkSwUpdate();
+                  setResult("ok", "Cache atualizado", "Recarregando a interface mais recente.");
+                  setTimeout(function () { window.location.reload(); }, 400);
+                } else if (act === "ativar_tailscale_serve") {
+                  const r = await sendCommand("rede_privada_configurar", null, fb, { skipRefresh: true, skipUndo: true });
+                  if (r && r.ok) runDiagnostics();
+                } else if (act === "instalar_inicializacao") {
+                  openModal({
+                    variant: "warn",
+                    title: "Ativar inicialização automática?",
+                    desc: "A ponte vai subir sozinha em segundo plano sempre que você ligar e entrar no Windows.",
+                    confirmText: "Ativar agora",
+                    onConfirm: async function () {
+                      const r = await sendCommand("diagnostico_resolver", { acao: "instalar_inicializacao" }, null, { skipRefresh: true, skipUndo: true });
+                      if (r && r.ok) runDiagnostics();
+                    }
+                  });
+                }
+              });
+              row.appendChild(fb);
+            }
+            listEl.appendChild(row);
+          });
+        } catch (e) {
+          led.className = "led is-warn";
+          text.textContent = "Não consegui falar com o notebook para rodar o diagnóstico agora.";
+        } finally {
+          if (runBtn) { runBtn.disabled = false; runBtn.textContent = "Conferir tudo"; }
+        }
+      }
+      function openDiagModal(autoRun) {
+        if (!diagScrim) return;
+        diagScrim.classList.remove("hidden");
+        setShellInert(true);
+        if (autoRun) runDiagnostics();
+      }
+      function closeDiagModal() {
+        if (diagScrim) diagScrim.classList.add("hidden");
+        if (allOverlaysClosed()) setShellInert(false);
+      }
+      window.__chulapitoOpenDiag = openDiagModal;
+      document.getElementById("sys-diag-btn").addEventListener("click", function () { openDiagModal(true); });
+      document.getElementById("cfg-open-diag-btn").addEventListener("click", function () { openDiagModal(true); });
+      document.getElementById("cfg-open-wizard-btn").addEventListener("click", function () { openWizard(1); });
+      document.getElementById("diag-close-btn").addEventListener("click", closeDiagModal);
+      document.getElementById("diag-run-btn").addEventListener("click", runDiagnostics);
+
+      /* --- MODAL DE PAREAMENTO RAPIDO DO CELULAR (QR) --- */
+      function closePairModal() {
+        stopPairModalTimer();
+        const svgEl = document.getElementById("pair-modal-svg"); if (svgEl) svgEl.innerHTML = "";
+        if (pairModalUrl) {
+          pairModalUrl = "";
+          sendCommand("pareamento_cancelar", null, null, { skipRefresh: true, skipUndo: true, silent: true });
+        }
+        if (pairQrScrim) pairQrScrim.classList.add("hidden");
+        if (allOverlaysClosed()) setShellInert(false);
+      }
+      async function openPairModal() {
+        if (!pairQrScrim) return;
+        pairQrScrim.classList.remove("hidden");
+        setShellInert(true);
+        const h = document.getElementById("pair-modal-heading");
+        const d = document.getElementById("pair-modal-desc");
+        const svgEl = document.getElementById("pair-modal-svg");
+        const cpBtn = document.getElementById("pair-modal-copy-btn");
+        h.textContent = "Gerando QR Code...";
+        svgEl.innerHTML = "";
+        cpBtn.classList.add("hidden");
+        const r = await sendCommand("pareamento_criar", null, null, { skipRefresh: true, skipUndo: true, silent: true });
+        if (r && r.ok && r.data && r.data.qr_url) {
+          pairModalUrl = r.data.qr_url;
+          svgEl.innerHTML = QrSvg.toSvg(pairModalUrl);
+          h.textContent = "Aponte a câmera do celular";
+          d.textContent = "Código temporário de uso único. Sua chave fixa nunca aparece no link.";
+          cpBtn.classList.remove("hidden");
+          pairModalExpiresAt = Date.now() + Number(r.data.expires_in_sec || 180) * 1000;
+          stopPairModalTimer();
+          const tick = function () {
+            const rem = Math.max(0, Math.round((pairModalExpiresAt - Date.now()) / 1000));
+            document.getElementById("pair-modal-timer").textContent = "Expira em " + formatMMSS(rem);
+            if (rem <= 0) closePairModal();
+          };
+          tick();
+          pairModalTimer = setInterval(tick, 1000);
+        } else {
+          h.textContent = "Ative a rede privada primeiro";
+          d.textContent = "Para abrir no celular fora do computador, conecte o Tailscale pelo Assistente inicial ou pelo Diagnóstico.";
+          document.getElementById("pair-modal-timer").textContent = "Aguardando Tailscale";
+        }
+      }
+      window.__chulapitoOpenPairModal = openPairModal;
+      document.getElementById("cfg-open-pair-btn").addEventListener("click", openPairModal);
+      document.getElementById("pair-modal-close-btn").addEventListener("click", closePairModal);
+      document.getElementById("pair-modal-copy-btn").addEventListener("click", async function () {
+        if (!pairModalUrl) return;
+        try { await navigator.clipboard.writeText(pairModalUrl); setResult("ok", "Link temporário copiado", "Ele expira sozinho e funciona uma única vez."); }
+        catch (e) { setResult("warn", "Não consegui copiar", "Tente escanear o QR Code pela câmera do celular."); }
+      });
+
+      /* --- ATUALIZADOR UNIFICADO --- */
+      async function checkUpdatesManual(btn) {
+        const token = getToken();
+        if (!token) return;
+        if (btn) { btn.disabled = true; btn.textContent = "Procurando..."; }
+        try {
+          const resp = await fetchWithTimeout("/atualizacao?forcar=1", { cache: "no-store", headers: { "X-Chulapito-Token": token } }, 10000);
+          if (resp.ok) {
+            const d = await resp.json();
+            updateVersionBadges(d.versao_atual, d);
+            setResult(d.disponivel ? "ok" : "info", d.disponivel ? "Nova versão encontrada" : "Tudo atualizado", d.mensagem || "");
+          }
+        } catch (e) {
+          setResult("warn", "Sem conexão agora", "Não consegui conferir novidades no GitHub agora. Tente mais tarde.");
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Procurar novidades"; }
+        }
+      }
+      document.getElementById("upd-check-btn").addEventListener("click", function () { checkUpdatesManual(this); });
+      document.getElementById("side-version-btn").addEventListener("click", function () {
+        navigateTo("config", { push: true, cfgTab: "prefs", scrollToId: "sec-atualizacao" });
+      });
+      document.getElementById("upd-apply-btn").addEventListener("click", function () {
+        const nv = latestUpdateInfo && latestUpdateInfo.versao_mais_nova ? ("v" + latestUpdateInfo.versao_mais_nova) : "a nova versão";
+        openModal({
+          variant: "warn",
+          title: "Atualizar para " + nv + "?",
+          desc: "Antes de trocar qualquer arquivo, um backup automático é criado. Se algo falhar, o sistema volta sozinho para a versão anterior.",
+          listHtml: "<div>• Suas configurações e sua chave de acesso são mantidas.</div><div>• O painel reconecta sozinho em poucos segundos.</div>",
+          confirmText: "Atualizar agora",
+          onConfirm: async function () {
+            const pBox = document.getElementById("upd-progress-box");
+            const pTitle = document.getElementById("upd-prog-title");
+            const pSub = document.getElementById("upd-prog-sub");
+            const pLed = document.getElementById("upd-prog-led");
+            pBox.classList.remove("hidden");
+            pLed.className = "led is-info";
+            pTitle.textContent = "Baixando, conferindo e aplicando...";
+            pSub.textContent = "Criando backup automático antes de trocar os arquivos.";
+            const r = await sendCommand("atualizar_ponte", null, null, { skipRefresh: true, skipUndo: true });
+            if (r && r.ok) {
+              pLed.className = "led is-green";
+              pTitle.textContent = "Reiniciando na nova versão...";
+              pSub.textContent = "Aguarde alguns segundos que o painel recarrega sozinho.";
+              setTimeout(function () { window.location.reload(); }, 4500);
+            } else {
+              pLed.className = "led is-warn";
+              pTitle.textContent = "Atualização cancelada";
+              pSub.textContent = (r && r.data && r.data.error) || "A versão anterior foi mantida com segurança.";
+            }
+          }
+        });
+      });
+
+      /* --- AJUDA OFFLINE --- */
+      document.getElementById("offline-help-btn").addEventListener("click", function () {
+        if (offhelpScrim) offhelpScrim.classList.remove("hidden");
+      });
+      document.getElementById("offhelp-close-btn").addEventListener("click", function () {
+        if (offhelpScrim) offhelpScrim.classList.add("hidden");
+      });
+      document.getElementById("offhelp-retry-btn").addEventListener("click", async function () {
+        if (offhelpScrim) offhelpScrim.classList.add("hidden");
+        await checkHealth({ manual: true });
+      });
 
       /* --- BOOT --- */
       renderWatchLists();

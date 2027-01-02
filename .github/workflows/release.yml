@@ -1,0 +1,142 @@
+name: Release Windows
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verificar sintaxe Python
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path bridge, scripts, tests -Filter *.py -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          python -m py_compile @files
+      - name: Executar testes automatizados
+        run: python -m unittest discover -s tests -v
+
+  build-android-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Compilar recursos, Java e DEX do app Android (sem publicar APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT_DIR="$(ls -d "$SDK"/build-tools/34.* | sort -V | tail -n 1)"
+          ANDROID_JAR="$SDK/platforms/android-34/android.jar"
+          OUT="/tmp/chulapito-android-ci"
+          rm -rf "$OUT"
+          mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
+          "$BT_DIR/aapt2" compile --dir android/app/src/main/res -o "$OUT/res.zip"
+          "$BT_DIR/aapt2" link \
+            -o "$OUT/unsigned.apk" \
+            -I "$ANDROID_JAR" \
+            --manifest android/app/src/main/AndroidManifest.xml \
+            --java "$OUT/gen" \
+            --min-sdk-version 26 \
+            --target-sdk-version 34 \
+            --version-code 6 \
+            --version-name 1.5 \
+            "$OUT/res.zip"
+          mapfile -t SOURCES < <(find android/app/src/main/java "$OUT/gen" -name '*.java' | sort)
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$ANDROID_JAR" -d "$OUT/classes" "${SOURCES[@]}"
+          "$BT_DIR/d8" --lib "$ANDROID_JAR" --min-api 26 --output "$OUT/dex" $(find "$OUT/classes" -name '*.class' | sort)
+          ls -lh "$OUT/dex/classes.dex"
+
+  release-windows:
+    needs: [test-windows, build-android-check]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validar versao da tag
+        shell: pwsh
+        run: |
+          $ver = (Get-Content VERSION -Raw).Trim().TrimStart('v', 'V')
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tagVer = $env:GITHUB_REF_NAME.TrimStart('v', 'V')
+            if ($tagVer -ne $ver) {
+              throw "Tag ($tagVer) diferente de VERSION ($ver)"
+            }
+          }
+          "VER=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Gerar pacote completo com Python 3.12.10 Embeddable oficial e SHA256SUMS
+        run: python scripts/build_release.py --out dist --verify
+
+      - name: Teste fumaca silencioso do instalador e desinstalador limpo
+        shell: pwsh
+        run: |
+          $ver = $env:VER
+          $exe = Resolve-Path "dist\ChulapitoPCBridge-Setup-$ver-Windows-x64.exe"
+          $tmp = Join-Path $env:RUNNER_TEMP "chulapito-smoke-$ver"
+          if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+          $p = Start-Process -FilePath $exe -ArgumentList "/S", "/D=$tmp", "--no-start" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Instalador silencioso falhou: $($p.ExitCode)" }
+          if (-not (Test-Path "$tmp\python\pythonw.exe")) { throw "pythonw.exe embutido ausente!" }
+          if (-not (Test-Path "$tmp\data\token.txt")) { throw "token.txt nao criado!" }
+          if (-not (Test-Path "$tmp\data\config.json")) { throw "config.json nao criado!" }
+          $py = "$tmp\python\python.exe"
+          $inst = "$tmp\bridge\installer.py"
+          $u = Start-Process -FilePath $py -ArgumentList "`"$inst`"", "--uninstall", "--install-dir", "`"$tmp`"", "--data-dir", "`"$tmp\data`"", "--purge-data", "--no-system-hooks" -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Desinstalador falhou: $($u.ExitCode)" }
+          Start-Sleep -Seconds 4
+          if (Test-Path $tmp) { throw "Arquivos orfaos restantes em $tmp!" }
+          Write-Host "SMOKE TEST OK: instalacao completa e desinstalacao limpa verificadas."
+
+      - name: Publicar GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ver = $env:VER
+          $tag = $env:GITHUB_REF_NAME
+          $notes = @"
+          ## Chulapito PC Bridge v$ver — Entrada simplificada para Windows
+
+          ### Comece em 3 passos
+          1. Baixe **ChulapitoPCBridge-Setup-$ver-Windows-x64.exe** abaixo (já traz Python 3.12 oficial embutido).
+          2. Execute o instalador guiado (se o Windows mostrar SmartScreen, clique em *Mais informações → Executar assim mesmo*).
+          3. No assistente aberto no navegador, escolha seus apps e aponte a câmera do celular para o QR Code na sua rede privada Tailscale.
+
+          ### Novidades desta versão
+          - **Pacote único sem dependências manuais** (`Setup.exe` + `ZIP` portátil + `SHA256SUMS.txt`).
+          - **Assistente inicial em 5 passos** dentro do painel (sem editar JSON).
+          - **QR Code SVG 100% offline** para conectar celular (`#parear=`) e convite temporário de convidado (`#code=`).
+          - **Diagnóstico em 1 botão (`Conferir tudo`)** com orientações em português simples.
+          - **Atualizador unificado** com verificação SHA-256, backup automático e rollback se algo falhar.
+          - **Desinstalação limpa** perguntando se deseja manter configurações e histórico.
+
+          ### Segurança e limites honestos
+          - Sem token, sem chave privada e sem APK anexados nesta release.
+          - Funciona somente na sua rede privada (sem portas públicas e sem Funnel).
+          - O app Android continua opcional e enxuto; o painel web já tem todas as funções.
+          "@
+          $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          Set-Content -Path $notesFile -Value $notes -Encoding UTF8
+          gh release create $tag `
+            "dist\ChulapitoPCBridge-Setup-$ver-Windows-x64.exe" `
+            "dist\ChulapitoPCBridge-$ver-Windows-x64.zip" `
+            "dist\SHA256SUMS.txt" `
+            --title "Chulapito PC Bridge v$ver" `
+            --notes-file $notesFile `
+            --latest
