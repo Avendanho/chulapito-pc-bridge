@@ -111,15 +111,15 @@ jobs:
         run: |
           $ver = $env:VER
           $tag = $env:GITHUB_REF_NAME
-          $notes = @"
-          ## Chulapito PC Bridge v$ver — Correção do Espelho + Redesign Mobile-First
+          $notes = @'
+          ## Chulapito PC Bridge v__VER__ — Correção do Espelho + Redesign Mobile-First
 
           ### Comece em 3 passos
-          1. Baixe **ChulapitoPCBridge-Setup-$ver-Windows-x64.exe** abaixo (já traz Python 3.12 oficial e helper nativo de espelho H.264 + áudio WASAPI loopback embutidos).
+          1. Baixe **ChulapitoPCBridge-Setup-__VER__-Windows-x64.exe** abaixo (já traz Python 3.12 oficial e helper nativo de espelho H.264 + áudio WASAPI loopback embutidos).
           2. Execute o instalador guiado (se o Windows mostrar SmartScreen, clique em *Mais informações → Executar assim mesmo*).
           3. No assistente aberto no navegador, escolha seus apps e aponte a câmera do celular para o QR Code na sua rede privada Tailscale.
 
-          ### Correções e novidades desta versão (v$ver)
+          ### Correções e novidades desta versão (v__VER__)
           - **Bug do Espelho resolvido (causa raiz):** desempacotamento correto de `sendCommand().data` (envio de `stream_ticket` real no WebSocket em vez de `undefined` / `1008`), remoção da flag `CAPTUREBLT` no `BitBlt` (elimina cursor piscando a 30 Hz no Windows), declaração explícita x64 (`WinDLL`) no indicador para eliminar `OverflowError`, parser SPS Annex-B dinâmico (`avc1.42C01F` em 720p / `avc1.42C028` em 1080p), trava de primeiro keyframe, fallback automático para **JPEG compatível** (`codec=2`) e reconexão controlada (até 3 tentativas) com diagnóstico por etapa sem conteúdo da tela.
           - **Bugs irmãos `.data` corrigidos:** `phone_cam_iniciar`, `replay_salvar`, `layout_restaurar` e `resumir_tela_local`.
           - **Redesign Mobile-First (Console Tátil):** rail lateral removido no celular (`0px`), **barra inferior fixa com 5 destinos** (**Início**, **Espelho**, **Controle**, **Enviar**, **Mais**), folha inferior **Mais** com todas as 12 seções + busca + **Modo uma mão (Normal / Esquerda / Direita)**, suporte completo ao botão **Voltar** do Android, tokens **WCAG 2.2 AA**, alvos `>= 48x48px` com `gap >= 8px`, campos `>= 16px` (sem zoom automático no iOS), Espelho em paisagem acima da dobra, lazy-load no boot e aviso seguro de atualização do Service Worker (`chulapito-shell-v27`).
@@ -130,7 +130,8 @@ jobs:
           - Funciona somente na sua rede privada (sem portas públicas; `Tailscale Funnel` bloqueado globalmente com `403`).
           - Convidado (`X-Chulapito-Guest`) isolado estritamente aos 9 comandos de volume/mídia.
           - O app Android continua opcional e enxuto; o painel web já traz todas as funções.
-          "@
+          '@
+          $notes = $notes.Replace('__VER__', $ver)
           $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
           Set-Content -Path $notesFile -Value $notes -Encoding UTF8
           gh release create $tag `
