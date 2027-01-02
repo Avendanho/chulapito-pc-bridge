@@ -1,6 +1,6 @@
-const SHELL_CACHE = "chulapito-shell-v26";
-const PANEL_NETWORK_TIMEOUT_MS = 1800;
-const ASSET_NETWORK_TIMEOUT_MS = 2500;
+const SHELL_CACHE = "chulapito-shell-v27";
+const PANEL_NETWORK_TIMEOUT_MS = 4500;
+const ASSET_NETWORK_TIMEOUT_MS = 3500;
 const SHELL_ASSETS = [
   "/painel",
   "/manifest.webmanifest",
@@ -25,11 +25,11 @@ function offlineFallbackResponse() {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#121315">
   <title>Notebook sem resposta</title>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #121315; color: #ECEEF0; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #121315; color: #ECEEF0; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); box-sizing: border-box; }
     .box { max-width: 440px; width: 100%; background: #191B1E; border: 1px solid #2E323A; border-radius: 8px; overflow: hidden; }
     .head { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid #2E323A; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #9BA1AB; }
     .led { width: 7px; height: 7px; border-radius: 50%; background: #F08C34; }
@@ -88,8 +88,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  // Nunca intercepta nem guarda em cache chamadas POST, com token principal ou codigo de convidado.
-  if (req.method !== "GET" || req.headers.has("X-Chulapito-Token") || req.headers.has("X-Chulapito-Guest")) {
+  // Nunca intercepta nem guarda em cache chamadas POST, WebSocket Upgrade, com token principal ou codigo de convidado.
+  if (req.method !== "GET" || req.headers.has("X-Chulapito-Token") || req.headers.has("X-Chulapito-Guest") || String(req.headers.get("upgrade") || "").toLowerCase() === "websocket") {
     return;
   }
 
@@ -109,7 +109,7 @@ self.addEventListener("fetch", (event) => {
     "/onboarding", "/setup", "/diagnostico", "/atualizacao",
     "/espelho", "/upload", "/layouts-janelas", "/monitor-externo",
     "/replay", "/phonecam", "/steam", "/aba-ativa", "/ia-local",
-    "/gatilhos", "/ps5", "/chegada", "/apoio"
+    "/gatilhos", "/chegada", "/apoio"
   ];
   if (noCachePrefixes.some((p) => url.pathname === p || url.pathname.startsWith(p + "/"))) {
     return;

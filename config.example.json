@@ -657,45 +657,6 @@
     },
     "gatilho_excluir": {
       "action": "gatilho_excluir"
-    },
-    "ps5_atualizar": {
-      "action": "ps5_atualizar"
-    },
-    "ps5_configurar": {
-      "action": "ps5_configurar"
-    },
-    "ps5_credencial_salvar": {
-      "action": "ps5_credencial_salvar"
-    },
-    "ps5_credencial_remover": {
-      "action": "ps5_credencial_remover"
-    },
-    "ps5_acordar": {
-      "action": "ps5_acordar"
-    },
-    "ps5_repouso": {
-      "action": "ps5_repouso"
-    },
-    "ps5_abrir_jogo": {
-      "action": "ps5_abrir_jogo"
-    },
-    "ps5_tracker_salvar": {
-      "action": "ps5_tracker_salvar"
-    },
-    "ps5_tracker_excluir": {
-      "action": "ps5_tracker_excluir"
-    },
-    "ps5_midia_importar": {
-      "action": "ps5_midia_importar"
-    },
-    "modo_ps5": {
-      "action": "modo_ps5"
-    },
-    "modo_voltar_pc": {
-      "action": "modo_voltar_pc"
-    },
-    "ps5_limpar_aviso_monitor": {
-      "action": "ps5_limpar_aviso_monitor"
     }
   }
 }

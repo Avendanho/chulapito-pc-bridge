@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-VERSION = "2.2.0"
+VERSION = "2.2.1"
 GITHUB_REPO = "Avendanho/chulapito-pc-bridge"
 
 

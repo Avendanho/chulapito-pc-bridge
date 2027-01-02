@@ -322,7 +322,7 @@ class TestMirror16Scenarios(unittest.TestCase):
     # 15. Regras estaticas de UI/SW/diagnostico (sem backdrop-filter/eval/emoji)
     def test_15_ui_sw_and_diagnostics_contract(self):
         sw = (REPO_ROOT / "web" / "sw.js").read_text(encoding="utf-8")
-        self.assertIn("chulapito-shell-v26", sw)
+        self.assertIn("chulapito-shell-v27", sw)
         self.assertIn('"/espelho"', sw)
         panel = (REPO_ROOT / "web" / "painel.html").read_text(encoding="utf-8")
         self.assertIn('id="page-espelho"', panel)
@@ -435,6 +435,92 @@ class TestMirror16Scenarios(unittest.TestCase):
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait(timeout=2)
+
+
+class TestMirrorFixesAndDiagnostics(unittest.TestCase):
+    def test_u1_cm_header_contract_and_sps_pps_prepend(self):
+        # Annex-B SPS (720p avc1.42C01F) + PPS + IDR
+        sps = b"\x00\x00\x00\x01\x67\x42\xc0\x1f\x95\xa0\x14\x01"
+        pps = b"\x00\x00\x00\x01\x68\xce\x3c\x80"
+        idr_only = b"\x00\x00\x00\x01\x65\x88\x84\x00"
+        s, p, cstr = ms.extract_sps_pps_from_annexb(sps + pps + idr_only)
+        self.assertEqual(cstr, "avc1.42C01F")
+        self.assertIsNotNone(s)
+        self.assertIsNotNone(p)
+        # Keyframe sem SPS/PPS recebe cache automaticamente antes do IDR
+        fixed, _, _, _ = ms.ensure_sps_pps_on_keyframe(idr_only, s, p)
+        self.assertTrue(fixed.startswith(sps + pps + idr_only))
+
+        # 1080p SPS -> avc1.42C028
+        sps_1080 = b"\x00\x00\x00\x01\x67\x42\xc0\x28\x95\xa0"
+        _, _, c1080 = ms.extract_sps_pps_from_annexb(sps_1080)
+        self.assertEqual(c1080, "avc1.42C028")
+
+    def test_u2_auto_jpeg_fallback_and_stage_diagnostics(self):
+        clk = FakeClock()
+        mgr = ms.MirrorManager(
+            base_dir=REPO_ROOT,
+            get_monitors_fn=lambda: [{"device": "DISPLAY1", "primary": True, "left": 0, "top": 0, "right": 1920, "bottom": 1080, "width": 1920, "height": 1080}],
+            clock_fn=clk,
+        )
+        st, res = mgr.start({"monitor": "interno"}, spawn_worker=False)
+        self.assertEqual(st, 200)
+        fb = mgr.switch_to_jpeg_fallback("erro_decodificacao")
+        self.assertTrue(fb["ok"])
+        self.assertEqual(fb["codec"], "jpeg")
+        st_info = mgr.get_status()
+        dg = st_info["diagnostico_etapas"]
+        self.assertTrue(dg["fallback_ativo"])
+        self.assertEqual(dg["codificacao"], "jpeg")
+        # Zero vazamento de ticket/token no diagnostico
+        joined = json.dumps(dg)
+        self.assertNotIn(res["stream_ticket"], joined)
+        mgr.record_telemetry(rtt_ms=24.0, decoded=12, dropped=1, ttff_ms=280.0, codec_used="jpeg")
+        dg2 = mgr.get_status()["diagnostico_etapas"]
+        self.assertEqual(dg2["quadros_decodificados_cliente"], 12)
+        self.assertEqual(dg2["ttff_ms"], 280.0)
+        mgr.stop()
+
+    def test_u3_ws_fragmentation_and_prebuf_drain(self):
+        class FakeSock:
+            def __init__(self, data: bytes):
+                self._buf = bytearray(data)
+            def recv(self, n: int) -> bytes:
+                out = bytes(self._buf[:n])
+                del self._buf[:n]
+                return out
+
+        def make_masked(fin, op, pl):
+            mk = b"\x01\x02\x03\x04"
+            b0 = (0x80 if fin else 0x00) | op
+            b1 = 0x80 | len(pl)
+            return bytes([b0, b1]) + mk + bytes(pl[i] ^ mk[i & 3] for i in range(len(pl)))
+
+        frag = make_masked(False, 0x1, b'{"type":"pi') + make_masked(True, 0x0, b'ng","t":1}')
+        # Split across prebuf + socket
+        pre = bytearray(frag[:7])
+        op, data = ms.ws_read_frame(FakeSock(frag[7:]), max_len=256, prebuf=pre)
+        self.assertEqual(op, 0x1)
+        self.assertEqual(json.loads(data.decode("utf-8")), {"type": "ping", "t": 1})
+        self.assertEqual(len(pre), 0)
+
+    def test_u4_10x_cycles_no_leak_and_helper_no_captureblt(self):
+        cs = (REPO_ROOT / "installer" / "ChulapitoMirrorHelper.cs").read_text(encoding="utf-8")
+        self.assertNotIn("SRCCOPY | Native.CAPTUREBLT", cs)
+        self.assertIn("ensureJpegEncoder()", cs)
+        clk = FakeClock()
+        mgr = ms.MirrorManager(
+            base_dir=REPO_ROOT,
+            get_monitors_fn=lambda: [{"device": "DISPLAY1", "primary": True, "left": 0, "top": 0, "right": 1920, "bottom": 1080, "width": 1920, "height": 1080}],
+            clock_fn=clk,
+        )
+        for _ in range(10):
+            s1, _ = mgr.start({"monitor": "interno"}, spawn_worker=False)
+            self.assertEqual(s1, 200)
+            s2, _ = mgr.stop()
+            self.assertEqual(s2, 200)
+            self.assertIsNone(mgr._helper_proc)
+            self.assertFalse(mgr.get_status()["ativo"])
 
 
 if __name__ == "__main__":

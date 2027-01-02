@@ -1100,8 +1100,6 @@ BACKUP_FILES = (
     "travel_tab.py",
     "screen_summary.py",
     "physical_triggers.py",
-    "dualsense_hid.py",
-    "ps5_bridge.py",
     "convidado.html",
     "painel.html",
     "manifest.webmanifest",

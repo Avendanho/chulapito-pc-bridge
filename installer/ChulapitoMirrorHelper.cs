@@ -356,6 +356,8 @@ namespace ChulapitoMirrorHelper
         public bool Stop = false;
         public bool NeedsReinit = false;
         public bool AudioEnabled = false;
+        public bool ForceJpeg = false;
+        public bool ForceModeChanged = false;
     }
 
     sealed class MfH264Encoder : IDisposable
@@ -746,6 +748,17 @@ namespace ChulapitoMirrorHelper
                                 Cfg.AudioEnabled = line.Contains("true");
                                 continue;
                             }
+                            if (line.Contains("\"mode\""))
+                            {
+                                bool wantJpeg = line.Contains("\"jpeg\"");
+                                if (wantJpeg != Cfg.ForceJpeg)
+                                {
+                                    Cfg.ForceJpeg = wantJpeg;
+                                    Cfg.ForceModeChanged = true;
+                                }
+                                Cfg.ForceIdr = true;
+                                continue;
+                            }
                             if (line.Contains("\"config\""))
                             {
                                 int nw = GetJsonInt(line, "w", Cfg.OutW);
@@ -1104,8 +1117,24 @@ namespace ChulapitoMirrorHelper
             StartWasapiLoopbackThread(stdout, sw);
             uint seq = 0;
             bool useJpeg = Cfg.Mode == "jpeg";
+            if (useJpeg) Cfg.ForceJpeg = true;
             ImageCodecInfo jpegCodec = null;
             EncoderParameters jpegParams = null;
+            int lastBitrate = -1;
+
+            Action ensureJpegEncoder = () =>
+            {
+                if (jpegCodec == null)
+                {
+                    foreach (var c in ImageCodecInfo.GetImageEncoders())
+                        if (c.MimeType == "image/jpeg") { jpegCodec = c; break; }
+                }
+                if (jpegParams == null)
+                {
+                    jpegParams = new EncoderParameters(1);
+                    jpegParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 68L);
+                }
+            };
 
             try
             {
@@ -1141,25 +1170,55 @@ namespace ChulapitoMirrorHelper
 
                 if (useJpeg)
                 {
-                    foreach (var c in ImageCodecInfo.GetImageEncoders())
-                        if (c.MimeType == "image/jpeg") { jpegCodec = c; break; }
-                    jpegParams = new EncoderParameters(1);
-                    jpegParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 68L);
+                    ensureJpegEncoder();
                 }
 
                 while (true)
                 {
                     int outW, outH, fps, bitrate;
-                    bool paused, forceIdr, needsReinit;
+                    bool paused, forceIdr, needsReinit, forceModeChanged, forceJpeg;
                     lock (ConfigLock)
                     {
                         if (Cfg.Stop) break;
                         outW = Cfg.OutW; outH = Cfg.OutH; fps = Cfg.Fps; bitrate = Cfg.Bitrate;
                         paused = Cfg.Paused; forceIdr = Cfg.ForceIdr; needsReinit = Cfg.NeedsReinit;
-                        Cfg.ForceIdr = false; Cfg.NeedsReinit = false;
+                        forceModeChanged = Cfg.ForceModeChanged; forceJpeg = Cfg.ForceJpeg;
+                        Cfg.ForceIdr = false; Cfg.NeedsReinit = false; Cfg.ForceModeChanged = false;
                     }
 
                     if (paused) { Thread.Sleep(120); continue; }
+
+                    if (forceModeChanged)
+                    {
+                        if (forceJpeg)
+                        {
+                            useJpeg = true;
+                            ensureJpegEncoder();
+                            if (encoder != null) { encoder.Dispose(); encoder = null; }
+                            nv12 = null;
+                        }
+                        else if (useJpeg)
+                        {
+                            try
+                            {
+                                if (!mfStarted && Native.MFStartup(Native.MF_VERSION, Native.MFSTARTUP_LITE) >= 0) mfStarted = true;
+                                if (mfStarted)
+                                {
+                                    encoder = new MfH264Encoder(outW, outH, fps, bitrate);
+                                    nv12 = new byte[outW * outH * 3 / 2];
+                                    lastBitrate = bitrate;
+                                    useJpeg = false;
+                                    forceIdr = true;
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                try { Console.Error.WriteLine("h264_reinit_err:" + ex.GetType().Name); } catch { }
+                                useJpeg = true;
+                                ensureJpegEncoder();
+                            }
+                        }
+                    }
 
                     long frameStartMs = sw.ElapsedMilliseconds;
                     if (!useJpeg && needsReinit)
@@ -1169,16 +1228,24 @@ namespace ChulapitoMirrorHelper
                             if (encoder != null) encoder.Dispose();
                             encoder = new MfH264Encoder(outW, outH, fps, bitrate);
                             nv12 = new byte[outW * outH * 3 / 2];
+                            lastBitrate = bitrate;
                             forceIdr = true;
                         }
-                        catch { useJpeg = true; }
+                        catch (Exception ex)
+                        {
+                            try { Console.Error.WriteLine("h264_reinit_err:" + ex.GetType().Name); } catch { }
+                            useJpeg = true;
+                            ensureJpegEncoder();
+                        }
                     }
-                    else if (!useJpeg && encoder != null)
+                    else if (!useJpeg && encoder != null && bitrate != lastBitrate)
                     {
                         encoder.SetBitrate(bitrate);
+                        lastBitrate = bitrate;
                     }
 
-                    bool blitOk = Native.BitBlt(memDc, 0, 0, Cfg.SrcW, Cfg.SrcH, screenDc, Cfg.SrcX, Cfg.SrcY, Native.SRCCOPY | Native.CAPTUREBLT);
+                    // Sem CAPTUREBLT: no Windows 10/11 (DWM), CAPTUREBLT forca ocultar/redesenhar o cursor de hardware a 30Hz.
+                    bool blitOk = Native.BitBlt(memDc, 0, 0, Cfg.SrcW, Cfg.SrcH, screenDc, Cfg.SrcX, Cfg.SrcY, Native.SRCCOPY);
                     if (!blitOk) { Thread.Sleep(100); continue; }
                     DrawLiveCursor(memDc, Cfg.SrcX, Cfg.SrcY);
 

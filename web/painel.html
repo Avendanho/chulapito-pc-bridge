@@ -3205,25 +3205,9 @@
       .mirror-stage-wrap { min-height: 180px; max-height: calc(100dvh - 150px); }
     }
 
-    /* === v2.2.0: PS5, Tela de apoio, Espelho Audio/Replay/Cam, Trocar, Layouts, DDC === */
+    /* === v2.2.1: Tela de apoio, Espelho Audio/Replay/Cam, Trocar, Layouts, DDC === */
     :root { --apoio-bg: #000000; }
     html[data-theme="light"] { --apoio-bg: var(--bg); }
-    .ps5-hint-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      border: 1px solid var(--info);
-      border-radius: var(--radius-md);
-      background: var(--info-soft);
-      color: var(--text);
-      font-size: 0.82rem;
-      line-height: 1.4;
-    }
-    .ps5-hint-banner.hidden { display: none; }
     .mirror-audio-grid {
       display: grid;
       grid-template-columns: 48px minmax(0, 1fr) 44px;
@@ -3261,6 +3245,291 @@
     .v22-live-banner.hidden { display: none; }
     .arrival-banner { border-left: 3px solid var(--accent-fill); }
     .arrival-banner.hidden { display: none; }
+
+    /* === v2.2.1 MOBILE-FIRST REDESIGN (WCAG 2.2 AA, >=48px, >=8px gap, zero rail on mobile) === */
+    :root, html[data-theme="dark"] {
+      --bg: #121315;
+      --surface-1: #191B1E;
+      --surface-2: #22252A;
+      --text: #ECEEF0;
+      --text-muted: #A3AAB4;
+      --accent-text: #E3B341;
+      --accent-fill: #E3B341;
+      --on-accent: #121315;
+      --success: #42C97B;
+      --warning: #F29A42;
+      --danger-text: #FA8980;
+      --danger-fill: #B82820;
+      --border-control: #737B88;
+      --bottom-nav-h: 64px;
+      --kbd-inset: 0px;
+    }
+    html[data-theme="light"] {
+      --bg: #ECECE8;
+      --surface-1: #F7F7F4;
+      --surface-2: #E4E4DF;
+      --text: #16171A;
+      --text-muted: #4E5259;
+      --accent-text: #7D5104;
+      --accent-fill: #E3B341;
+      --on-accent: #16171A;
+      --success: #146B3A;
+      --warning: #8F3F06;
+      --danger-text: #A61F18;
+      --danger-fill: #B82820;
+      --border-control: #636770;
+    }
+
+    /* Fix undefined --warn & 3-level UI scale (normal / grande / extra) */
+    .recessed-box.is-warn { border-color: var(--warning) !important; }
+    html[data-ui-scale="normal"], :root { --ui-font-size: 16px; --tap-min: 48px; }
+    html[data-ui-scale="grande"], html[data-ui-scale="confortavel"] { --ui-font-size: 18px; --tap-min: 52px; }
+    html[data-ui-scale="extra"] { --ui-font-size: 20px; --tap-min: 56px; }
+
+    /* Base typography & zero iOS auto-zoom (>= 16px on all form controls) */
+    html, body { font-size: var(--ui-font-size); line-height: 1.42; }
+    .input, .select, .textarea, .search-bar input, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+      font-size: max(1rem, 16px) !important;
+      min-height: 48px;
+    }
+    .tag, .silk-label, .field-label, .side-group-label, .kv-k, .hw-k, .bat-cell-k, .audio-out-cat, .mirror-tech-cell span {
+      font-size: max(0.75rem, 12px);
+    }
+
+    /* Control borders WCAG 1.4.11 (>= 3:1) */
+    .key, .btn-key, .day-pill, .strip-chip, .mirror-tool-btn, .mirror-seg-btn, .seg-tab, .recent-chip, .mirror-kbd-chip {
+      border-color: var(--border-control);
+    }
+    .search-bar:focus-within {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-color: var(--accent-fill);
+    }
+    .search-bar input:focus-visible { outline: none; }
+
+    /* Universal safe gaps (>= 8px) & touch targets (>= 48px) */
+    .topbar-actions, .seg-tabs, .preset-grid, .preset-grid-5, .gp-presets-4, .keys-5,
+    .filter-row, .live-strip, .media-transport, .recent-row, .cap-dest-grid,
+    .mirror-mon-row, .mirror-kbd-keys, .upload-dest-row, .wake-queue-actions,
+    .undo-toast-actions, .voice-examples, .mirror-toolbar, .mirror-ctl-row, .day-row,
+    .control-pair, .dl-submit-row, .quiet-time-grid, .grid-2, .grid-3, .stream-grid, .discord-keys {
+      gap: 8px !important;
+    }
+    .field-error { color: var(--danger-text); font-size: 0.85rem; font-weight: 600; margin-top: 4px; display: block; }
+    .field-error.hidden { display: none; }
+    .skel-line { height: 16px; border-radius: 4px; background: var(--surface-2); margin: 8px 0; }
+
+    /* Range sliders: horizontal-axis safe, bigger thumb for fingers */
+    input[type="range"].vol-slider, input[type="range"].hw-slider {
+      touch-action: pan-y;
+      min-height: 52px;
+    }
+    input[type="range"]::-webkit-slider-thumb { width: 28px; height: 36px; }
+    input[type="range"]::-moz-range-thumb { width: 28px; height: 36px; }
+
+    /* SW Update Banner */
+    .sw-update-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; margin: 0 0 10px;
+      background: var(--surface-2); border: 1px solid var(--accent-fill);
+      border-radius: var(--radius-sm); color: var(--text); font-size: 0.88rem;
+    }
+    .sw-update-banner.hidden { display: none; }
+    .sw-update-banner button { min-height: 48px; padding: 0 14px; white-space: nowrap; }
+
+    /* Mobile Bottom Nav (5 fixed destinations) */
+    .bottom-nav {
+      display: none;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 880;
+      background: var(--surface-1);
+      border-top: 1px solid var(--border-control);
+      padding: 6px max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .bnav-btn {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 56px; min-width: 48px; padding: 6px 2px;
+      border: 0; border-radius: 12px;
+      background: transparent; color: var(--text-muted);
+      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 600;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .bnav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .bnav-btn.active { color: var(--accent-text); background: var(--surface-2); }
+    .bnav-btn.active::before {
+      content: ""; position: absolute; top: 0; left: 26%; right: 26%; height: 3px;
+      border-radius: 0 0 3px 3px; background: var(--accent-fill);
+    }
+
+    /* Mobile Controle Sub-Switcher (Midia / Som & P40i / Cenas) */
+    .controle-subnav { display: none; gap: 8px; margin-bottom: 10px; }
+    .controle-subnav button { flex: 1; min-height: 48px; border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+    .controle-subnav button.is-active { background: var(--accent-soft); border-color: var(--accent-fill); color: var(--accent-text); }
+
+    /* More Bottom Sheet */
+    .sheet-drag-handle { width: 38px; height: 4px; border-radius: 4px; background: var(--border-control); margin: 8px auto 6px; flex-shrink: 0; }
+    .more-sheet-box { width: 100%; max-width: 600px; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface-1); border: 1px solid var(--border-control); border-bottom: 0; border-radius: 16px 16px 0 0; padding: 4px 14px max(24px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
+    #more-sheet-scrim { z-index: 960 !important; }
+    .more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .more-item { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 12px; border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font-size: 0.92rem; font-weight: 600; text-align: left; cursor: pointer; }
+    .more-item svg { width: 20px; height: 20px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .more-item.active { border-color: var(--accent-fill); color: var(--accent-text); background: var(--accent-soft); }
+    .onehand-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .onehand-seg button { min-height: 48px; border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+    .onehand-seg button.is-active { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+
+    /* One-Handed Floating Thumb FAB (mobile only) */
+    .one-hand-fab {
+      display: none;
+      position: fixed; bottom: calc(var(--bottom-nav-h) + 18px + env(safe-area-inset-bottom, 0px));
+      z-index: 875; width: 54px; height: 54px;
+      border-radius: 14px; border: 2px solid var(--accent-fill);
+      background: var(--surface-2); color: var(--accent-text);
+      align-items: center; justify-content: center; cursor: pointer;
+    }
+    .one-hand-fab svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; }
+    html[data-one-hand="right"] .one-hand-fab { right: max(12px, env(safe-area-inset-right, 0px)); left: auto; }
+    html[data-one-hand="left"] .one-hand-fab { left: max(12px, env(safe-area-inset-left, 0px)); right: auto; }
+
+    /* Hide legacy thumb dock (replaced by bottom-nav + one-hand FAB) */
+    #thumb-dock { display: none !important; }
+
+    /* Full safe-area support on fixed fullscreen exits */
+    .mirror-fs-exit, .apoio-fs-exit {
+      top: max(10px, env(safe-area-inset-top, 0px)) !important;
+      right: max(12px, env(safe-area-inset-right, 0px)) !important;
+      min-height: 48px !important; min-width: 48px !important; padding: 0 14px !important;
+    }
+    body.mirror-fullscreen-active #bottom-nav,
+    body.mirror-fullscreen-active .one-hand-fab,
+    body.apoio-fullscreen #bottom-nav,
+    body.apoio-fullscreen .one-hand-fab,
+    body.kbd-open #bottom-nav,
+    body.kbd-open .one-hand-fab { display: none !important; }
+
+    /* Body scroll-lock when modal/sheet open */
+    body.overlay-open { overflow: hidden; }
+
+    /* ========== MOBILE (<= 900px or landscape phone height <= 540px) ========== */
+    @media (max-width: 900px), (orientation: landscape) and (max-height: 540px) {
+      /* Remove left rail completely on mobile -> full 100% screen width (high specificity beats expanded desktop rule!) */
+      html .shell, html .shell.with-sidebar, html[data-sidebar="expanded"] .shell.with-sidebar,
+      html[data-sidebar="collapsed"] .shell.with-sidebar, html[data-sidebar-state="expanded"] .shell.with-sidebar,
+      .shell.with-sidebar { grid-template-columns: minmax(0, 1fr) !important; }
+      .shell .content-col { grid-column: 1 / -1 !important; width: 100% !important; }
+      #sidebar { display: none !important; position: fixed !important; inset: 0 auto 0 0 !important; z-index: 950 !important; width: min(86vw, 310px) !important; max-width: 310px !important; height: 100dvh !important; padding-top: max(10px, env(safe-area-inset-top, 0px)) !important; padding-left: max(8px, env(safe-area-inset-left, 0px)) !important; padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important; }
+      #sidebar.is-drawer-open { display: flex !important; }
+      /* Replace heavy blur filter with crisp solid scrim */
+      .shell.drawer-open .content-col { filter: none !important; }
+
+      .bottom-nav { display: grid; }
+      html[data-one-hand="right"] .one-hand-fab,
+      html[data-one-hand="left"] .one-hand-fab { display: inline-flex; }
+      .controle-subnav { display: flex; }
+
+      body { padding-bottom: calc(var(--bottom-nav-h) + 22px + env(safe-area-inset-bottom, 0px)) !important; }
+
+      .topbar {
+        padding: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px)) !important;
+        min-height: 58px;
+      }
+      .main-wrap {
+        padding: 10px max(12px, env(safe-area-inset-right, 0px)) 24px max(12px, env(safe-area-inset-left, 0px)) !important;
+      }
+
+      /* Single-row horizontally scrollable status strip (saves vertical height!) */
+      .live-strip {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .live-strip::-webkit-scrollbar { display: none; }
+      .strip-chip { flex: 0 0 auto; white-space: nowrap; }
+
+      /* ALL interactive controls >= 48x48px on mobile (zero exceptions!) */
+      button, .key, .btn-key, .btn-exec, .icon-btn, .link-btn, .seg-tab, .strip-chip,
+      .undo-key, .recent-chip, .voice-chip, .cap-dest-btn, .diag-fix-btn, .mirror-tool-btn,
+      .mirror-seg-btn, .mirror-kbd-chip, .side-link, .side-search, .side-util, .side-toggle-btn,
+      .side-ver-btn, .mirror-tech-details summary, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+        min-height: 48px !important;
+      }
+      .icon-btn, #topbar-menu-btn, #voice-topbar-btn, #search-open-btn, #install-btn, #health-pill,
+      #undo-toast-close, .mirror-kbd-chip {
+        min-width: 48px !important;
+      }
+      .day-row { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
+      .day-pill { min-height: 48px !important; min-width: 48px !important; width: 100% !important; }
+
+      /* Single-column forms on narrow phones (no cramped 2-col inputs) */
+      .dl-submit-row, .quiet-time-grid, .mirror-ctl-row, #tv-task-form, #health-thresh-form {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      .skip-row { grid-template-columns: minmax(0, 1fr) 100px !important; }
+      .mirror-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .mirror-tool-btn { white-space: normal !important; text-overflow: clip !important; padding: 8px 6px !important; font-size: 0.82rem !important; }
+
+      /* Adaptive Bottom Sheets for modals & dialogs */
+      .scrim:not(.is-top) { align-items: flex-end !important; padding: 0 !important; }
+      .scrim.is-top { padding: max(12px, env(safe-area-inset-top, 0px)) 10px max(12px, var(--kbd-inset)) !important; align-items: flex-end !important; }
+      .modal-box, .sheet, .wiz-box {
+        width: 100% !important; max-width: 100% !important; max-height: 86dvh !important; overflow-y: auto !important;
+        border-radius: 16px 16px 0 0 !important; border-bottom: 0 !important;
+        padding-bottom: max(18px, env(safe-area-inset-bottom, 0px)) !important;
+        overscroll-behavior: contain;
+      }
+      .modal-actions {
+        display: flex !important; flex-direction: column-reverse !important; gap: 12px !important;
+        border-top: 1px solid var(--divider); padding-top: 12px;
+      }
+      .modal-actions button { width: 100% !important; min-height: 52px !important; }
+      .search-dialog { width: 100% !important; max-height: 82dvh !important; border-radius: 16px 16px 0 0 !important; }
+      .search-results { max-height: 52dvh !important; }
+
+      /* Mirror keyboard panel lifted above system IME */
+      #mirror-kbd-panel {
+        position: relative;
+        margin-bottom: var(--kbd-inset);
+      }
+
+      /* One-Handed alignment overrides */
+      html[data-one-hand="right"] .module-head { flex-wrap: wrap; }
+      html[data-one-hand="right"] .module-head .btn-exec,
+      html[data-one-hand="right"] .fader-actions { justify-content: flex-end; }
+      html[data-one-hand="left"] .fader-actions { justify-content: flex-start; }
+      html[data-one-hand="left"] .mirror-toolbar { direction: ltr; }
+    }
+
+    /* ========== LANDSCAPE PHONE (max-height: 540px) — Mirror video IMMEDIATELY above the fold! ========== */
+    @media (orientation: landscape) and (max-height: 540px) {
+      body.page-is-espelho .page-heading,
+      body.page-is-espelho #live-status-strip,
+      body.page-is-espelho .topbar { display: none !important; }
+      body.page-is-espelho .main-wrap { padding: 6px max(12px, env(safe-area-inset-right, 0px)) 78px max(12px, env(safe-area-inset-left, 0px)) !important; }
+      body.page-is-espelho #sec-mirror-main .module-head { padding: 6px 10px !important; }
+      body.page-is-espelho #sec-mirror-main { display: grid !important; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important; grid-template-rows: auto auto auto !important; align-items: start !important; }
+      body.page-is-espelho #sec-mirror-main > .module-head { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+      body.page-is-espelho #mirror-stage-wrap { grid-column: 1 !important; grid-row: 2 / span 2 !important; min-height: 220px !important; max-height: calc(100dvh - 140px) !important; aspect-ratio: 16 / 9; width: calc(100% - 16px) !important; margin: 8px !important; }
+      body.page-is-espelho #sec-mirror-main > .module-body:first-of-type { grid-column: 2 !important; grid-row: 2 !important; padding: 8px 8px 4px !important; gap: 6px !important; }
+      body.page-is-espelho #sec-mirror-main > .module-body:last-of-type { grid-column: 2 !important; grid-row: 3 !important; padding: 4px 8px 8px !important; gap: 6px !important; }
+      body.page-is-espelho .mirror-ctl-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      body.page-is-espelho .mirror-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      body.page-is-espelho .mirror-mode-bar { grid-column: 2 !important; }
+    }
+
+    /* Desktop (>= 901px & tall): hide mobile bottom nav & sub-switcher cleanly */
+    @media (min-width: 901px) and (min-height: 541px) {
+      .bottom-nav, .one-hand-fab, .controle-subnav { display: none !important; }
+    }
+
+    /* Reduced motion (strict) */
+    @media (prefers-reduced-motion: reduce) {
+      html, body, * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -3325,10 +3594,6 @@
           <button type="button" class="side-link" data-page="jogos" title="Jogos">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h4m-2-2v4m7-1h.01M18 11h.01"/><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
             <span class="side-hide-collapsed">Jogos</span>
-          </button>
-          <button type="button" class="side-link" data-page="ps5" title="PS5">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3h8l1 18H7L8 3Z"/><path d="M11 3v18M13 3v18M5 21h14"/></svg>
-            <span class="side-hide-collapsed">PS5</span>
           </button>
         </div>
 
@@ -3537,7 +3802,11 @@
 
           <!-- ==================== PAGINA 1: INICIO ==================== -->
                     <!-- FAIXA DISCRETA DE ESTADO SEMPRE VISÍVEL (SOMENTE DADO CONFIRMADO) -->
-          <div id="live-status-strip" class="live-strip" role="region" aria-label="Resumo rápido confirmado">
+          <div id="sw-update-banner" class="sw-update-banner hidden" role="status">
+          <span>Nova versão do painel disponível.</span>
+          <button id="sw-update-now-btn" type="button" class="btn-exec">Atualizar agora</button>
+        </div>
+        <div id="live-status-strip" class="live-strip" role="region" aria-label="Resumo rápido confirmado">
             <button type="button" class="strip-chip" id="strip-scene" data-strip-go="cenas" title="Cena ativa">
               <span class="led is-green" id="strip-scene-led" aria-hidden="true"></span>
               <span id="strip-scene-val">Normal</span>
@@ -3769,6 +4038,11 @@
 
           <!-- ==================== 2. CENAS E MODOS ==================== -->
           <div id="page-cenas" class="page-view" data-page-view="cenas">
+            <div class="controle-subnav" role="navigation" aria-label="Atalhos de controle">
+              <button type="button" data-ctrl-jump="midia-repro">Mídia</button>
+              <button type="button" data-ctrl-jump="midia-som">Som &amp; P40i</button>
+              <button type="button" data-ctrl-jump="cenas" class="is-active">Cenas</button>
+            </div>
             <div class="split-2">
               <div class="col-stack">
                 <section class="module" aria-labelledby="cenas-all-heading">
@@ -3895,16 +4169,17 @@
 
           <!-- ==================== 3. MÍDIA E SOM (SEM CONTROLE DE TV) ==================== -->
           <div id="page-midia" class="page-view" data-page-view="midia">
+            <div class="controle-subnav" role="navigation" aria-label="Atalhos de controle">
+              <button type="button" data-ctrl-jump="midia-repro" class="is-active">Mídia</button>
+              <button type="button" data-ctrl-jump="midia-som">Som &amp; P40i</button>
+              <button type="button" data-ctrl-jump="cenas">Cenas</button>
+            </div>
             <div id="midia-tabs-bar" class="seg-tabs cols-2" role="tablist" aria-label="Seções de mídia e som">
               <button type="button" id="tab-midia-repro" class="seg-tab is-active" data-midiatab="reproducao" role="tab" aria-selected="true" aria-controls="midia-panel-reproducao">Mídia e Streamings</button>
               <button type="button" id="tab-midia-som" class="seg-tab" data-midiatab="som" role="tab" aria-selected="false" aria-controls="midia-panel-som">Som &amp; P40i</button>
             </div>
 
             <div id="midia-panel-reproducao" class="midia-panel is-active" role="tabpanel" aria-labelledby="tab-midia-repro">
-              <div id="midia-ps5-hint" class="ps5-hint-banner hidden" role="status">
-                <span>2º monitor marcado como em uso pelo PS5. Aperte o botão físico do switch HDMI Anker se quiser ver o PC lá.</span>
-                <button type="button" class="key btn-key" data-cmd="modo_voltar_pc" style="min-height:38px;padding:0 10px">Voltar ao PC</button>
-              </div>
                           <section class="module" id="media-bar-card" aria-labelledby="media-bar-heading">
               <div class="module-head">
                 <div class="module-head-left">
@@ -4245,118 +4520,6 @@
           
           </div>
 
-          <!-- ==================== 4B. PLAYSTATION 5 ==================== -->
-          <div id="page-ps5" class="page-view" data-page-view="ps5">
-            <div class="col-stack">
-              <section class="module" id="sec-ps5-main" aria-labelledby="ps5-heading">
-                <div class="module-head" style="flex-wrap:wrap;gap:8px">
-                  <div class="module-head-left" style="min-width:140px;flex:1">
-                    <h2 class="silk-label" id="ps5-heading">PlayStation 5</h2>
-                    <div id="ps5-state-sub" class="module-sub">Rede local · Último estado conhecido</div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                    <span class="tag">Opcional</span>
-                    <span id="ps5-state-tag" class="tag">Fora da rede</span>
-                    <button id="ps5-refresh-btn" class="key btn-key" type="button" style="min-height:36px;padding:0 10px">Atualizar</button>
-                  </div>
-                </div>
-                <div class="module-body stack-gap">
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <span id="ps5-state-led" class="led" aria-hidden="true"></span>
-                    <strong id="ps5-state-title" style="font-size:1.05rem">Aguardando leitura da rede local</strong>
-                  </div>
-                  <div class="recessed-box module-sub" style="border-color:var(--warning)">
-                    <strong>Switch HDMI Anker (troca manual):</strong> o switch não troca de entrada pela rede. Quando ativar o Modo PS5 ou Voltar ao PC, aperte o botão físico do switch Anker para alternar o monitor Samsung 4K.
-                  </div>
-                  <div class="grid-2">
-                    <button id="btn-modo-ps5" class="key mode-key" data-cmd="modo_ps5" type="button" style="min-height:74px">
-                      <span class="mode-key-title">Modo PS5</span>
-                      <span class="mode-key-sub">Brilho mín., pausa Spotify, EQ jogo</span>
-                    </button>
-                    <button id="btn-voltar-pc" class="key mode-key" data-cmd="modo_voltar_pc" type="button" style="min-height:74px">
-                      <span class="mode-key-title">Voltar ao PC</span>
-                      <span class="mode-key-sub">Restaura brilho, som e avisos</span>
-                    </button>
-                  </div>
-                  <div class="grid-3">
-                    <button id="btn-ps5-wake" class="key btn-key" type="button" data-cmd="ps5_acordar">Acordar</button>
-                    <button id="btn-ps5-rest" class="key btn-key" type="button" data-cmd="ps5_repouso">Repouso</button>
-                    <button id="btn-ps5-game" class="key btn-key" type="button" data-cmd="ps5_abrir_jogo">Abrir jogo</button>
-                  </div>
-                  <div class="module-subrow" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                    <span class="module-sub" id="ps5-ds-text">DualSense: conecte ao PC (USB/Bluetooth) para ler bateria.</span>
-                    <span id="ps5-ds-tag" class="tag">Opcional</span>
-                  </div>
-                </div>
-              </section>
-
-              <section class="module" id="sec-ps5-remote" aria-labelledby="ps5-rp-heading">
-                <div class="module-head">
-                  <h2 class="silk-label" id="ps5-rp-heading">PS5 no celular (Remote Play)</h2>
-                  <span class="tag">Opcional</span>
-                </div>
-                <div class="module-body stack-gap">
-                  <a id="btn-ps5-remote-play" class="btn-exec" href="https://play.google.com/store/apps/details?id=com.playstation.remoteplay" target="_blank" rel="noopener noreferrer" style="width:100%;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px">Abrir PS Remote Play</a>
-                  <p class="module-sub" style="margin:0">Controles por toque atendem menus e jogos calmos; para FPS ou ação rápida, pareie o DualSense no celular via Bluetooth.</p>
-                </div>
-              </section>
-
-              <div class="split-2">
-                <section class="module" aria-label="Downloads e SSD do PS5">
-                  <div class="module-head">
-                    <h2 class="silk-label">Downloads / SSD</h2>
-                    <span class="tag">Opcional</span>
-                  </div>
-                  <div class="module-body stack-gap">
-                    <p class="module-sub" style="margin:0">A Sony não libera API local da fila de downloads nem do SSD. Nunca pedimos sua senha ou token da PSN.</p>
-                    <div id="ps5-tracker-list" class="stack-gap"></div>
-                    <form id="ps5-tracker-form" class="control-pair">
-                      <input id="ps5-tracker-title" class="input" maxlength="60" placeholder="Anotar jogo/download (manual)">
-                      <button class="key btn-key" type="submit">Anotar</button>
-                    </form>
-                  </div>
-                </section>
-
-                <section class="module" aria-label="Capturas e amigos do PS5">
-                  <div class="module-head">
-                    <h2 class="silk-label">Clipes e amigos</h2>
-                    <span class="tag">Opcional</span>
-                  </div>
-                  <div class="module-body stack-gap">
-                    <button id="btn-ps5-import-usb" class="key btn-key" type="button" style="width:100%">Importar do pendrive (PS5\CREATE)</button>
-                    <div id="ps5-media-list" class="module-sub">Nenhuma captura importada ainda.</div>
-                    <p class="module-sub" style="margin:0">Amigos e party exigem login oficial da Sony. Use o PlayStation App para ver amigos online com segurança.</p>
-                  </div>
-                </section>
-              </div>
-
-              <section class="module" aria-label="Ajustes locais do PS5">
-                <div class="module-body">
-                  <details class="hw-details" style="margin-top:0;border-top:0;padding-top:0">
-                    <summary><span>Ajustes locais do PS5 (IP e credencial Remote Play)</span><span class="tag">Opcional</span></summary>
-                    <form id="ps5-cfg-form" class="stack-gap" style="margin-top:10px">
-                      <div>
-                        <label class="field-label" for="ps5-ip-input">IP local do PS5 (rede de casa)</label>
-                        <input id="ps5-ip-input" class="input mono" placeholder="Ex.: 192.168.0.50">
-                      </div>
-                      <button class="btn-exec" type="submit" style="width:100%">Salvar IP local</button>
-                    </form>
-                    <form id="ps5-cred-form" class="stack-gap" style="margin-top:10px">
-                      <div>
-                        <label class="field-label" for="ps5-cred-input">Credencial numérica local de Remote Play (nunca senha PSN)</label>
-                        <input id="ps5-cred-input" class="input mono" type="password" inputmode="numeric" placeholder="Apenas dígitos">
-                      </div>
-                      <div class="grid-2">
-                        <button class="key btn-key" type="submit">Salvar credencial</button>
-                        <button id="btn-ps5-cred-clear" class="key btn-key is-danger" type="button">Remover</button>
-                      </div>
-                    </form>
-                  </details>
-                </div>
-              </section>
-            </div>
-          </div>
-
           <!-- ==================== 5. APPS E JANELAS (+ MOUSE E TECLADO) ==================== -->
           <div id="page-apps" class="page-view" data-page-view="apps">
             <div id="apps-tabs-bar" class="seg-tabs cols-2" role="tablist" aria-label="Apps e entrada">
@@ -4615,7 +4778,7 @@
                       <form id="send-link-form" class="stack-gap">
                         <div>
                           <label class="field-label" for="send-link-url">Endereço https://</label>
-                          <input id="send-link-url" class="input" type="url" placeholder="https://...">
+                          <input id="send-link-url" class="input" type="url" inputmode="url" autocomplete="off" autocapitalize="none" enterkeyhint="go" type="url" placeholder="https://...">
                         </div>
                         <div class="control-pair">
                           <div>
@@ -4718,7 +4881,7 @@
                     <form id="dl-form" class="stack-gap">
                       <div>
                         <label class="field-label" for="dl-url">Link do arquivo (https://)</label>
-                        <input id="dl-url" class="input" type="url" placeholder="https://..." autocomplete="off" spellcheck="false">
+                        <input id="dl-url" class="input" type="url" inputmode="url" autocomplete="off" autocapitalize="none" enterkeyhint="go" type="url" placeholder="https://..." autocomplete="off" spellcheck="false">
                       </div>
                       <div class="dl-submit-row">
                         <div style="min-width:0">
@@ -4933,10 +5096,6 @@
 
           <!-- ==================== 8. TELA VIVA (2º MONITOR) ==================== -->
           <div id="page-tela-viva" class="page-view" data-page-view="tela-viva">
-            <div id="tv-ps5-hint" class="ps5-hint-banner hidden" role="status">
-              <span>2º monitor marcado como em uso pelo PS5. Lembre do botão físico do switch Anker.</span>
-              <button type="button" class="key btn-key" data-cmd="modo_voltar_pc" style="min-height:38px;padding:0 10px">Voltar ao PC</button>
-            </div>
             <section class="module" id="sec-tela-viva" aria-labelledby="tv-heading">
                 <div class="module-head">
                   <div class="module-head-left">
@@ -5032,15 +5191,11 @@
           <!-- ==================== 8B. ESPELHO DE TELA ==================== -->
           <div id="page-espelho" class="page-view" data-page-view="espelho">
             <div class="col-stack">
-              <div id="mirror-ps5-hint" class="ps5-hint-banner hidden" role="status">
-                <span>2º monitor pode estar exibindo o PS5 no switch HDMI Anker. O Espelho captura a área estendida do Windows.</span>
-                <button type="button" class="key btn-key" data-cmd="ps5_limpar_aviso_monitor" style="min-height:38px;padding:0 10px">Dispensar</button>
-              </div>
               <div id="mirror-sunshine-warn" class="mirror-sun-warn hidden" role="status">
                 O Sunshine está ativo em segundo plano. Para jogos com menor atraso, prefira o Moonlight.
               </div>
 
-              <section class="module" aria-label="Espelho em tempo real dos monitores">
+              <section class="module" id="sec-mirror-main" aria-label="Espelho em tempo real dos monitores">
                 <div class="module-head">
                   <h2 class="silk-label">Espelho de tela</h2>
                   <div style="display:flex;align-items:center;gap:6px">
@@ -5059,7 +5214,7 @@
                   <div class="mirror-ctl-row">
                     <div>
                       <label class="field-label" for="mirror-quality-select">Qualidade</label>
-                      <select id="mirror-quality-select" class="input" style="min-height:42px">
+                      <select id="mirror-quality-select" class="select" style="min-height:42px">
                         <option value="automatico">Automático</option>
                         <option value="leve">Leve (480p)</option>
                         <option value="equilibrado">Equilibrado (720p)</option>
@@ -5068,7 +5223,7 @@
                     </div>
                     <div>
                       <label class="field-label" for="mirror-ttl-select">Tempo máximo</label>
-                      <select id="mirror-ttl-select" class="input" style="min-height:42px">
+                      <select id="mirror-ttl-select" class="select" style="min-height:42px">
                         <option value="5">5 minutos</option>
                         <option value="15" selected>15 minutos</option>
                         <option value="30">30 minutos</option>
@@ -5126,7 +5281,7 @@
 
                   <div id="mirror-kbd-panel" class="mirror-kbd-panel hidden" aria-label="Teclado virtual do espelho">
                     <form id="mirror-text-form" style="display:flex;gap:6px;align-items:center">
-                      <input id="mirror-text-input" class="input" type="text" maxlength="500" placeholder="Digitar no notebook..." style="flex:1;min-height:44px">
+                      <input id="mirror-text-input" class="input" enterkeyhint="send" autocomplete="off" type="text" maxlength="500" placeholder="Digitar no notebook..." style="flex:1;min-height:44px">
                       <button type="submit" class="btn-exec" style="min-height:44px;padding:0 12px;white-space:nowrap">Enviar</button>
                     </form>
                     <div class="mirror-kbd-keys">
@@ -5150,13 +5305,18 @@
               </section>
 
               <details id="mirror-tech-details" class="mirror-tech-details">
-                <summary>Detalhes técnicos (opcional)</summary>
+                <summary>Diagnóstico do Espelho (etapas e métricas)</summary>
                 <div class="mirror-tech-grid">
                   <div class="mirror-tech-cell"><span>Resolução</span><strong id="mirror-stat-res">--</strong></div>
                   <div class="mirror-tech-cell"><span>Quadros / s</span><strong id="mirror-stat-fps">0 fps</strong></div>
                   <div class="mirror-tech-cell"><span>Atraso rede</span><strong id="mirror-stat-rtt">-- ms</strong></div>
                   <div class="mirror-tech-cell"><span>Codificador</span><strong id="mirror-stat-enc">--</strong></div>
+                  <div class="mirror-tech-cell"><span>1º quadro</span><strong id="mirror-stat-ttff">-- ms</strong></div>
+                  <div class="mirror-tech-cell"><span>Recebidos</span><strong id="mirror-stat-rx">0</strong></div>
+                  <div class="mirror-tech-cell"><span>Decodificados</span><strong id="mirror-stat-dec">0</strong></div>
+                  <div class="mirror-tech-cell"><span>Descartados</span><strong id="mirror-stat-drop">0</strong></div>
                 </div>
+                <div id="mirror-stage-diag" class="recessed-box module-sub" style="margin-top:8px">Ponte: ok · Ticket: aguardando · Vídeo: parado.</div>
               </details>
 
               <section class="module" id="sec-mirror-audio" aria-label="Áudio do PC no espelho">
@@ -5252,7 +5412,6 @@
                     <div id="apoio-date" class="apoio-date">--</div>
                     <div class="apoio-pills">
                       <span class="apoio-pill"><span id="apoio-pc-led" class="led is-green"></span><span id="apoio-pc-txt">PC Online</span></span>
-                      <span class="apoio-pill"><span id="apoio-ps5-led" class="led"></span><span id="apoio-ps5-txt">PS5 --</span></span>
                     </div>
                   </div>
                   <div class="recessed-box stack-gap">
@@ -5276,8 +5435,8 @@
                   </div>
                   <div class="apoio-quick-strip">
                     <button class="key btn-key" data-cmd="volume_mudo" type="button">Mudo PC</button>
-                    <button class="key btn-key" data-cmd="modo_ps5" type="button">Modo PS5</button>
-                    <button class="key btn-key" data-cmd="modo_voltar_pc" type="button">Voltar PC</button>
+                    <button class="key btn-key" data-cmd="modo_cinema" type="button">Cinema</button>
+                    <button class="key btn-key" data-cmd="modo_estudo" type="button">Estudo</button>
                     <button class="key btn-key" data-cmd="bloquear" type="button">Bloquear</button>
                   </div>
                 </div>
@@ -5830,8 +5989,8 @@
                         <div class="stack-gap" style="margin-top:8px">
                           <select id="bt-nfc-action-sel" class="select" aria-label="Ação do gatilho">
                             <option value="modo_cinema">Modo cinema</option>
-                            <option value="modo_ps5">Modo PS5</option>
-                            <option value="modo_voltar_pc">Voltar ao PC</option>
+                            <option value="modo_estudo">Modo estudo</option>
+                            <option value="modo_jogo">Modo jogo</option>
                             <option value="midia_play_pause">Pausar / Tocar mídia</option>
                             <option value="capturar_tela">Capturar tela</option>
                             <option value="bloquear">Bloquear PC</option>
@@ -6324,6 +6483,82 @@
     </div>
   </div>
 
+
+  <!-- BARRA INFERIOR MOBILE (5 destinos fixos ao alcance do polegar) -->
+  <nav id="bottom-nav" class="bottom-nav" role="navigation" aria-label="Navegação principal mobile">
+    <button id="bnav-inicio" type="button" class="bnav-btn active" data-bnav="inicio">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
+      <span>Início</span>
+    </button>
+    <button id="bnav-espelho" type="button" class="bnav-btn" data-bnav="espelho">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="2"/><rect x="8" y="10" width="14" height="10" rx="2"/></svg>
+      <span>Espelho</span>
+    </button>
+    <button id="bnav-controle" type="button" class="bnav-btn" data-bnav="controle">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4V8Z"/></svg>
+      <span>Controle</span>
+    </button>
+    <button id="bnav-trocar" type="button" class="bnav-btn" data-bnav="trocar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>
+      <span>Enviar</span>
+    </button>
+    <button id="bnav-mais" type="button" class="bnav-btn" data-bnav="mais" aria-haspopup="dialog" aria-controls="more-sheet-scrim">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span>Mais</span>
+    </button>
+  </nav>
+
+  <!-- ATALHO RÁPIDO MODO UMA MÃO (toque curto: Busca · toque longo: Voz) -->
+  <button id="one-hand-fab" class="one-hand-fab" type="button" aria-label="Busca rápida (segure para voz)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  </button>
+
+  <!-- FOLHA INFERIOR "MAIS" (TODAS AS 12 SEÇÕES + BUSCA + UMA MÃO + DIAGNÓSTICO) -->
+  <div id="more-sheet-scrim" class="scrim is-bottom hidden" role="dialog" aria-modal="true" aria-label="Todas as seções e opções">
+    <div id="more-sheet-box" class="more-sheet-box">
+      <div class="sheet-drag-handle" aria-hidden="true"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <strong style="font-size:1.05rem">Menu completo</strong>
+        <button id="more-sheet-close" type="button" class="key btn-key" style="min-height:48px;min-width:48px;padding:0 12px" aria-label="Fechar menu">Fechar</button>
+      </div>
+      <button id="more-search-btn" type="button" class="key btn-key" style="width:100%;justify-content:flex-start;gap:10px;padding:0 14px">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Buscar comando ou página...</span>
+      </button>
+      <div class="silk-label" style="margin-top:2px">Essencial</div>
+      <div class="more-grid">
+        <button type="button" class="more-item" data-more-page="inicio">Início</button>
+        <button type="button" class="more-item" data-more-page="cenas">Cenas e modos</button>
+        <button type="button" class="more-item" data-more-page="midia">Mídia e som</button>
+        <button type="button" class="more-item" data-more-page="jogos">Jogos</button>
+      </div>
+      <div class="silk-label" style="margin-top:2px">Notebook</div>
+      <div class="more-grid">
+        <button type="button" class="more-item" data-more-page="apps">Apps e janelas</button>
+        <button type="button" class="more-item" data-more-page="trocar">Enviar e trocar</button>
+        <button type="button" class="more-item" data-more-page="foco">Foco e estudo</button>
+        <button type="button" class="more-item" data-more-page="tela-viva">Tela viva</button>
+        <button type="button" class="more-item" data-more-page="espelho">Espelho de tela</button>
+        <button type="button" class="more-item" data-more-page="apoio">Tela de apoio</button>
+      </div>
+      <div class="silk-label" style="margin-top:2px">Sistema</div>
+      <div class="more-grid">
+        <button type="button" class="more-item" data-more-page="sistema">Saúde e sistema</button>
+        <button type="button" class="more-item" data-more-page="config">Histórico e config.</button>
+      </div>
+      <div class="silk-label" style="margin-top:4px">Modo uma mão</div>
+      <div class="onehand-seg" role="group" aria-label="Posição do modo uma mão">
+        <button type="button" data-set-onehand="off">Normal</button>
+        <button type="button" data-set-onehand="left">Esquerda</button>
+        <button type="button" data-set-onehand="right">Direita</button>
+      </div>
+      <div class="grid-2" style="margin-top:2px">
+        <button id="more-diag-btn" type="button" class="btn-exec" style="width:100%">Conferir tudo</button>
+        <button id="more-theme-btn" type="button" class="key btn-key" style="width:100%">Alternar tema</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       const STORAGE_KEY = "chulapito_bridge_token";
@@ -6341,15 +6576,13 @@
       const CMD_TIMEOUT_MS = 15000;
       const UPLOAD_TIMEOUT_MS = 30000;
       const PC_POLL_INTERVAL_MS = 5000;
-      const VALID_PAGES = ["inicio", "cenas", "midia", "jogos", "ps5", "apps", "trocar", "foco", "tela-viva", "espelho", "apoio", "sistema", "config"];
+      const VALID_PAGES = ["inicio", "cenas", "midia", "jogos", "apps", "trocar", "foco", "tela-viva", "espelho", "apoio", "sistema", "config"];
       const PAGE_ALIASES = {
         controle: { page: "midia", midiaTab: "reproducao" },
         mouse: { page: "apps", appsTab: "entrada" },
         pc: { page: "sistema", sysTab: "saude" },
         enviar: { page: "trocar" },
         mirror: { page: "espelho" },
-        playstation: { page: "ps5" },
-        console: { page: "ps5" },
         companion: { page: "apoio" },
         oled: { page: "apoio" }
       };
@@ -6358,7 +6591,6 @@
         cenas: "Cenas e modos",
         midia: "Mídia e som",
         jogos: "Jogos",
-        ps5: "PlayStation 5",
         apps: "Apps e janelas",
         trocar: "Enviar e trocar",
         foco: "Foco e estudo",
@@ -7077,6 +7309,8 @@
           else btn.removeAttribute("aria-current");
         });
         if (desktopPageTitle) desktopPageTitle.textContent = PAGE_TITLES[target] || "Início";
+        document.body.classList.toggle("page-is-espelho", target === "espelho");
+        if (typeof syncMobileBottomNav === "function") syncMobileBottomNav(target);
 
         if (o.sysTab) setSysTab(o.sysTab);
         if (o.midiaTab) setMidiaTab(o.midiaTab);
@@ -7117,8 +7351,6 @@
           if (currentAppsTab === "apps") { fetchOpenApps(); if (typeof fetchLayouts === "function") fetchLayouts(); }
         } else if (target === "jogos") {
           fetchSteamGames(); fetchAudioState(); if (typeof fetchSteamDownloads === "function") fetchSteamDownloads();
-        } else if (target === "ps5") {
-          if (typeof fetchPs5Status === "function") fetchPs5Status();
         } else if (target === "trocar") {
           if (currentSendTab === "downloads") fetchDownloads();
           else if (currentSendTab === "tela") { fetchCaptures(); if (typeof fetchLocalAiStatus === "function") fetchLocalAiStatus(); }
@@ -7158,9 +7390,6 @@
         { title: "Foco e estudo", sub: "Página · Timer de foco e Canvas", kw: "foco estudo timer pomodoro canvas", action: "page", page: "foco" },
         { title: "Tela viva (2º monitor)", sub: "Página · Relógio, tarefas e entregas", kw: "tela viva segundo monitor painel", action: "page", page: "tela-viva" },
         { title: "Espelho de tela (ao vivo)", sub: "Notebook · Ver e controlar os dois monitores pelo celular", kw: "espelho tela monitor espelhar mirror ao vivo controlar", action: "page", page: "espelho" },
-        { title: "PlayStation 5", sub: "Console · Status, Modo PS5, Voltar ao PC, Remote Play e DualSense", kw: "ps5 playstation play console anker hdmi dualsense remote play", action: "page", page: "ps5" },
-        { title: "Modo PS5", sub: "PS5 · Prepara notebook e avisa para apertar o switch Anker", kw: "modo ps5 jogar playstation switch", action: "cmd", cmd: "modo_ps5" },
-        { title: "Voltar ao PC", sub: "PS5 · Restaura brilho, volume, EQ e avisos", kw: "voltar pc normal sair ps5", action: "cmd", cmd: "modo_voltar_pc" },
         { title: "Tela de apoio (OLED)", sub: "Notebook · Relógio, Spotify, tarefas e atalhos rápidos", kw: "tela apoio oled relogio secundaria mesa", action: "page", page: "apoio" },
         { title: "Clipe instantâneo (Replay)", sub: "Espelho · Salvar últimos 30s ou 60s em MP4", kw: "clipe replay buffer video ultimos segundos", action: "page", page: "espelho", scrollToId: "sec-mirror-replay" },
         { title: "Câmera e mic do celular", sub: "Espelho · Opcional (OBS / feed local)", kw: "webcam camera microfone celular obs chamada", action: "page", page: "espelho", scrollToId: "sec-phone-webcam" },
@@ -10357,8 +10586,13 @@
           if (!hadController || swReloading || isNotebookOffline || !navigator.onLine) return;
           const ae = document.activeElement;
           const wizEl = document.getElementById("onboarding-scrim");
-          if ((ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && ae.value) || (wizEl && !wizEl.classList.contains("hidden"))) {
+          const busyMirror = (typeof mirrorState !== "undefined" && mirrorState && mirrorState.active);
+          const busyVoice = (typeof voiceRec !== "undefined" && Boolean(voiceRec));
+          const busyModal = (typeof allOverlaysClosed === "function" && !allOverlaysClosed());
+          if (busyMirror || busyVoice || busyModal || (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && ae.value) || (wizEl && !wizEl.classList.contains("hidden"))) {
             pendingSwReload = true;
+            const swBan = document.getElementById("sw-update-banner");
+            if (swBan) swBan.classList.remove("hidden");
             return;
           }
           swReloading = true;
@@ -11491,6 +11725,7 @@
           }
         }
 
+        const hasPointerEvents = typeof window.PointerEvent === "function";
         document.addEventListener("pointerdown", function (ev) {
           if (ev.pointerType !== "touch") return;
           startGesture(ev.pointerId, ev.target, ev.clientX, ev.clientY);
@@ -11501,6 +11736,7 @@
         }, { capture: true, passive: true });
         document.addEventListener("pointerup", function (ev) {
           if (ev.pointerType !== "touch") return;
+          if (!hasPointerEvents) return;
           endGesture(ev.pointerId);
         }, { capture: true, passive: true });
         document.addEventListener("pointercancel", function (ev) {
@@ -12272,7 +12508,7 @@
       const voiceSheetRef = document.getElementById("voice-sheet-scrim");
 
       function allOverlaysClosed() {
-        return [confirmModal, searchOverlay, moreSheetScrim, voiceSheetRef, onboardingScrim, diagScrim, pairQrScrim, offhelpScrim].every(function (el) {
+        return [confirmModal, searchOverlay, moreSheetScrim, voiceSheetRef, onboardingScrim, diagScrim, pairQrScrim, offhelpScrim, document.getElementById("more-sheet-scrim"), document.getElementById("cap-preview-scrim"), document.getElementById("game-profile-scrim")].every(function (el) {
           return !el || el.classList.contains("hidden");
         });
       }
@@ -12867,10 +13103,11 @@
         await checkHealth({ manual: true });
       });
 
-      /* --- ESPELHO DE TELA (WebSocket + WebCodecs H.264 / JPEG + Gestos) --- */
+      /* --- ESPELHO DE TELA (WebSocket + WebCodecs H.264 / Auto-Fallback JPEG + Gestos Seguros) --- */
       const mirrorState = {
         active: false,
         paused: false,
+        userStopped: false,
         sessionId: null,
         monitor: "interno",
         mode: "olhar",
@@ -12879,6 +13116,21 @@
         expiresAtMs: 0,
         ws: null,
         decoder: null,
+        codecString: null,
+        decWidth: 0,
+        decHeight: 0,
+        awaitingKeyframe: true,
+        lastIdrReqAt: 0,
+        decodeErrors: 0,
+        fallbackRequested: false,
+        fallbackWatchdog: null,
+        reconnectAttempts: 0,
+        reconnectTimer: null,
+        connectStartedAt: 0,
+        firstFrameMs: null,
+        framesReceived: 0,
+        framesDecoded: 0,
+        framesDropped: 0,
         zoom: 1,
         panX: 0,
         panY: 0,
@@ -12892,7 +13144,11 @@
         encoderLabel: "--",
         resolution: "--",
         codecUsed: "h264",
-        dragActive: false
+        lastCloseCode: null,
+        lastFriendlyErr: "",
+        serverStageDiag: null,
+        dragActive: false,
+        lastTouchClickAt: 0
       };
 
       const mCanvas = document.getElementById("mirror-canvas");
@@ -12923,6 +13179,11 @@
       const mStatFps = document.getElementById("mirror-stat-fps");
       const mStatRtt = document.getElementById("mirror-stat-rtt");
       const mStatEnc = document.getElementById("mirror-stat-enc");
+      const mStatTtff = document.getElementById("mirror-stat-ttff");
+      const mStatRx = document.getElementById("mirror-stat-rx");
+      const mStatDec = document.getElementById("mirror-stat-dec");
+      const mStatDrop = document.getElementById("mirror-stat-drop");
+      const mStageDiag = document.getElementById("mirror-stage-diag");
 
       function setMirrorOverlay(show, title, desc) {
         if (!mOverlay) return;
@@ -12931,12 +13192,50 @@
         if (desc && mOverlayDesc) mOverlayDesc.textContent = desc;
       }
 
+      function renderMirrorDiagnostics() {
+        if (mStatRes) mStatRes.textContent = mirrorState.resolution || "--";
+        if (mStatRtt) mStatRtt.textContent = mirrorState.rttMs > 0 ? (Math.round(mirrorState.rttMs) + " ms") : "-- ms";
+        if (mStatEnc) mStatEnc.textContent = mirrorState.codecUsed === "jpeg" ? "JPEG compatível" : (mirrorState.codecString || mirrorState.encoderLabel || "--");
+        if (mStatTtff) mStatTtff.textContent = mirrorState.firstFrameMs !== null ? (Math.round(mirrorState.firstFrameMs) + " ms") : "-- ms";
+        if (mStatRx) mStatRx.textContent = String(mirrorState.framesReceived || 0);
+        if (mStatDec) mStatDec.textContent = String(mirrorState.framesDecoded || 0);
+        if (mStatDrop) mStatDrop.textContent = String(mirrorState.framesDropped || 0);
+        if (mStageDiag) {
+          const sd = mirrorState.serverStageDiag || {};
+          const parts = [
+            "Ponte: " + (sd.ponte || "ok"),
+            "Ticket: " + (sd.ticket || (mirrorState.active ? "ok" : "aguardando")),
+            "Conexão: " + (mirrorState.ws && mirrorState.ws.readyState === 1 ? "conectada" : (mirrorState.lastCloseCode ? "fechada" : "parada")),
+            "Captura: " + (sd.captura_ok ? "ok" : (mirrorState.active ? "aguardando" : "parada")),
+            "Vídeo: " + (mirrorState.codecUsed === "jpeg" ? "JPEG compatível" : ("H.264" + (mirrorState.codecString ? " (" + mirrorState.codecString + ")" : ""))),
+            "Enviados: " + (sd.quadros_enviados != null ? sd.quadros_enviados : "--")
+          ];
+          if (mirrorState.lastFriendlyErr) parts.push("Último aviso: " + mirrorState.lastFriendlyErr);
+          mStageDiag.textContent = parts.join(" · ");
+        }
+      }
+
+      function applyMirrorTouchAction() {
+        if (!mStage) return;
+        const captureTouch = mirrorState.active && !mirrorState.paused && (mirrorState.mode === "controlar" || mirrorState.zoom > 1.02);
+        mStage.style.touchAction = captureTouch ? "none" : "pan-y pinch-zoom";
+      }
+
       function applyMirrorCanvasTransform() {
         if (!mCanvas) return;
         const z = Math.max(1, Math.min(3.5, mirrorState.zoom));
         mirrorState.zoom = z;
-        if (z <= 1.01) { mirrorState.panX = 0; mirrorState.panY = 0; }
+        if (z <= 1.01) {
+          mirrorState.panX = 0;
+          mirrorState.panY = 0;
+        } else if (mStage) {
+          const maxX = (mStage.clientWidth * (z - 1)) / 2;
+          const maxY = (mStage.clientHeight * (z - 1)) / 2;
+          mirrorState.panX = Math.max(-maxX, Math.min(maxX, mirrorState.panX));
+          mirrorState.panY = Math.max(-maxY, Math.min(maxY, mirrorState.panY));
+        }
         mCanvas.style.transform = z <= 1.01 ? "none" : ("translate(" + mirrorState.panX.toFixed(1) + "px," + mirrorState.panY.toFixed(1) + "px) scale(" + z.toFixed(3) + ")");
+        applyMirrorTouchAction();
       }
 
       function updateMirrorUi() {
@@ -12958,7 +13257,7 @@
         if (mKbdBtn) mKbdBtn.disabled = !controlling;
         if (!controlling && mKbdPanel) mKbdPanel.classList.add("hidden");
         if (mStatusTag) {
-          mStatusTag.textContent = !active ? "Parado" : (paused ? "Pausado" : "Ao vivo");
+          mStatusTag.textContent = !active ? "Parado" : (paused ? "Pausado" : (mirrorState.codecUsed === "jpeg" ? "Compatível" : "Ao vivo"));
           mStatusTag.className = "tag " + (!active ? "" : (paused ? "warn" : "ok"));
         }
         if (mStage) mStage.classList.toggle("is-dual", mirrorState.monitor === "ambos");
@@ -12971,30 +13270,112 @@
         const homeTag = document.getElementById("home-mirror-tag");
         if (homeSub) homeSub.textContent = active ? (paused ? "Sessão pausada" : ("Ao vivo · " + (controlling ? "Controlando" : "Somente olhar"))) : "Ver ou controlar o notebook ao vivo";
         if (homeTag) { homeTag.textContent = active ? "Ativo" : "Abrir"; homeTag.className = "tag " + (active ? "ok" : ""); }
-        if (mStatRes) mStatRes.textContent = mirrorState.resolution || "--";
-        if (mStatRtt) mStatRtt.textContent = mirrorState.rttMs > 0 ? (Math.round(mirrorState.rttMs) + " ms") : "-- ms";
-        if (mStatEnc) mStatEnc.textContent = mirrorState.encoderLabel || "--";
+        applyMirrorTouchAction();
+        renderMirrorDiagnostics();
       }
 
-      function closeMirrorSocketAndDecoder() {
+      function closeMirrorSocketAndDecoder(keepReconnect) {
+        if (!keepReconnect && mirrorState.reconnectTimer) { clearTimeout(mirrorState.reconnectTimer); mirrorState.reconnectTimer = null; }
         if (mirrorState.pingTimer) { clearInterval(mirrorState.pingTimer); mirrorState.pingTimer = null; }
         if (mirrorState.countdownTimer) { clearInterval(mirrorState.countdownTimer); mirrorState.countdownTimer = null; }
+        if (mirrorState.fallbackWatchdog) { clearTimeout(mirrorState.fallbackWatchdog); mirrorState.fallbackWatchdog = null; }
         if (mirrorState.ws) {
-          try { mirrorState.ws.onclose = null; mirrorState.ws.close(1000, "fechar"); } catch (e) {}
+          try { mirrorState.ws.onclose = null; mirrorState.ws.onerror = null; mirrorState.ws.close(1000, "fechar"); } catch (e) {}
           mirrorState.ws = null;
         }
         if (mirrorState.decoder) {
           try { mirrorState.decoder.close(); } catch (e) {}
           mirrorState.decoder = null;
         }
+        mirrorState.awaitingKeyframe = true;
+        mirrorState.codecString = null;
+        mirrorState.decWidth = 0;
+        mirrorState.decHeight = 0;
         if (typeof closeMirrorAudio === "function") closeMirrorAudio();
         mirrorState.dragActive = false;
       }
 
-      function ensureH264Decoder() {
-        if (typeof VideoDecoder !== "function") return null;
-        if (mirrorState.decoder && mirrorState.decoder.state === "configured") return mirrorState.decoder;
-        if (mirrorState.decoder) { try { mirrorState.decoder.close(); } catch (e) {} }
+      function parseH264SpsCodec(u8) {
+        const n = u8.length;
+        for (let i = 0; i < n - 6; i++) {
+          let sc = 0;
+          if (u8[i] === 0 && u8[i + 1] === 0 && u8[i + 2] === 1) sc = 3;
+          else if (i + 3 < n && u8[i] === 0 && u8[i + 1] === 0 && u8[i + 2] === 0 && u8[i + 3] === 1) sc = 4;
+          if (!sc) continue;
+          const idx = i + sc;
+          if ((u8[idx] & 0x1F) === 7 && idx + 3 < n) {
+            const h2 = function (v) { return (v < 16 ? "0" : "") + v.toString(16).toUpperCase(); };
+            return "avc1." + h2(u8[idx + 1]) + h2(u8[idx + 2]) + h2(u8[idx + 3]);
+          }
+          i = idx;
+        }
+        return null;
+      }
+
+      function requestJpegFallback(reason) {
+        if (mirrorState.fallbackRequested) return;
+        mirrorState.fallbackRequested = true;
+        mirrorState.codecUsed = "jpeg";
+        mirrorState.lastFriendlyErr = "Modo compatível ativado automaticamente.";
+        if (mirrorState.decoder) {
+          try { mirrorState.decoder.close(); } catch (e) {}
+          mirrorState.decoder = null;
+        }
+        if (mirrorState.ws && mirrorState.ws.readyState === 1) {
+          try { mirrorState.ws.send(JSON.stringify({ type: "fallback_jpeg", reason: String(reason || "incompatibilidade").slice(0, 60) })); } catch (e) {}
+        }
+        if (typeof setResult === "function") {
+          setResult("warn", "Modo compatível", "Este aparelho entrou em modo compatível de imagem automaticamente.");
+        }
+        updateMirrorUi();
+      }
+
+      function requestForceIdrDebounced() {
+        const now = Date.now();
+        if (now - mirrorState.lastIdrReqAt < 1200) return;
+        mirrorState.lastIdrReqAt = now;
+        if (mirrorState.ws && mirrorState.ws.readyState === 1) {
+          try { mirrorState.ws.send(JSON.stringify({ type: "force_idr" })); } catch (e) {}
+        }
+      }
+
+      function markFirstFrameRendered() {
+        if (mirrorState.firstFrameMs === null && mirrorState.connectStartedAt > 0) {
+          mirrorState.firstFrameMs = Math.max(1, Date.now() - mirrorState.connectStartedAt);
+        }
+        mirrorState.framesDecoded++;
+        mirrorState.fpsCount++;
+        mirrorState.decodeErrors = 0;
+        mirrorState.reconnectAttempts = 0;
+        if (mirrorState.fallbackWatchdog) { clearTimeout(mirrorState.fallbackWatchdog); mirrorState.fallbackWatchdog = null; }
+        setMirrorOverlay(false);
+      }
+
+      async function configureH264Decoder(codecStr, width, height) {
+        if (typeof VideoDecoder !== "function") {
+          requestJpegFallback("sem_webcodecs");
+          return null;
+        }
+        const candidates = [
+          { codec: codecStr, codedWidth: width, codedHeight: height, optimizeForLatency: true, hardwareAcceleration: "no-preference" },
+          { codec: codecStr, codedWidth: width, codedHeight: height, optimizeForLatency: true, hardwareAcceleration: "prefer-software" }
+        ];
+        let chosen = null;
+        if (typeof VideoDecoder.isConfigSupported === "function") {
+          for (let i = 0; i < candidates.length; i++) {
+            try {
+              const sup = await VideoDecoder.isConfigSupported(candidates[i]);
+              if (sup && sup.supported) { chosen = candidates[i]; break; }
+            } catch (e) {}
+          }
+        } else {
+          chosen = candidates[0];
+        }
+        if (!chosen) {
+          requestJpegFallback("codec_nao_suportado");
+          return null;
+        }
+        if (mirrorState.decoder) { try { mirrorState.decoder.close(); } catch (e) {} mirrorState.decoder = null; }
         try {
           const dec = new VideoDecoder({
             output: function (frame) {
@@ -13006,26 +13387,75 @@
                   }
                   mCtx.drawImage(frame, 0, 0);
                   mirrorState.resolution = frame.displayWidth + "x" + frame.displayHeight;
-                  mirrorState.fpsCount++;
-                  setMirrorOverlay(false);
+                  markFirstFrameRendered();
                 }
               } finally {
                 frame.close();
               }
             },
-            error: function () {
+            error: function (err) {
+              mirrorState.decodeErrors++;
               mirrorState.decoder = null;
+              mirrorState.awaitingKeyframe = true;
+              mirrorState.lastFriendlyErr = "Falha ao decodificar H.264 (" + mirrorState.decodeErrors + ").";
               if (mirrorState.ws && mirrorState.ws.readyState === 1) {
-                try { mirrorState.ws.send(JSON.stringify({ type: "force_idr" })); } catch (e) {}
+                try { mirrorState.ws.send(JSON.stringify({ type: "telemetry", decoder_error: String((err && err.message) || "decode_error").slice(0, 80) })); } catch (e) {}
+              }
+              if (mirrorState.decodeErrors >= 3) {
+                requestJpegFallback("erro_decodificacao");
+              } else {
+                requestForceIdrDebounced();
               }
             }
           });
-          dec.configure({ codec: "avc1.42E01F", optimizeForLatency: true });
+          dec.configure(chosen);
           mirrorState.decoder = dec;
+          mirrorState.codecString = codecStr;
+          mirrorState.decWidth = width;
+          mirrorState.decHeight = height;
+          mirrorState.awaitingKeyframe = true;
           return dec;
         } catch (e) {
+          mirrorState.decodeErrors++;
+          if (mirrorState.decodeErrors >= 2) requestJpegFallback("configure_falhou");
           return null;
         }
+      }
+
+      async function drawJpegPayload(payload) {
+        mirrorState.codecUsed = "jpeg";
+        const blob = new Blob([payload], { type: "image/jpeg" });
+        if (typeof createImageBitmap === "function") {
+          try {
+            const bmp = await createImageBitmap(blob);
+            if (mCanvas && mCtx) {
+              if (mCanvas.width !== bmp.width || mCanvas.height !== bmp.height) {
+                mCanvas.width = bmp.width; mCanvas.height = bmp.height;
+              }
+              mCtx.drawImage(bmp, 0, 0);
+              markFirstFrameRendered();
+            }
+            bmp.close();
+            return;
+          } catch (e) {}
+        }
+        await new Promise(function (resolve) {
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = function () {
+            if (mCanvas && mCtx) {
+              if (mCanvas.width !== img.naturalWidth || mCanvas.height !== img.naturalHeight) {
+                mCanvas.width = img.naturalWidth; mCanvas.height = img.naturalHeight;
+              }
+              mCtx.drawImage(img, 0, 0);
+              markFirstFrameRendered();
+            }
+            URL.revokeObjectURL(url);
+            resolve();
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); resolve(); };
+          img.src = url;
+        });
       }
 
       async function handleMirrorBinaryFrame(buf) {
@@ -13043,52 +13473,67 @@
         const w = dv.getUint16(16, false);
         const h = dv.getUint16(18, false);
         const plen = dv.getUint32(20, false);
-        if (buf.byteLength < 24 + plen) return;
+        if (buf.byteLength < 24 + plen || plen === 0) return;
         const payload = new Uint8Array(buf, 24, plen);
         mirrorState.resolution = w + "x" + h;
+        mirrorState.framesReceived++;
 
         if (codec === 2) {
-          mirrorState.codecUsed = "jpeg";
-          try {
-            const blob = new Blob([payload], { type: "image/jpeg" });
-            if (typeof createImageBitmap === "function") {
-              const bmp = await createImageBitmap(blob);
-              if (mCanvas && mCtx) {
-                if (mCanvas.width !== bmp.width || mCanvas.height !== bmp.height) {
-                  mCanvas.width = bmp.width; mCanvas.height = bmp.height;
-                }
-                mCtx.drawImage(bmp, 0, 0);
-                mirrorState.fpsCount++;
-                setMirrorOverlay(false);
-              }
-              bmp.close();
-            }
-          } catch (e) {}
+          await drawJpegPayload(payload);
           return;
         }
 
-        const dec = ensureH264Decoder();
-        if (!dec) {
-          setMirrorOverlay(true, "Navegador sem decodificação H.264", "Use Chrome, Edge ou Safari atualizado para ver o vídeo ao vivo.");
+        if (mirrorState.fallbackRequested) return;
+        if (!mirrorState.fallbackWatchdog && mirrorState.framesDecoded === 0) {
+          mirrorState.fallbackWatchdog = setTimeout(function () {
+            if (mirrorState.active && !mirrorState.paused && mirrorState.framesDecoded === 0 && !mirrorState.fallbackRequested) {
+              requestJpegFallback("timeout_primeiro_quadro");
+            }
+          }, 3500);
+        }
+
+        const parsedCodec = isKey ? parseH264SpsCodec(payload) : null;
+        const targetCodec = parsedCodec || mirrorState.codecString || (w >= 1900 || h >= 1000 ? "avc1.42C028" : "avc1.42C01F");
+        let dec = mirrorState.decoder;
+        const needReconf = !dec || dec.state !== "configured" || mirrorState.decWidth !== w || mirrorState.decHeight !== h || (parsedCodec && parsedCodec !== mirrorState.codecString);
+        if (needReconf) {
+          if (!isKey) {
+            mirrorState.framesDropped++;
+            requestForceIdrDebounced();
+            return;
+          }
+          dec = await configureH264Decoder(targetCodec, w, h);
+          if (!dec) return;
+        }
+
+        if (mirrorState.awaitingKeyframe && !isKey) {
+          mirrorState.framesDropped++;
+          requestForceIdrDebounced();
           return;
         }
-        if (dec.decodeQueueSize > 3) {
+
+        if (dec.decodeQueueSize > 4) {
+          mirrorState.framesDropped++;
           if (mirrorState.ws && mirrorState.ws.readyState === 1) {
             try { mirrorState.ws.send(JSON.stringify({ type: "telemetry", rtt_ms: mirrorState.rttMs, decode_queue: dec.decodeQueueSize, dropped: 1 })); } catch (e) {}
-            try { mirrorState.ws.send(JSON.stringify({ type: "force_idr" })); } catch (e) {}
           }
+          requestForceIdrDebounced();
           if (!isKey) return;
         }
+
         try {
           dec.decode(new EncodedVideoChunk({
             type: isKey ? "key" : "delta",
             timestamp: tsUs,
             data: payload
           }));
+          if (isKey) mirrorState.awaitingKeyframe = false;
         } catch (e) {
-          if (mirrorState.ws && mirrorState.ws.readyState === 1) {
-            try { mirrorState.ws.send(JSON.stringify({ type: "force_idr" })); } catch (er) {}
-          }
+          mirrorState.decodeErrors++;
+          mirrorState.framesDropped++;
+          mirrorState.awaitingKeyframe = true;
+          if (mirrorState.decodeErrors >= 3) requestJpegFallback("decode_throw");
+          else requestForceIdrDebounced();
         }
       }
 
@@ -13105,6 +13550,7 @@
             mirrorState.fpsCount = 0;
             mirrorState.fpsTimer = now;
           }
+          renderMirrorDiagnostics();
           if (mirrorState.ws && mirrorState.ws.readyState === 1) {
             mirrorState.lastPingSent = now;
             try { mirrorState.ws.send(JSON.stringify({ type: "ping", t: now })); } catch (e) {}
@@ -13120,6 +13566,7 @@
           if (mTimerLabel) mTimerLabel.textContent = "Expira em " + mm + ":" + (ss < 10 ? "0" : "") + ss;
           if (rem <= 0) {
             mirrorState.active = false;
+            mirrorState.userStopped = true;
             closeMirrorSocketAndDecoder();
             setMirrorOverlay(true, "Sessão encerrada", "O tempo limite do espelho acabou. Toque em Iniciar se quiser continuar.");
             updateMirrorUi();
@@ -13127,27 +13574,93 @@
         }, 1000);
       }
 
+      function friendlyMirrorCloseMessage(code) {
+        if (code === 1008) return ["Autorização expirada", "A senha temporária do vídeo expirou ou já foi usada. Toque em Reconectar para gerar uma nova."];
+        if (code === 4001) return ["Sessão encerrada", "O tempo limite do espelho terminou. Toque em Iniciar para abrir outra sessão."];
+        if (code === 1011) return ["Erro no notebook", "A captura encontrou uma falha no Windows. Confira o diagnóstico do Espelho e tente novamente."];
+        return ["Conexão interrompida", "A ligação com o notebook caiu. Confira se ele está acordado e se o Tailscale está ativo."];
+      }
+
+      function scheduleMirrorReconnect(code) {
+        if (!mirrorState.active || mirrorState.userStopped || code === 1000 || code === 4001) return;
+        if (mirrorState.reconnectAttempts >= 3) {
+          const msg = friendlyMirrorCloseMessage(code);
+          mirrorState.lastFriendlyErr = msg[1];
+          setMirrorOverlay(true, msg[0], msg[1]);
+          updateMirrorUi();
+          return;
+        }
+        const delays = [1000, 2000, 4000];
+        const delay = delays[mirrorState.reconnectAttempts] || 4000;
+        mirrorState.reconnectAttempts++;
+        setMirrorOverlay(true, "Reconectando...", "Tentativa " + mirrorState.reconnectAttempts + " de 3 com o notebook.");
+        mirrorState.reconnectTimer = setTimeout(async function () {
+          mirrorState.reconnectTimer = null;
+          if (!mirrorState.active || mirrorState.userStopped) return;
+          const tk = await sendCommand("espelho_ticket", null, null, { skipRefresh: true, skipUndo: true });
+          const td = (tk && tk.data) || {};
+          if (tk && tk.ok && td.stream_ticket) {
+            connectMirrorWebSocket(td.stream_ticket, td.session_id || mirrorState.sessionId);
+          } else {
+            scheduleMirrorReconnect(1006);
+          }
+        }, delay);
+      }
+
       function connectMirrorWebSocket(ticket, sessionId) {
-        closeMirrorSocketAndDecoder();
+        if (!ticket) {
+          mirrorState.lastFriendlyErr = "Ticket de transmissão ausente.";
+          setMirrorOverlay(true, "Não consegui autenticar o vídeo", "O notebook não devolveu um ticket válido. Toque em Reconectar.");
+          updateMirrorUi();
+          return;
+        }
+        closeMirrorSocketAndDecoder(true);
+        mirrorState.connectStartedAt = Date.now();
+        mirrorState.firstFrameMs = null;
+        mirrorState.framesReceived = 0;
+        mirrorState.framesDecoded = 0;
+        mirrorState.framesDropped = 0;
+        mirrorState.decodeErrors = 0;
+        mirrorState.fallbackRequested = false;
+        mirrorState.codecUsed = "h264";
+        mirrorState.lastCloseCode = null;
+        mirrorState.lastFriendlyErr = "";
         const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
         const ws = new WebSocket(proto + "//" + window.location.host + "/espelho/ws");
         ws.binaryType = "arraybuffer";
         mirrorState.ws = ws;
         ws.onopen = function () {
-          ws.send(JSON.stringify({ type: "auth", ticket: ticket, session_id: sessionId }));
+          ws.send(JSON.stringify({ type: "auth", ticket: ticket, session_id: sessionId || undefined }));
           startMirrorTimers();
+          renderMirrorDiagnostics();
         };
         ws.onmessage = function (ev) {
           if (typeof ev.data === "string") {
             try {
               const msg = JSON.parse(ev.data);
-              if (msg.type === "pong" && mirrorState.lastPingSent) {
+              if (msg.type === "ready" && msg.fallback_ativo) {
+                mirrorState.fallbackRequested = true;
+                mirrorState.codecUsed = "jpeg";
+              } else if (msg.type === "codec" && msg.codec === "jpeg") {
+                mirrorState.fallbackRequested = true;
+                mirrorState.codecUsed = "jpeg";
+                if (msg.message) mirrorState.lastFriendlyErr = msg.message;
+                updateMirrorUi();
+              } else if (msg.type === "pong" && mirrorState.lastPingSent) {
                 mirrorState.rttMs = Math.max(0, Date.now() - mirrorState.lastPingSent);
-                if (mStatRtt) mStatRtt.textContent = Math.round(mirrorState.rttMs) + " ms";
                 if (mirrorState.ws && mirrorState.ws.readyState === 1) {
                   const dq = (mirrorState.decoder && mirrorState.decoder.decodeQueueSize) || 0;
-                  mirrorState.ws.send(JSON.stringify({ type: "telemetry", rtt_ms: mirrorState.rttMs, decode_queue: dq, dropped: 0 }));
+                  mirrorState.ws.send(JSON.stringify({
+                    type: "telemetry",
+                    rtt_ms: mirrorState.rttMs,
+                    decode_queue: dq,
+                    dropped: 0,
+                    decoded: mirrorState.framesDecoded,
+                    ttff_ms: mirrorState.firstFrameMs,
+                    codec_used: mirrorState.codecUsed
+                  }));
                 }
+                renderMirrorDiagnostics();
               } else if (msg.type === "status") {
                 if (msg.state && msg.state !== "active" && msg.state !== "default") {
                   setMirrorOverlay(true, "Tela protegida do Windows", msg.message || "Desbloqueie no notebook para retomar o espelho.");
@@ -13156,7 +13669,7 @@
                 }
               } else if (msg.type === "quality") {
                 mirrorState.resolution = msg.resolution || mirrorState.resolution;
-                if (mStatRes) mStatRes.textContent = mirrorState.resolution;
+                renderMirrorDiagnostics();
               } else if (msg.type === "input_error" && msg.error) {
                 setResult("warn", "Ação bloqueada", msg.error);
               }
@@ -13167,10 +13680,17 @@
             handleMirrorBinaryFrame(ev.data);
           }
         };
-        ws.onclose = function () {
+        ws.onclose = function (ev) {
           mirrorState.ws = null;
-          if (mirrorState.active) {
-            setMirrorOverlay(true, "Conexão interrompida", "Toque em Reconectar para retomar o vídeo.");
+          mirrorState.lastCloseCode = ev && ev.code ? ev.code : 1006;
+          if (mirrorState.fallbackWatchdog) { clearTimeout(mirrorState.fallbackWatchdog); mirrorState.fallbackWatchdog = null; }
+          if (mirrorState.active && !mirrorState.userStopped) {
+            const msg = friendlyMirrorCloseMessage(mirrorState.lastCloseCode);
+            mirrorState.lastFriendlyErr = msg[1];
+            setMirrorOverlay(true, msg[0], msg[1]);
+            if (mirrorState.lastCloseCode !== 1000 && mirrorState.lastCloseCode !== 4001) {
+              scheduleMirrorReconnect(mirrorState.lastCloseCode);
+            }
           }
           updateMirrorUi();
         };
@@ -13187,6 +13707,7 @@
           if (!mirrorState.hasSecondary && mirrorState.monitor !== "interno") mirrorState.monitor = "interno";
           if (mSunWarn) mSunWarn.classList.toggle("hidden", !d.sunshine_ativo);
           if (d.capacidades && d.capacidades.encoder_name) mirrorState.encoderLabel = d.capacidades.encoder_name;
+          if (d.diagnostico_etapas) mirrorState.serverStageDiag = d.diagnostico_etapas;
           if (d.ativo) {
             mirrorState.active = true;
             mirrorState.paused = Boolean(d.pausado);
@@ -13209,11 +13730,19 @@
       async function startOrReconnectMirror(confirmSunshine) {
         const token = getToken();
         if (!token) { showAuthScreen(""); return; }
+        mirrorState.userStopped = false;
+        mirrorState.reconnectAttempts = 0;
         if (mirrorState.active) {
+          setMirrorOverlay(true, "Reconectando...", "Pedindo nova autorização segura ao notebook.");
           const tk = await sendCommand("espelho_ticket", null, mStartBtn, { skipRefresh: true, skipUndo: true });
-          if (tk && tk.ok && tk.stream_ticket) {
+          const td = (tk && tk.data) || {};
+          if (tk && tk.ok && td.stream_ticket) {
             setMirrorOverlay(true, "Conectando...", "Abrindo transmissão segura.");
-            connectMirrorWebSocket(tk.stream_ticket, tk.session_id);
+            connectMirrorWebSocket(td.stream_ticket, td.session_id || mirrorState.sessionId);
+          } else {
+            mirrorState.lastFriendlyErr = td.error || "Não foi possível gerar ticket.";
+            setMirrorOverlay(true, "Não consegui reconectar", td.error || "Confira se o notebook está acordado e tente de novo.");
+            updateMirrorUi();
           }
           return;
         }
@@ -13223,29 +13752,32 @@
         if (confirmSunshine) body.confirmar_sunshine = true;
         setMirrorOverlay(true, "Iniciando espelho...", "Preparando a captura no notebook.");
         const res = await sendCommand("espelho_iniciar", body, mStartBtn, { skipRefresh: true, skipUndo: true });
-        if (res && res.needs_confirmation && res.conflict === "sunshine") {
+        const d = (res && res.data) || {};
+        if (d.needs_confirmation && d.conflict === "sunshine") {
           openModal({
             variant: "warn",
             title: "Sunshine está ativo",
-            desc: res.message || "O Sunshine / Moonlight está em uso. Abrir o espelho junto pode disputar a captura.",
+            desc: d.message || "O Sunshine / Moonlight está em uso. Abrir o espelho junto pode disputar a captura.",
             confirmText: "Abrir mesmo assim",
             onConfirm: function () { startOrReconnectMirror(true); }
           });
           setMirrorOverlay(true, "Aguardando confirmação", "Prefira o Moonlight para jogos.");
           return;
         }
-        if (!res || !res.ok) {
-          setMirrorOverlay(true, "Não consegui iniciar", (res && res.error) || "Confira se o notebook está acordado.");
+        if (!res || !res.ok || !d.stream_ticket) {
+          mirrorState.lastFriendlyErr = d.error || "Falha ao iniciar sessão.";
+          setMirrorOverlay(true, "Não consegui iniciar", d.error || "Confira se o notebook está acordado e na rede privada.");
+          updateMirrorUi();
           return;
         }
         mirrorState.active = true;
         mirrorState.paused = false;
-        mirrorState.sessionId = res.session_id;
-        mirrorState.mode = res.modo || "olhar";
-        mirrorState.resolution = res.resolucao || "--";
-        mirrorState.expiresAtMs = Date.now() + (Number(res.expira_em_seg || 900) * 1000);
+        mirrorState.sessionId = d.session_id;
+        mirrorState.mode = d.modo || "olhar";
+        mirrorState.resolution = d.resolucao || "--";
+        mirrorState.expiresAtMs = Date.now() + (Number(d.expira_em_seg || 900) * 1000);
         updateMirrorUi();
-        connectMirrorWebSocket(res.stream_ticket, res.session_id);
+        connectMirrorWebSocket(d.stream_ticket, d.session_id);
       }
 
       function sendMirrorInput(msg) {
@@ -13265,7 +13797,7 @@
         return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
       }
 
-      /* Gestos sem conflito com Touch Tap Guard ou swipe lateral */
+      /* Gestos sem conflito: permite rolar a pagina quando parado ou em Somente olhar (zoom 1x), sem duplo clique! */
       (function initMirrorGestures() {
         if (!mStage) return;
         let g = null;
@@ -13274,8 +13806,10 @@
         let pinchStartZoom = 1;
 
         mStage.addEventListener("touchstart", function (ev) {
-          ev.stopPropagation();
-          if (ev.touches.length === 2) {
+          const controlling = mirrorState.active && !mirrorState.paused && mirrorState.mode === "controlar";
+          const zoomed = mirrorState.zoom > 1.02;
+          if (ev.touches.length === 2 && mirrorState.active) {
+            ev.stopPropagation();
             const dx = ev.touches[0].clientX - ev.touches[1].clientX;
             const dy = ev.touches[0].clientY - ev.touches[1].clientY;
             pinchStartDist = Math.hypot(dx, dy) || 1;
@@ -13283,17 +13817,23 @@
             g = { kind: "two", lastY: (ev.touches[0].clientY + ev.touches[1].clientY) / 2, lastX: (ev.touches[0].clientX + ev.touches[1].clientX) / 2 };
             return;
           }
+          if (!controlling && !zoomed) {
+            g = null;
+            return;
+          }
           if (ev.touches.length !== 1) return;
+          ev.stopPropagation();
           const t = ev.touches[0];
           const norm = clientToNorm(t.clientX, t.clientY);
-          const timer = setTimeout(function () {
+          const timer = controlling ? setTimeout(function () {
             if (g && g.kind === "one" && !g.moved && mirrorState.mode === "controlar" && g.norm) {
               g.longFired = true;
+              mirrorState.lastTouchClickAt = Date.now();
               sendMirrorInput({ type: "click", x: g.norm.x, y: g.norm.y, botao: "right", duplo: false });
-              if (navigator.vibrate) { try { navigator.vibrate(25); } catch (e) {} }
+              if (typeof triggerHaptic === "function") triggerHaptic(25);
             }
-          }, 500);
-          g = { kind: "one", sx: t.clientX, sy: t.clientY, norm: norm, moved: false, longFired: false, dragging: false, timer: timer };
+          }, 500) : null;
+          g = { kind: "one", sx: t.clientX, sy: t.clientY, startPanX: mirrorState.panX, startPanY: mirrorState.panY, norm: norm, moved: false, longFired: false, dragging: false, panning: (!controlling && zoomed), timer: timer };
         }, { passive: false });
 
         mStage.addEventListener("touchmove", function (ev) {
@@ -13303,10 +13843,16 @@
           if (g.kind === "two" && ev.touches.length === 2) {
             const d = Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY) || 1;
             const cy = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
+            const cx = (ev.touches[0].clientX + ev.touches[1].clientX) / 2;
             const ratio = d / pinchStartDist;
-            if (Math.abs(ratio - 1) > 0.12) {
+            if (Math.abs(ratio - 1) > 0.1) {
               mirrorState.zoom = pinchStartZoom * ratio;
               applyMirrorCanvasTransform();
+            } else if (mirrorState.zoom > 1.02) {
+              mirrorState.panX += (cx - g.lastX);
+              mirrorState.panY += (cy - g.lastY);
+              applyMirrorCanvasTransform();
+              g.lastX = cx; g.lastY = cy;
             } else if (mirrorState.mode === "controlar") {
               const dy = cy - g.lastY;
               if (Math.abs(dy) >= 6) {
@@ -13321,7 +13867,13 @@
             const dist = Math.hypot(t.clientX - g.sx, t.clientY - g.sy);
             if (dist > 10 && !g.moved) {
               g.moved = true;
-              clearTimeout(g.timer);
+              if (g.timer) clearTimeout(g.timer);
+            }
+            if (g.panning && g.moved) {
+              mirrorState.panX = g.startPanX + (t.clientX - g.sx);
+              mirrorState.panY = g.startPanY + (t.clientY - g.sy);
+              applyMirrorCanvasTransform();
+              return;
             }
             if (g.moved && mirrorState.mode === "controlar") {
               const now = Date.now();
@@ -13350,7 +13902,8 @@
               const t = (ev.changedTouches && ev.changedTouches[0]) || null;
               const n = t ? clientToNorm(t.clientX, t.clientY) : null;
               sendMirrorInput({ type: "drag", fase: "end", botao: "left", x: n ? n.x : (g.norm ? g.norm.x : 0.5), y: n ? n.y : (g.norm ? g.norm.y : 0.5) });
-            } else if (!g.moved && !g.longFired && g.norm && mirrorState.mode === "controlar") {
+            } else if (!g.moved && !g.longFired && !g.panning && g.norm && mirrorState.mode === "controlar") {
+              mirrorState.lastTouchClickAt = Date.now();
               sendMirrorInput({ type: "click", x: g.norm.x, y: g.norm.y, botao: "left", duplo: false });
             }
           }
@@ -13359,9 +13912,10 @@
         mStage.addEventListener("touchend", endTouch, { passive: true });
         mStage.addEventListener("touchcancel", endTouch, { passive: true });
 
-        /* Mouse/desktop direto no canvas */
+        /* Mouse/desktop direto no canvas (suprime click sintetico pos-touch!) */
         if (mCanvas) {
           mCanvas.addEventListener("click", function (ev) {
+            if (Date.now() - mirrorState.lastTouchClickAt < 500) return;
             if (mirrorState.mode !== "controlar") return;
             const n = clientToNorm(ev.clientX, ev.clientY);
             if (n) sendMirrorInput({ type: "click", x: n.x, y: n.y, botao: "left", duplo: false });
@@ -13383,6 +13937,7 @@
 
       if (mStartBtn) mStartBtn.addEventListener("click", function () { startOrReconnectMirror(false); });
       if (mStopBtn) mStopBtn.addEventListener("click", async function () {
+        mirrorState.userStopped = true;
         closeMirrorSocketAndDecoder();
         await sendCommand("espelho_parar", null, mStopBtn, { skipRefresh: true, skipUndo: true });
         mirrorState.active = false;
@@ -13390,6 +13945,7 @@
         mirrorState.mode = "olhar";
         mirrorState.expiresAtMs = 0;
         mirrorState.zoom = 1;
+        mirrorState.lastFriendlyErr = "";
         applyMirrorCanvasTransform();
         setMirrorOverlay(true, "Espelho encerrado", "A captura foi parada no notebook e os recursos foram liberados.");
         updateMirrorUi();
@@ -13431,7 +13987,13 @@
         if (!mStage) return;
         const next = forceOff ? false : !mStage.classList.contains("is-fullscreen");
         mStage.classList.toggle("is-fullscreen", next);
+        document.body.classList.toggle("mirror-fullscreen-active", next);
         if (mFsExit) mFsExit.classList.toggle("hidden", !next);
+        if (next && mStage.requestFullscreen) {
+          try { mStage.requestFullscreen().catch(function () {}); } catch (e) {}
+        } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+          try { document.exitFullscreen().catch(function () {}); } catch (e) {}
+        }
       }
       if (mFsBtn) mFsBtn.addEventListener("click", function () { toggleMirrorFullscreen(false); });
       if (mFsExit) mFsExit.addEventListener("click", function () { toggleMirrorFullscreen(true); });
@@ -13476,7 +14038,7 @@
         }
       });
 
-      /* === v2.2.0: PS5, Tela de apoio, Audio Espelho, Replay, Cam, Clipboard Img, Layouts, DDC, Steam, OCR, NFC === */
+      /* === v2.2.1: Tela de apoio, Audio Espelho, Replay, Cam, Clipboard Img, Layouts, DDC, Steam, OCR, NFC === */
       let selectedUploadDest = "downloads";
       const mirrorAudioState = { enabled: false, muted: false, volume: 0.8, ctx: null, gain: null, nextTime: 0 };
       function closeMirrorAudio() {
@@ -13573,8 +14135,9 @@
       if (repSave) repSave.addEventListener("click", async function () {
         const sec = parseInt((document.getElementById("replay-sec-sel") || {}).value || "30", 10);
         const r = await sendCommand("replay_salvar", { ultimos_seg: sec, confirmado: false }, repSave, { skipRefresh: true, skipUndo: true });
-        if (r && r.needs_confirmation) {
-          openModal({ variant: "warn", title: "Janela sensível aberta", desc: r.message, confirmText: "Salvar mesmo assim", onConfirm: function () { sendCommand("replay_salvar", { ultimos_seg: sec, confirmado: true }, null, { skipRefresh: true, skipUndo: true }); } });
+        const rd = (r && r.data) || {};
+        if (rd.needs_confirmation) {
+          openModal({ variant: "warn", title: "Janela sensível aberta", desc: rd.message || "Há uma janela sensível aberta.", confirmText: "Salvar mesmo assim", onConfirm: function () { sendCommand("replay_salvar", { ultimos_seg: sec, confirmado: true }, null, { skipRefresh: true, skipUndo: true }); } });
         }
       });
 
@@ -13603,7 +14166,7 @@
           const vid = document.createElement("video"); vid.srcObject = pcamStream; vid.muted = true; await vid.play();
           const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const cx = cv.getContext("2d");
           pcamWs.onopen = function () {
-            pcamWs.send(JSON.stringify({ type: "auth", ticket: r.stream_ticket }));
+            pcamWs.send(JSON.stringify({ type: "auth", ticket: (r && r.data && r.data.stream_ticket) || "" }));
             const ban = document.getElementById("webcam-live-banner"); if (ban) ban.classList.remove("hidden");
             const tg = document.getElementById("webcam-status-tag"); if (tg) { tg.textContent = "Ao vivo"; tg.className = "tag ok"; }
             pcamTimer = setInterval(function () {
@@ -13625,88 +14188,6 @@
       });
       const wcStop = document.getElementById("webcam-stop-btn");
       if (wcStop) wcStop.addEventListener("click", function () { stopPhoneCamUi(); sendCommand("phone_cam_parar", null, wcStop, { skipRefresh: true, skipUndo: true }); });
-
-      /* PS5 + Hint Banners */
-      function syncPs5HintBanners(hintActive) {
-        ["midia-ps5-hint", "tv-ps5-hint", "mirror-ps5-hint"].forEach(function (id) {
-          const el = document.getElementById(id); if (el) el.classList.toggle("hidden", !hintActive);
-        });
-      }
-      async function fetchPs5Status(force) {
-        const tok = getToken(); if (!tok) return;
-        try {
-          const r = await fetchWithTimeout("/ps5" + (force ? "?forcar=1" : ""), { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 6000);
-          if (!r.ok) return;
-          const d = await r.json();
-          const st = d.estado || "offline";
-          const led = document.getElementById("ps5-state-led");
-          const tag = document.getElementById("ps5-state-tag");
-          const title = document.getElementById("ps5-state-title");
-          const sub = document.getElementById("ps5-state-sub");
-          if (led) led.className = "led " + (st === "ligado" ? "is-green" : (st === "repouso" ? "is-accent" : "is-warn"));
-          if (tag) { tag.textContent = st === "ligado" ? "Ligado" : (st === "repouso" ? "Repouso" : "Fora da rede"); tag.className = "tag " + (st === "ligado" ? "ok" : (st === "repouso" ? "warn" : "")); }
-          if (title) title.textContent = (d.nome_console || "PlayStation 5") + " · " + (st === "ligado" ? "Ligado" : (st === "repouso" ? "Em repouso" : "Fora da rede"));
-          if (sub) sub.textContent = d.ultimo_contato_em ? ("Último contato: " + d.ultimo_contato_em + " (" + (d.ultimo_estado_conhecido || "--") + ")") : "Nenhum contato recente na rede local.";
-          const dsTxt = document.getElementById("ps5-ds-text");
-          const dsTag = document.getElementById("ps5-ds-tag");
-          if (dsTxt && d.dualsense) {
-            if (d.dualsense.disponivel && d.dualsense.percent !== null) {
-              dsTxt.textContent = (d.dualsense.modelo || "DualSense") + ": " + d.dualsense.percent + "% (" + (d.dualsense.conexao || "PC") + ")";
-              if (dsTag) { dsTag.textContent = d.dualsense.percent + "%"; dsTag.className = "tag ok"; }
-            } else {
-              dsTxt.textContent = d.dualsense.motivo || "DualSense não conectado ao PC.";
-              if (dsTag) { dsTag.textContent = "Opcional"; dsTag.className = "tag"; }
-            }
-          }
-          const rpLink = document.getElementById("btn-ps5-remote-play");
-          if (rpLink && /android/i.test(navigator.userAgent || "") && d.remote_play_android_intent) rpLink.href = d.remote_play_android_intent;
-          const trList = document.getElementById("ps5-tracker-list");
-          if (trList) {
-            trList.innerHTML = "";
-            ((d.tracker_manual && d.tracker_manual.downloads) || []).forEach(function (it) {
-              const row = document.createElement("div"); row.className = "list-row";
-              const sp = document.createElement("span"); sp.textContent = it.titulo + " (" + it.status + ")";
-              const del = document.createElement("button"); del.type = "button"; del.className = "key btn-key"; del.textContent = "Remover"; del.style.minHeight = "36px";
-              del.addEventListener("click", async function () { await sendCommand("ps5_tracker_excluir", { id: it.id }, del, { skipRefresh: true, skipUndo: true }); fetchPs5Status(false); });
-              row.appendChild(sp); row.appendChild(del); trList.appendChild(row);
-            });
-          }
-          const aLed = document.getElementById("apoio-ps5-led");
-          const aTxt = document.getElementById("apoio-ps5-txt");
-          if (aLed) aLed.className = "led " + (st === "ligado" ? "is-green" : (st === "repouso" ? "is-accent" : ""));
-          if (aTxt) aTxt.textContent = "PS5 " + (st === "ligado" ? "Ligado" : (st === "repouso" ? "Repouso" : "Off"));
-          syncPs5HintBanners(Boolean(d.ps5_monitor_hint));
-        } catch (e) {}
-      }
-      const ps5Ref = document.getElementById("ps5-refresh-btn");
-      if (ps5Ref) ps5Ref.addEventListener("click", function () { fetchPs5Status(true); });
-      const ps5TrForm = document.getElementById("ps5-tracker-form");
-      if (ps5TrForm) ps5TrForm.addEventListener("submit", async function (ev) {
-        ev.preventDefault();
-        const inp = document.getElementById("ps5-tracker-title");
-        if (!inp || !inp.value.trim()) return;
-        await sendCommand("ps5_tracker_salvar", { titulo: inp.value.trim(), status: "na_fila" }, null, { skipRefresh: true, skipUndo: true });
-        inp.value = ""; fetchPs5Status(false);
-      });
-      const ps5CfgForm = document.getElementById("ps5-cfg-form");
-      if (ps5CfgForm) ps5CfgForm.addEventListener("submit", async function (ev) {
-        ev.preventDefault();
-        const inp = document.getElementById("ps5-ip-input");
-        await sendCommand("ps5_configurar", { ip_local: inp ? inp.value.trim() : "" }, null, { skipRefresh: true, skipUndo: true });
-        fetchPs5Status(true);
-      });
-      const ps5CredForm = document.getElementById("ps5-cred-form");
-      if (ps5CredForm) ps5CredForm.addEventListener("submit", async function (ev) {
-        ev.preventDefault();
-        const inp = document.getElementById("ps5-cred-input");
-        if (!inp || !inp.value.trim()) return;
-        await sendCommand("ps5_credencial_salvar", { credencial: inp.value.trim() }, null, { skipRefresh: true, skipUndo: true });
-        inp.value = "";
-      });
-      const ps5CredClr = document.getElementById("btn-ps5-cred-clear");
-      if (ps5CredClr) ps5CredClr.addEventListener("click", function () { sendCommand("ps5_credencial_remover", null, ps5CredClr, { skipRefresh: true, skipUndo: true }); });
-      const ps5Imp = document.getElementById("btn-ps5-import-usb");
-      if (ps5Imp) ps5Imp.addEventListener("click", function () { sendCommand("ps5_midia_importar", null, ps5Imp, { skipRefresh: true, skipUndo: true }); });
 
       /* Tela de apoio (OLED companion, 15s polling, Wake Lock) */
       let apoioClockTimer = null, apoioPollTimer = null, apoioWakeLock = null;
@@ -13731,10 +14212,8 @@
             if (av && d.volume && typeof d.volume.percent === "number") av.value = d.volume.percent;
             const pcTxt = document.getElementById("apoio-pc-txt");
             if (pcTxt) pcTxt.textContent = "PC · " + (d.cena_ativa || "normal") + (d.bateria && typeof d.bateria.percent === "number" ? (" · " + d.bateria.percent + "%") : "");
-            syncPs5HintBanners(Boolean(d.ps5_monitor_hint));
           }
         } catch (e) {}
-        fetchPs5Status(false);
       }
       function startApoioLoop() {
         stopApoioLoop(); updateApoioClock(); pollApoioData();
@@ -13861,8 +14340,9 @@
             const rb = document.createElement("button"); rb.type = "button"; rb.className = "key btn-key is-accent-outline"; rb.textContent = "Restaurar"; rb.style.minHeight = "38px";
             rb.addEventListener("click", async function () {
               const res = await sendCommand("layout_restaurar", { id: it.id }, rb, { skipRefresh: true, skipUndo: true });
+              const ld = (res && res.data) || {};
               const sm = document.getElementById("layout-restore-summary");
-              if (sm && res && res.message) { sm.textContent = res.message; sm.classList.remove("hidden"); }
+              if (sm && ld.message) { sm.textContent = ld.message; sm.classList.remove("hidden"); }
             });
             const db = document.createElement("button"); db.type = "button"; db.className = "key btn-key is-danger"; db.textContent = "Excluir"; db.style.minHeight = "38px";
             db.addEventListener("click", async function () { await sendCommand("layout_excluir", { id: it.id }, db, { skipRefresh: true, skipUndo: true }); fetchLayouts(); });
@@ -13948,7 +14428,8 @@
       async function runScreenSummary(useAi) {
         const res = await sendCommand("resumir_tela_local", { monitor: "principal", confirmado: true, usar_llm_local: useAi }, null, { skipRefresh: true, skipUndo: true });
         if (res && res.ok) {
-          document.getElementById("ocr-result-text").textContent = res.summary || res.ocr_text || res.message || "Sem texto legível.";
+          const od = res.data || {};
+          document.getElementById("ocr-result-text").textContent = od.summary || od.ocr_text || od.message || "Sem texto legível.";
           document.getElementById("ocr-result-box").classList.remove("hidden");
         }
       }
@@ -13972,7 +14453,7 @@
         if (navigator.clipboard) navigator.clipboard.writeText(url).catch(function () {});
         setResult("ok", "Link NFC copiado", "Cole na etiqueta NFC (sem token secreto).");
       });
-      const ALLOWED_NFC_HASH = new Set(["modo_cinema", "modo_estudo", "modo_jogo", "modo_ps5", "modo_voltar_pc", "midia_play_pause", "capturar_tela", "bloquear", "clipe_salvar"]);
+      const ALLOWED_NFC_HASH = new Set(["modo_cinema", "modo_estudo", "modo_jogo", "midia_play_pause", "capturar_tela", "bloquear", "clipe_salvar"]);
       (function handleNfcHash() {
         const h = window.location.hash || "";
         if (!h.startsWith("#acao=")) return;
@@ -13986,12 +14467,241 @@
         }
       })();
 
+
+      /* === v2.2.1: Mobile Bottom Nav, More Sheet, Android Back Stack, One-Hand Mode, visualViewport === */
+      const moreSheetEl = document.getElementById("more-sheet-scrim");
+      const moreSheetBox = document.getElementById("more-sheet-box");
+
+      function syncMobileBottomNav(page) {
+        let activeKey = "mais";
+        if (page === "inicio") activeKey = "inicio";
+        else if (page === "espelho") activeKey = "espelho";
+        else if (page === "midia" || page === "cenas") activeKey = "controle";
+        else if (page === "trocar") activeKey = "trocar";
+        document.querySelectorAll("[data-bnav]").forEach(function (b) {
+          const isCur = b.getAttribute("data-bnav") === activeKey;
+          b.classList.toggle("active", isCur);
+          if (isCur) b.setAttribute("aria-current", "page");
+          else b.removeAttribute("aria-current");
+        });
+        document.querySelectorAll("[data-more-page]").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-more-page") === page);
+        });
+        document.querySelectorAll("[data-ctrl-jump]").forEach(function (b) {
+          const j = b.getAttribute("data-ctrl-jump");
+          const on = (page === "cenas" && j === "cenas") || (page === "midia" && ((j === "midia-som" && currentMidiaTab === "som") || (j === "midia-repro" && currentMidiaTab !== "som")));
+          b.classList.toggle("is-active", on);
+        });
+      }
+
+      function syncBodyOverlayLock() {
+        const closed = (typeof allOverlaysClosed === "function") ? allOverlaysClosed() : true;
+        document.body.classList.toggle("overlay-open", !closed);
+      }
+
+      let morePushedHistory = false;
+      function openMoreSheet() {
+        if (!moreSheetEl) return;
+        syncMobileBottomNav(currentPage);
+        moreSheetEl.classList.remove("hidden");
+        syncBodyOverlayLock();
+        try {
+          if (!morePushedHistory) {
+            history.pushState({ page: currentPage, layer: "more-sheet" }, "", "#" + currentPage);
+            morePushedHistory = true;
+          }
+        } catch (e) {}
+      }
+      function closeMoreSheet(fromPop) {
+        if (!moreSheetEl || moreSheetEl.classList.contains("hidden")) return;
+        moreSheetEl.classList.add("hidden");
+        syncBodyOverlayLock();
+        if (morePushedHistory && !fromPop) {
+          morePushedHistory = false;
+          try { history.back(); } catch (e) {}
+        } else {
+          morePushedHistory = false;
+        }
+      }
+
+      document.querySelectorAll("[data-bnav]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const k = btn.getAttribute("data-bnav");
+          if (k === "mais") { openMoreSheet(); return; }
+          closeMoreSheet(true);
+          if (k === "inicio" && currentPage === "inicio") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+          if (k === "controle") { navigateTo("midia", { push: true }); return; }
+          navigateTo(k, { push: true });
+        });
+      });
+
+      document.querySelectorAll("[data-ctrl-jump]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const j = btn.getAttribute("data-ctrl-jump");
+          if (j === "cenas") navigateTo("cenas", { push: true });
+          else if (j === "midia-som") navigateTo("midia", { push: true, midiaTab: "som" });
+          else navigateTo("midia", { push: true, midiaTab: "reproducao" });
+          syncMobileBottomNav(currentPage);
+        });
+      });
+
+      document.querySelectorAll("[data-more-page]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const pg = btn.getAttribute("data-more-page");
+          closeMoreSheet(true);
+          navigateTo(pg, { push: true });
+        });
+      });
+
+      const msClose = document.getElementById("more-sheet-close");
+      if (msClose) msClose.addEventListener("click", function () { closeMoreSheet(false); });
+      if (moreSheetEl) moreSheetEl.addEventListener("click", function (ev) { if (ev.target === moreSheetEl) closeMoreSheet(false); });
+      const msSearch = document.getElementById("more-search-btn");
+      if (msSearch) msSearch.addEventListener("click", function () {
+        closeMoreSheet(true);
+        const sb = document.getElementById("search-open-btn");
+        if (sb) sb.click();
+      });
+      const msDiag = document.getElementById("more-diag-btn");
+      if (msDiag) msDiag.addEventListener("click", function () {
+        closeMoreSheet(true);
+        if (typeof openDiagnosticsModal === "function") openDiagnosticsModal();
+      });
+      const msTheme = document.getElementById("more-theme-btn");
+      if (msTheme) msTheme.addEventListener("click", function () {
+        const cur = document.documentElement.getAttribute("data-theme") || "dark";
+        const nxt = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", nxt);
+        try { localStorage.setItem("chulapito_theme", nxt); } catch (e) {}
+      });
+
+      /* Swipe-down to dismiss #more-sheet-box */
+      if (moreSheetBox) {
+        let sy = 0, dy = 0, active = false;
+        moreSheetBox.addEventListener("touchstart", function (ev) {
+          if (moreSheetBox.scrollTop > 2 || ev.touches.length !== 1) return;
+          sy = ev.touches[0].clientY; dy = 0; active = true;
+        }, { passive: true });
+        moreSheetBox.addEventListener("touchmove", function (ev) {
+          if (!active) return;
+          dy = ev.touches[0].clientY - sy;
+          if (dy > 0) moreSheetBox.style.transform = "translateY(" + Math.min(200, dy) + "px)";
+        }, { passive: true });
+        moreSheetBox.addEventListener("touchend", function () {
+          if (!active) return;
+          active = false;
+          moreSheetBox.style.transform = "";
+          if (dy >= 72) closeMoreSheet(false);
+          dy = 0;
+        }, { passive: true });
+      }
+
+      /* One-Handed Mode 3-state (off | left | right, migrating legacy "on" -> "right") */
+      function applyOneHandMode(val) {
+        const norm = (val === "left" || val === "right") ? val : (val === "on" ? "right" : "off");
+        document.documentElement.setAttribute("data-one-hand", norm);
+        try { localStorage.setItem("chulapito_one_hand_v2", norm); } catch (e) {}
+        document.querySelectorAll("[data-set-onehand]").forEach(function (b) {
+          b.classList.toggle("is-active", b.getAttribute("data-set-onehand") === norm);
+        });
+        const ohChk = document.getElementById("one-hand-toggle");
+        if (ohChk) ohChk.checked = (norm !== "off");
+      }
+      document.querySelectorAll("[data-set-onehand]").forEach(function (b) {
+        b.addEventListener("click", function () { applyOneHandMode(b.getAttribute("data-set-onehand")); });
+      });
+      try {
+        const savedOh = localStorage.getItem("chulapito_one_hand_v2") || localStorage.getItem("chulapito_one_hand") || "off";
+        applyOneHandMode(savedOh);
+      } catch (e) { applyOneHandMode("off"); }
+
+      /* One-Hand FAB: short tap -> Search, long press -> Voice */
+      const ohFab = document.getElementById("one-hand-fab");
+      if (ohFab) {
+        let lpTimer = null, lpFired = false;
+        ohFab.addEventListener("touchstart", function () {
+          lpFired = false;
+          lpTimer = setTimeout(function () {
+            lpFired = true;
+            const vb = document.getElementById("voice-topbar-btn");
+            if (vb) vb.click();
+          }, 360);
+        }, { passive: true });
+        ohFab.addEventListener("touchend", function () { if (lpTimer) clearTimeout(lpTimer); }, { passive: true });
+        ohFab.addEventListener("click", function () {
+          if (lpFired) { lpFired = false; return; }
+          const sb = document.getElementById("search-open-btn");
+          if (sb) sb.click();
+        });
+      }
+
+      /* Android Back cascade (popstate priority: sheets/modals -> mirror kbd -> fullscreen -> page) */
+      window.addEventListener("popstate", function () {
+        if (moreSheetEl && !moreSheetEl.classList.contains("hidden")) {
+          closeMoreSheet(true);
+          return;
+        }
+        const so = document.getElementById("search-overlay");
+        if (so && !so.classList.contains("hidden")) { so.classList.add("hidden"); syncBodyOverlayLock(); return; }
+        const vs = document.getElementById("voice-sheet-scrim");
+        if (vs && !vs.classList.contains("hidden")) { vs.classList.add("hidden"); syncBodyOverlayLock(); return; }
+        const kp = document.getElementById("mirror-kbd-panel");
+        if (kp && !kp.classList.contains("hidden")) { kp.classList.add("hidden"); return; }
+        if (document.body.classList.contains("mirror-fullscreen-active") && typeof toggleMirrorFullscreen === "function") {
+          toggleMirrorFullscreen(true);
+          return;
+        }
+        if (document.body.classList.contains("apoio-fullscreen")) {
+          document.body.classList.remove("apoio-fullscreen");
+          return;
+        }
+        syncBodyOverlayLock();
+      }, true);
+
+      /* SW Update Now button */
+      const swNowBtn = document.getElementById("sw-update-now-btn");
+      if (swNowBtn) swNowBtn.addEventListener("click", function () {
+        window.location.reload();
+      });
+
+      /* visualViewport virtual keyboard awareness + auto-scroll focused field into view */
+      if (window.visualViewport) {
+        const updateVv = function () {
+          const inset = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+          document.documentElement.style.setProperty("--kbd-inset", inset.toFixed(0) + "px");
+          document.body.classList.toggle("kbd-open", inset > 120);
+        };
+        window.visualViewport.addEventListener("resize", updateVv);
+        window.visualViewport.addEventListener("scroll", updateVv);
+      }
+      document.addEventListener("focusin", function (ev) {
+        const t = ev.target;
+        if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+        if (window.innerWidth <= 900) {
+          setTimeout(function () {
+            try { t.scrollIntoView({ block: "center", behavior: "instant" }); } catch (e) {}
+          }, 120);
+        }
+      });
+
+      /* Migrate legacy UI scale "confortavel" -> "grande" */
+      try {
+        const sc = localStorage.getItem("chulapito_ui_scale");
+        if (sc === "confortavel") {
+          document.documentElement.setAttribute("data-ui-scale", "grande");
+          localStorage.setItem("chulapito_ui_scale", "grande");
+        }
+      } catch (e) {}
+
+      syncMobileBottomNav(currentPage);
+
       /* --- BOOT --- */
       renderWatchLists();
       scheduleHealthPolling(HEALTH_INTERVAL_MS);
       checkHealth({ onStartup: true });
-      setTimeout(function () { fetchFocusState(); fetchTelaViva(); fetchSaude(); fetchAudioState(); fetchBaterias(); }, 900);
+      /* v2.2.1: Lazy-load per tab inside navigateTo() — zero boot fetch storm! */
     })();
   </script>
+
 </body>
 </html>

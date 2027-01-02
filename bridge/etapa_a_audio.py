@@ -170,12 +170,11 @@ EQ_PROFILES = {
     },
 }
 
-CONTEXT_SCENES = frozenset({"modo_jogo", "modo_cinema", "modo_foco", "modo_ps5"})
+CONTEXT_SCENES = frozenset({"modo_jogo", "modo_cinema", "modo_foco"})
 DEFAULT_CONTEXT_MAP = {
     "modo_jogo": "jogo",
     "modo_cinema": "cinema",
     "modo_foco": "foco",
-    "modo_ps5": "jogo",
 }
 OUTPUT_CATEGORIES = frozenset({"fone", "monitor", "notebook"})
 APP_GROUPS = frozenset({"spotify", "discord", "jogo", "navegador"})
@@ -786,12 +785,11 @@ def _battery_level_status(pct, charging=False):
     return "ok"
 
 
-def build_batteries_report(notebook_bat=None, bt_devices=None, xinput_controllers=None, dualsense_controllers=None):
+def build_batteries_report(notebook_bat=None, bt_devices=None, xinput_controllers=None):
     """Monta leitura unificada e honesta sem inventar nenhum numero e sem expor MAC/PnP."""
     nb = notebook_bat if isinstance(notebook_bat, dict) else {}
     bt = bt_devices if isinstance(bt_devices, list) else []
     xi = xinput_controllers if isinstance(xinput_controllers, list) else []
-    ds_list = dualsense_controllers if isinstance(dualsense_controllers, list) else []
 
     avisos_baixos = []
 
@@ -831,7 +829,7 @@ def build_batteries_report(notebook_bat=None, bt_devices=None, xinput_controller
             continue
         pct_i = max(0, min(100, int(round(pct))))
         low = name.lower()
-        if any(k in low for k in ("controller", "xbox", "dualsense", "gamepad")):
+        if any(k in low for k in ("controller", "xbox", "gamepad")):
             if ctrl_bt_match is None or "xbox" in low:
                 ctrl_bt_match = {"nome": name, "percent": pct_i}
         elif any(k in low for k in ("p40i", "p20i", "soundcore", "fone", "headphone", "earbud", "melobuds", "jbl", "tws", "airpods")):
@@ -870,23 +868,6 @@ def build_batteries_report(notebook_bat=None, bt_devices=None, xinput_controller
             "nome": ctrl_bt_match["nome"],
             "percent": ctrl_bt_match["percent"],
             "status": "Conectado (Bluetooth)",
-            "nivel": st_c,
-            "motivo": "",
-        }
-    elif ds_list and ds_list[0].get("disponivel"):
-        d0 = ds_list[0]
-        pct = d0.get("percent")
-        ch = bool(d0.get("carregando"))
-        st_c = _battery_level_status(pct, charging=ch)
-        if st_c != "ok" and pct is not None:
-            avisos_baixos.append({"aparelho": d0.get("modelo", "DualSense"), "percent": pct, "nivel": st_c})
-        controle_entry = {
-            "disponivel": True,
-            "nome": d0.get("modelo", "DualSense"),
-            "percent": pct,
-            "carregando": ch,
-            "conexao": d0.get("conexao", "HID"),
-            "status": f"Carregando ({d0.get('conexao', 'HID')})" if ch else f"Conectado ({d0.get('conexao', 'HID')})",
             "nivel": st_c,
             "motivo": "",
         }

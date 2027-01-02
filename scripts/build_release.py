@@ -283,8 +283,6 @@ def verify_artifacts(out_dir: Path, ver: str) -> None:
             "bridge/mirror_geometry.py",
             "bridge/mirror_system.py",
             "bridge/mirror_stream.py",
-            "bridge/ps5_bridge.py",
-            "bridge/dualsense_hid.py",
             "bridge/clipboard_image.py",
             "bridge/upload_manager.py",
             "bridge/window_layouts.py",

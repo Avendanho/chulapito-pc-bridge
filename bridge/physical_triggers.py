@@ -17,8 +17,6 @@ PHYSICAL_ALLOWED_ACTIONS = frozenset({
     "modo_cinema",
     "modo_estudo",
     "modo_jogo",
-    "modo_ps5",
-    "modo_voltar_pc",
     "midia_play_pause",
     "bloquear",
     "capturar_tela",

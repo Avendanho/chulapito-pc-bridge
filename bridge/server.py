@@ -23,14 +23,12 @@ import etapa3_features
 import etapa4_features
 import etapa_a_audio
 import clipboard_image
-import dualsense_hid
 import installer
 import mirror_stream
 import monitor_ddc
 import onboarding
 import phone_cam
 import physical_triggers
-import ps5_bridge
 import replay_buffer
 import screen_summary
 import travel_tab
@@ -1892,9 +1890,6 @@ def build_live_state():
         "espelho": MIRROR_MANAGER.get_compact_state(),
         "replay": REPLAY_MANAGER.get_status(),
         "phone_cam": {"ativo": PHONE_CAM_MANAGER.get_status(PORT).get("ativo", False)},
-        "ps5": PS5_MANAGER.get_compact_state(),
-        "ps5_monitor_hint": PS5_MANAGER.is_monitor_hint_active(),
-        "aviso_monitor_ps5": ps5_bridge.PS5_MONITOR_HINT_MSG if PS5_MANAGER.is_monitor_hint_active() else "",
         "foco": FOCUS_MANAGER.get_compact_state(),
         "tela_viva": TELA_VIVA_STORE.get_compact_state(AMBIENT_DISPLAY.get_runtime_status()),
         "avisos_novos": ALERT_MANAGER.get_unread_count(),
@@ -1941,7 +1936,7 @@ SENSITIVE_HISTORY_COMMANDS = frozenset({
     "clipboard_imagem_limpar", "upload_pasta_marcada_definir", "upload_abrir_seguro", "desfazer_upload",
     "aba_viajante_enviar", "aba_viajante_ler", "resumir_tela_local",
     "phone_cam_iniciar", "phone_cam_parar", "replay_iniciar", "replay_salvar", "replay_parar",
-    "gatilho_salvar", "ps5_configurar", "ps5_credencial_salvar", "ps5_credencial_remover", "ps5_acordar",
+    "gatilho_salvar",
 })
 
 
@@ -2120,12 +2115,6 @@ def safe_history_summary(cmd_name, payload_res):
         return "camera/mic remoto atualizado"
     if cmd_name in ("replay_iniciar", "replay_salvar", "replay_parar"):
         return "buffer/clipe atualizado"
-    if cmd_name in ("ps5_credencial_salvar", "ps5_credencial_remover", "ps5_configurar"):
-        return "ajuste local do PS5"
-    if cmd_name == "modo_ps5":
-        return "modo PS5 ativado"
-    if cmd_name == "modo_voltar_pc":
-        return "voltou ao modo PC"
     if cmd_name.startswith("espelho_"):
         return "acao do espelho"
     if cmd_name in ("tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir"):
@@ -4270,108 +4259,6 @@ def run_command(name, payload_data=None):
     if action == "gatilho_excluir":
         return TRIGGER_MANAGER.delete_trigger((payload_data or {}).get("id", ""))
 
-    # --- v2.2.0 Stage 3: PS5, DualSense, Modo PS5 / Voltar ao PC ---
-    if action == "ps5_atualizar":
-        st_p = PS5_MANAGER.get_full_status(force=True)
-        return 200, {**st_p, "message": f"Status do PS5 atualizado: {st_p['estado']}."}
-    if action == "ps5_configurar":
-        return PS5_MANAGER.configure(payload_data if isinstance(payload_data, dict) else {})
-    if action == "ps5_credencial_salvar":
-        return PS5_MANAGER.save_local_credential(payload_data if isinstance(payload_data, dict) else {})
-    if action == "ps5_credencial_remover":
-        return PS5_MANAGER.remove_local_credential()
-    if action == "ps5_acordar":
-        return PS5_MANAGER.wake()
-    if action == "ps5_repouso":
-        return 200, {
-            "ok": True,
-            "suportado_diretamente": False,
-            "message": "O PS5 não aceita comando local direto de repouso pela rede. Use o DualSense (botão PS → Energia → Modo de repouso) ou o app PS Remote Play.",
-        }
-    if action == "ps5_abrir_jogo":
-        return 200, {
-            "ok": True,
-            "suportado_diretamente": False,
-            "ps_app_android_intent": ps5_bridge.PS_APP_ANDROID_INTENT,
-            "message": "Para abrir um jogo à distância, use o PlayStation App oficial ou o PS Remote Play.",
-        }
-    if action == "ps5_tracker_salvar":
-        return PS5_MANAGER.save_tracker(payload_data if isinstance(payload_data, dict) else {})
-    if action == "ps5_tracker_excluir":
-        return PS5_MANAGER.delete_tracker_item((payload_data or {}).get("id", ""))
-    if action == "ps5_midia_importar":
-        return PS5_MANAGER.import_usb_media()
-    if action == "ps5_limpar_aviso_monitor":
-        PS5_MANAGER.set_monitor_hint(False)
-        return 200, {"ok": True, "ps5_monitor_hint": False, "message": "Aviso do 2º monitor limpo."}
-    if action == "modo_ps5":
-        prev_br = win_system.get_internal_brightness().get("value")
-        try:
-            prev_vol = win_audio.get_audio_state().get("percent")
-        except Exception:
-            prev_vol = None
-        prev_eq = PEACE_MANAGER.get_public_state().get("perfil_ativo")
-        with SCENE_LOCK:
-            prev_scene = ACTIVE_SCENE
-        PS5_MANAGER.set_restore_snapshot({
-            "scene": prev_scene,
-            "brightness": prev_br,
-            "volume": prev_vol,
-            "eq_perfil": prev_eq,
-        })
-        capture_undo_snapshot("modo_ps5")
-        win_system.apply_min_internal_brightness()
-        win_system.pause_spotify_if_playing()
-        try:
-            AUDIO_REGISTRY.sync_outputs(win_audio.list_render_endpoints())
-            p40_id, _ = AUDIO_REGISTRY.get_p40i_a2dp_endpoint()
-            if p40_id:
-                PEACE_MANAGER.apply_profile("jogo", active_output_id=p40_id, is_p40i_connected=True, peace_running=bool(snapshot_processes().get("peace.exe")))
-        except Exception:
-            pass
-        ALERT_MANAGER.set_scene_silenced(True, reason="modo_ps5")
-        PS5_MANAGER.set_monitor_hint(True)
-        AMBIENT_DISPLAY.notify_activity_hide("modo_ps5 ativo")
-        with SCENE_LOCK:
-            ACTIVE_SCENE = "modo_ps5"
-        return 200, {
-            "ok": True,
-            "cena_ativa": "modo_ps5",
-            "ps5_monitor_hint": True,
-            "instrucao_hdmi": ps5_bridge.PS5_HDMI_SWITCH_ENTER_MSG,
-            "message": ps5_bridge.PS5_HDMI_SWITCH_ENTER_MSG,
-        }
-    if action == "modo_voltar_pc":
-        snap_ps5 = PS5_MANAGER.pop_restore_snapshot() or {}
-        if isinstance(snap_ps5.get("brightness"), int):
-            win_system.set_internal_brightness(snap_ps5["brightness"])
-        else:
-            win_system.restore_internal_brightness()
-        if isinstance(snap_ps5.get("volume"), int):
-            try:
-                win_audio.set_volume_percent(snap_ps5["volume"])
-            except Exception:
-                pass
-        prev_eq = snap_ps5.get("eq_perfil")
-        if prev_eq and prev_eq != "jogo":
-            try:
-                AUDIO_REGISTRY.sync_outputs(win_audio.list_render_endpoints())
-                p40_id, _ = AUDIO_REGISTRY.get_p40i_a2dp_endpoint()
-                if p40_id:
-                    PEACE_MANAGER.apply_profile(prev_eq, active_output_id=p40_id, is_p40i_connected=True, peace_running=bool(snapshot_processes().get("peace.exe")))
-            except Exception:
-                pass
-        ALERT_MANAGER.set_scene_silenced(False)
-        with SCENE_LOCK:
-            ACTIVE_SCENE = "normal"
-        return 200, {
-            "ok": True,
-            "cena_ativa": "normal",
-            "ps5_monitor_hint": False,
-            "instrucao_hdmi": ps5_bridge.PS5_HDMI_SWITCH_EXIT_MSG,
-            "message": ps5_bridge.PS5_HDMI_SWITCH_EXIT_MSG,
-        }
-
     if action == "diagnostico_resolver":
         acao = str((payload_data or {}).get("acao") or "").strip()
         if acao == "instalar_inicializacao":
@@ -5583,8 +5470,17 @@ class Handler(BaseHTTPRequestHandler):
             origin = str(self.headers.get("Origin") or "").strip()
             host_hdr = str(self.headers.get("Host") or "").strip().lower()
             if origin:
-                orig_host = urllib.parse.urlsplit(origin).netloc.lower()
-                if not orig_host or orig_host != host_hdr:
+                op = urllib.parse.urlsplit(origin)
+                orig_host = op.netloc.lower()
+                def _norm_hostport(hp, scheme):
+                    if scheme == "https" and hp.endswith(":443"):
+                        return hp[:-4]
+                    if scheme == "http" and hp.endswith(":80"):
+                        return hp[:-3]
+                    return hp
+                norm_orig = _norm_hostport(orig_host, op.scheme.lower())
+                norm_hdr = _norm_hostport(host_hdr, op.scheme.lower())
+                if not norm_orig or norm_orig != norm_hdr:
                     self.send_json(403, {"ok": False, "error": "origem nao permitida"})
                     return
             upgrade = str(self.headers.get("Upgrade") or "").strip().lower()
@@ -5592,6 +5488,13 @@ class Handler(BaseHTTPRequestHandler):
             if upgrade != "websocket" or not ws_key:
                 self.send_json(400, {"ok": False, "error": "cabecalhos WebSocket invalidos"})
                 return
+            prebuf = bytearray()
+            try:
+                raw_buf = getattr(self.rfile, "_read_buf", None)
+                if raw_buf:
+                    prebuf.extend(raw_buf)
+            except Exception:
+                pass
             accept_val = mirror_stream.ws_compute_accept(ws_key)
             resp = (
                 "HTTP/1.1 101 Switching Protocols\r\n"
@@ -5603,10 +5506,11 @@ class Handler(BaseHTTPRequestHandler):
             ).encode("ascii")
             self.protocol_version = "HTTP/1.1"
             self.close_connection = True
+            self.log_request(101)
             self.connection.sendall(resp)
             fwd = str(self.headers.get("X-Forwarded-For") or self.headers.get("Tailscale-User-Login") or "")
             client_key = f"{self.client_address[0] if self.client_address else 'local'}|{fwd[:64]}"
-            MIRROR_MANAGER.serve_websocket(self.connection, client_key=client_key)
+            MIRROR_MANAGER.serve_websocket(self.connection, client_key=client_key, prebuf=prebuf)
             return
         if path == "/diagnostico":
             if not self.authorized():
@@ -5635,7 +5539,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, BRIDGE_UPDATER.check_for_update(force=force_chk))
             return
         # --- v2.2.0 GET Routes ---
-        if path in ("/clipboard/imagem", "/upload/destinos", "/layouts-janelas", "/monitor-externo/ddc", "/replay/status", "/phonecam/status", "/steam/downloads", "/aba-ativa", "/ia-local/status", "/gatilhos", "/ps5", "/ps5/midia"):
+        if path in ("/clipboard/imagem", "/upload/destinos", "/layouts-janelas", "/monitor-externo/ddc", "/replay/status", "/phonecam/status", "/steam/downloads", "/aba-ativa", "/ia-local/status", "/gatilhos"):
             qs_v = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             if any(k in qs_v for k in ("token", "ticket", "key", "auth", "code", "codigo", "session", "secret")):
                 self.send_json(400, {"ok": False, "error": "nao envie chave ou ticket pela URL"})
@@ -5688,32 +5592,6 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/gatilhos":
                 self.send_json(200, TRIGGER_MANAGER.list_triggers())
                 return
-            if path == "/ps5":
-                force_p = str(qs_v.get("forcar", ["0"])[0]) in ("1", "true")
-                self.send_json(200, PS5_MANAGER.get_full_status(force=force_p))
-                return
-            if path == "/ps5/midia":
-                self.send_json(200, PS5_MANAGER.list_media())
-                return
-        if path.startswith("/ps5/midia/"):
-            if not self.authorized():
-                self.send_json(401, {"ok": False, "error": "token invalido"})
-                return
-            mid = path.split("/ps5/midia/", 1)[1].strip()
-            fp = PS5_MANAGER.resolve_media_path(mid)
-            if not fp:
-                self.send_json(404, {"ok": False, "error": "midia nao encontrada"})
-                return
-            ct_map = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm"}
-            data_m = fp.read_bytes()
-            self.send_response(200)
-            self.send_header("Content-Type", ct_map.get(fp.suffix.lower(), "application/octet-stream"))
-            self.send_header("Content-Length", str(len(data_m)))
-            self.send_header("Cache-Control", "private, max-age=3600")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.end_headers()
-            self.wfile.write(data_m)
-            return
         if path == "/phonecam/ws":
             qs_pc = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             if any(k in qs_pc for k in ("token", "ticket", "key", "auth", "code", "codigo")):
@@ -5976,12 +5854,6 @@ def _get_active_scene_name():
     with SCENE_LOCK:
         return ACTIVE_SCENE
 
-PS5_MANAGER = ps5_bridge.PS5Manager(
-    data_dir=DATA_DIR,
-    downloads_dir=DOWNLOADS_DIR,
-    dualsense_fn=dualsense_hid.read_dualsense_batteries,
-    restrict_acl_fn=onboarding.restrict_token_file_acl,
-)
 UPLOAD_MANAGER = upload_manager.UploadDestinationManager(
     downloads_dir=DOWNLOADS_DIR,
     blocked_exts=BLOCKED_FILE_EXTENSIONS,
@@ -6016,7 +5888,6 @@ MIRROR_MANAGER = mirror_stream.MirrorManager(
     send_virtual_key_combo_fn=send_virtual_key_combo,
     history_fn=win_system.record_history,
     max_text_chars=CONFIG_MAX_TEXT_CHARS,
-    get_ps5_monitor_hint_fn=PS5_MANAGER.is_monitor_hint_active,
 )
 MIRROR_MANAGER.set_frame_tee(REPLAY_MANAGER.push_frame)
 ROUTINE_MANAGER = bridge_features.RoutineManager(run_command, alert_manager=ALERT_MANAGER)
@@ -6040,7 +5911,7 @@ def _ambient_should_hide(ambient_hwnd):
         return "streaming aberto no segundo monitor"
     with SCENE_LOCK:
         sc = ACTIVE_SCENE
-    if sc in ("modo_cinema", "modo_jogo", "modo_jogo_celular", "modo_ps5"):
+    if sc in ("modo_cinema", "modo_jogo", "modo_jogo_celular"):
         return f"cena {sc} ativa"
     game_dir = bridge_features.detect_running_steam_game()
     if game_dir:
@@ -6202,7 +6073,6 @@ def _get_batteries_full():
         notebook_bat=win_system.get_battery_info(),
         bt_devices=win_system.get_bluetooth_batteries(),
         xinput_controllers=win_system.get_xinput_batteries(),
-        dualsense_controllers=dualsense_hid.read_dualsense_batteries(),
     )
 
 

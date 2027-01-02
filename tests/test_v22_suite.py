@@ -1,4 +1,4 @@
-"""Suite de testes abrangentes do ChulapitoPCBridge v2.2.0 (S1-S13 + seguranca + PS5 + midia)."""
+"""Suite de testes abrangentes do ChulapitoPCBridge v2.2.1 (sem PS5 + seguranca + midia)."""
 
 from __future__ import annotations
 
@@ -24,7 +24,6 @@ if str(BRIDGE_DIR) not in sys.path:
 
 import bridge_features as bf
 import clipboard_image as ci
-import dualsense_hid as ds
 import etapa4_features as e4
 import etapa_a_audio as ea
 import mirror_stream as ms
@@ -33,7 +32,6 @@ import mp4_muxer as mux
 import onboarding
 import phone_cam as pc
 import physical_triggers as pt
-import ps5_bridge as ps5
 import replay_buffer as rb
 import screen_summary as ss
 import travel_tab as tt
@@ -76,73 +74,6 @@ class FakeOverlay:
 
 
 class TestV22AllRequiredScenarios(unittest.TestCase):
-    # S1: PS5 ligado, em repouso e fora da rede + bloqueio de senha/NPSSO + IP RFC1918
-    def test_s1_ps5_awake_rest_offline_and_no_credentials(self):
-        raw_awake = b"HTTP/1.1 200 Ok\r\nhost-type:PS5\r\nhost-name:PS5-Sala\r\nhost-id:AABBCCDDEEFF\r\nsystem-version:09.00\r\n\r\n"
-        raw_rest = b"HTTP/1.1 620 Server Standby\r\nhost-type:PS5\r\nhost-name:PS5-Sala\r\n\r\n"
-        self.assertEqual(ps5.parse_ddp_response(raw_awake)["estado"], "ligado")
-        self.assertEqual(ps5.parse_ddp_response(raw_rest)["estado"], "repouso")
-        self.assertIsNone(ps5.parse_ddp_response(b"HTTP/1.1 404 Not Found\r\n\r\n"))
-
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
-            tdp = Path(td)
-            state_seq = [{"estado": "ligado", "nome_console": "PS5-Demo"}, {"estado": "repouso"}, {"estado": "offline"}]
-            idx = {"i": 0}
-
-            def fake_probe(_ip):
-                val = state_seq[min(idx["i"], len(state_seq) - 1)]
-                idx["i"] += 1
-                return val
-
-            mgr = ps5.PS5Manager(tdp, tdp / "dl", ddp_probe_fn=fake_probe)
-            s1 = mgr.get_full_status(force=True)
-            self.assertEqual(s1["estado"], "ligado")
-            self.assertIsNone(s1["jogo_atual"])  # Nunca inventa jogo
-            s2 = mgr.get_full_status(force=True)
-            self.assertEqual(s2["estado"], "repouso")
-            s3 = mgr.get_full_status(force=True)
-            self.assertEqual(s3["estado"], "offline")
-            self.assertEqual(s3["ultimo_estado_conhecido"], "repouso")
-
-            # Rejeita senha/cookie/npsso e IPs nao-RFC1918
-            for banned_key in ("password", "senha", "cookie", "npsso"):
-                st_b, _ = mgr.configure({banned_key: "secret"})
-                self.assertEqual(st_b, 400)
-            for bad_ip in ("8.8.8.8", "127.0.0.1", "169.254.1.1", "100.64.0.1"):
-                st_i, _ = mgr.configure({"ip_local": bad_ip})
-                self.assertEqual(st_i, 400)
-            st_ok, _ = mgr.configure({"ip_local": "192.168.0.50"})
-            self.assertEqual(st_ok, 200)
-
-    # S2 & S4: DualSense USB/BT decoding e leitura indisponivel honesta (sem inventar %)
-    def test_s4_dualsense_battery_decode_and_unreadable(self):
-        usb_pkt = bytearray(64)
-        usb_pkt[0] = 0x01
-        usb_pkt[53] = 0x07  # discharging, raw 7 -> 75%
-        r_usb = ds.decode_dualsense_battery_report(bytes(usb_pkt))
-        self.assertTrue(r_usb["disponivel"])
-        self.assertEqual(r_usb["percent"], 75)
-        self.assertEqual(r_usb["conexao"], "USB")
-
-        bt_pkt = bytearray(78)
-        bt_pkt[0] = 0x31
-        bt_pkt[54] = 0x15  # charging, raw 5 -> 55%
-        crc = zlib.crc32(b"\xA1" + bytes(bt_pkt[:74])) & 0xFFFFFFFF
-        bt_pkt[74:78] = crc.to_bytes(4, "little")
-        r_bt = ds.decode_dualsense_battery_report(bytes(bt_pkt))
-        self.assertTrue(r_bt["carregando"])
-        self.assertEqual(r_bt["percent"], 55)
-        self.assertEqual(r_bt["conexao"], "Bluetooth")
-
-        # CRC invalido retorna None (honesto)
-        bt_pkt[10] ^= 0xFF
-        self.assertIsNone(ds.decode_dualsense_battery_report(bytes(bt_pkt)))
-
-        # Relatorio unificado sem DualSense -> indisponivel honesto
-        rep = ea.build_batteries_report(notebook_bat={"percent": 80, "ac_online": True}, dualsense_controllers=[])
-        self.assertFalse(rep["controle"]["disponivel"])
-        self.assertIsNone(rep["controle"]["percent"])
-
     # S3 & S10: Steam fechada e download terminando com progresso real
     def test_s3_s10_steam_closed_and_download_progress(self):
         closed = bf.get_steam_downloads_status(steam_running=False)
@@ -262,7 +193,7 @@ class TestV22AllRequiredScenarios(unittest.TestCase):
         self.assertTrue(ok_good)
         self.assertTrue(tt.is_incognito_title("Pagina - Google Chrome (Anônima)"))
 
-    # S12: AlertManager anti-spam, limites, silencio de cena (modo_ps5) e horario de silencio
+    # S12: AlertManager anti-spam, limites, silencio de cena e horario de silencio
     def test_s12_alerts_thresholds_quiet_hours_and_scene_silence(self):
         am = bf.AlertManager()
         ok_bad, _, _ = am.set_thresholds({"cpu_percent": 10})
@@ -270,7 +201,7 @@ class TestV22AllRequiredScenarios(unittest.TestCase):
         ok_good, _, cur = am.set_thresholds({"cpu_percent": 88, "gpu_temp_c": 82})
         self.assertTrue(ok_good)
         self.assertEqual(cur["cpu_percent"], 88)
-        am.set_scene_silenced(True, reason="modo_ps5")
+        am.set_scene_silenced(True, reason="modo_cinema")
         it_non = am.emit("steam_download", "teste silenciado", force=False)
         if it_non:
             self.assertTrue(it_non.get("silenced"))
@@ -372,7 +303,7 @@ class TestV22AllRequiredScenarios(unittest.TestCase):
                         return e.code, json.loads(e.read().decode("utf-8"))
 
                 # Funnel bloqueado globalmente (403)
-                for p in ("/health", "/ps5", "/layouts-janelas", "/monitor-externo/ddc", "/steam/downloads"):
+                for p in ("/health", "/layouts-janelas", "/monitor-externo/ddc", "/steam/downloads"):
                     st_f, _ = req("GET", p, headers={"Tailscale-Funnel-Request": "?1", "X-Chulapito-Token": tok})
                     self.assertEqual(st_f, 403, f"Funnel must return 403 on {p}")
 
@@ -382,7 +313,7 @@ class TestV22AllRequiredScenarios(unittest.TestCase):
                 gcode = d_gc["codigo"]
 
                 # Convidado NAO acessa nenhuma nova rota GET (401)
-                for gp in ("/clipboard/imagem", "/upload/destinos", "/layouts-janelas", "/monitor-externo/ddc", "/replay/status", "/phonecam/status", "/steam/downloads", "/aba-ativa", "/ia-local/status", "/gatilhos", "/ps5", "/ps5/midia"):
+                for gp in ("/clipboard/imagem", "/upload/destinos", "/layouts-janelas", "/monitor-externo/ddc", "/replay/status", "/phonecam/status", "/steam/downloads", "/aba-ativa", "/ia-local/status", "/gatilhos"):
                     st_g, _ = req("GET", gp, headers={"X-Chulapito-Guest": gcode})
                     self.assertEqual(st_g, 401, f"Guest must get 401 on {gp}")
                     st_q, _ = req("GET", f"{gp}?token=abc")
@@ -393,15 +324,19 @@ class TestV22AllRequiredScenarios(unittest.TestCase):
                     "espelho_audio_alternar", "clipboard_imagem_limpar", "upload_pasta_marcada_definir",
                     "desfazer_upload", "layout_salvar", "monitor_externo_brilho", "replay_iniciar",
                     "phone_cam_iniciar", "steam_instalar", "aba_viajante_enviar", "resumir_tela_local",
-                    "saude_limites_configurar", "gatilho_salvar", "ps5_acordar", "modo_ps5", "modo_voltar_pc",
+                    "saude_limites_configurar", "gatilho_salvar",
                 ):
                     st_cmd, _ = req("POST", "/convidado/command", {"command": cmd}, headers={"X-Chulapito-Guest": gcode})
                     self.assertEqual(st_cmd, 403, f"Guest must get 403 on {cmd}")
 
+                # PS5 removido: rota /ps5 retorna 404 e comandos PS5 sao rejeitados
+                st_ps, _ = req("GET", "/ps5", headers={"X-Chulapito-Token": tok})
+                self.assertEqual(st_ps, 404)
+                for ps_cmd in ("modo_ps5", "modo_voltar_pc", "ps5_acordar", "ps5_atualizar"):
+                    st_pc, _ = req("POST", "/command", {"command": ps_cmd}, headers={"X-Chulapito-Token": tok})
+                    self.assertIn(st_pc, (400, 403, 404), f"Removed command {ps_cmd} must be rejected")
+
                 # Owner rotas OK
-                st_ps, d_ps = req("GET", "/ps5", headers={"X-Chulapito-Token": tok})
-                self.assertEqual(st_ps, 200)
-                self.assertIn(d_ps["estado"], ("ligado", "repouso", "offline"))
                 st_ia, d_ia = req("GET", "/ia-local/status", headers={"X-Chulapito-Token": tok})
                 self.assertEqual(st_ia, 200)
                 self.assertIn("ocr_nativo", d_ia)
@@ -427,33 +362,6 @@ class TestV22AllRequiredScenarios(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertFalse(res["ok"])
         self.assertFalse(res["supported"])
-
-    # S13: Restauracao completa de snapshot ao sair do modo_ps5 (idempotente)
-    def test_s13_modo_ps5_snapshot_and_full_restore(self):
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
-            tdp = Path(td)
-            mgr = ps5.PS5Manager(tdp, tdp / "dl", ddp_probe_fn=lambda _ip: {"estado": "offline"})
-            orig = {"scene": "normal", "brightness": 80, "volume": 45, "eq_perfil": "padrao"}
-            mgr.set_restore_snapshot(orig)
-            mgr.set_monitor_hint(True)
-            self.assertTrue(mgr.is_monitor_hint_active())
-            # Espelho avisa sem bloquear quando monitor pode estar no PS5
-            mir = ms.MirrorManager(
-                base_dir=REPO_ROOT,
-                get_monitors_fn=lambda: [{"device": "DISPLAY1", "primary": True, "left": 0, "top": 0, "right": 1920, "bottom": 1080, "width": 1920, "height": 1080}, {"device": "DISPLAY2", "primary": False, "left": 1920, "top": 0, "right": 3840, "bottom": 1080, "width": 1920, "height": 1080}],
-                get_ps5_monitor_hint_fn=mgr.is_monitor_hint_active,
-            )
-            st_m, res_m = mir.start({"monitor": "secundario"}, spawn_worker=False)
-            self.assertEqual(st_m, 200)
-            self.assertTrue(res_m.get("ps5_monitor_hint"))
-            self.assertTrue(any("Anker" in w for w in res_m.get("warnings", [])))
-            mir.stop()
-
-            restored = mgr.pop_restore_snapshot()
-            self.assertEqual(restored, orig)
-            self.assertFalse(mgr.is_monitor_hint_active())
-            # Segunda chamada e idempotente (retorna None)
-            self.assertIsNone(mgr.pop_restore_snapshot())
 
 
 if __name__ == "__main__":
