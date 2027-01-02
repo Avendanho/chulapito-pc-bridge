@@ -112,26 +112,28 @@ jobs:
           $ver = $env:VER
           $tag = $env:GITHUB_REF_NAME
           $notes = @"
-          ## Chulapito PC Bridge v$ver — Espelho em tempo real + Entrada simplificada
+          ## Chulapito PC Bridge v$ver — PS5, Áudio no Espelho, Tela de Apoio e Ecossistema
 
           ### Comece em 3 passos
-          1. Baixe **ChulapitoPCBridge-Setup-$ver-Windows-x64.exe** abaixo (já traz Python 3.12 oficial e helper nativo de espelho H.264 embutidos).
+          1. Baixe **ChulapitoPCBridge-Setup-$ver-Windows-x64.exe** abaixo (já traz Python 3.12 oficial e helper nativo de espelho H.264 + áudio WASAPI loopback embutidos).
           2. Execute o instalador guiado (se o Windows mostrar SmartScreen, clique em *Mais informações → Executar assim mesmo*).
           3. No assistente aberto no navegador, escolha seus apps e aponte a câmera do celular para o QR Code na sua rede privada Tailscale.
 
-          ### Novidades desta versão
-          - **Espelho em tempo real dos dois monitores** dentro do painel web: escolha **Notebook**, **2º monitor** ou **Os dois** lado a lado.
-          - **Vídeo H.264 de baixa latência** via Windows Media Foundation + WebSocket + WebCodecs no navegador (fallback JPEG automático quando necessário).
-          - **Seguro por padrão**: sempre abre em **Somente olhar**; modo **Controlar** com clique, clique direito, arrasto (com soltura automática ao desconectar), rolagem de 2 dedos, zoom por pinça e teclado virtual fixo.
-          - **Qualidade adaptativa** (**Automático**, **Leve**, **Equilibrado**, **Nítido**), indicador visível no notebook excluído da captura (`WDA_EXCLUDEFROMCAPTURE`) e pausa automática na tela de bloqueio / UAC.
-          - **Privacidade estrita**: ticket único de 60s em RAM (nunca token na URL), convidado bloqueado, sessões com tempo limite (5–60 min) e histórico sem quadros, textos ou títulos.
-          - **Diagnóstico atualizado** com o 7º item (**Espelho de tela**) + toda a entrada simplificada e atualizador seguro da v2.0.0.
+          ### Novidades desta versão (v$ver)
+          - **Integração PlayStation 5 (sem automação de switch HDMI):** descoberta local (UDP 9302 DDP), despertar com credencial numérica local opcional (nunca senha PSN/NPSSO), **Modo PS5** (brilho interno mínimo, pausa Spotify, EQ P40i `jogo`, silencia avisos não urgentes, oculta Tela Viva e lembra você de apertar o botão físico do switch HDMI), **Voltar ao PC**, bateria do DualSense quando conectado ao PC (`VID 0x054C`), tracker manual de downloads e importação segura de capturas USB (`PS5\CREATE`).
+          - **Áudio do PC no Espelho (WASAPI loopback):** opcional, volume separado, mudo rápido e indicador visível (nunca captura microfone).
+          - **Buffer de clipe / Replay (30s / 60s):** grava os últimos segundos em anel H.264 na RAM (limite 48 MB) com muxer MP4 *Fast-Start* nativo em Python stdlib.
+          - **Celular como webcam (`Opcional`):** opt-in explícito, indicador visível nos dois lados, seletor de qualidade e encerramento imediato (requer câmera virtual no Windows, ex.: OBS Virtual Camera).
+          - **Tela de apoio (`#apoio`):** painel OLED preto puro `#000000` em paisagem com relógio, Spotify, tarefas, status PC/PS5, Wake Lock e controles rápidos.
+          - **Clipboard de imagem 2 vias** (com prévia, limite e confirmação acima de 2 MB), **envio de arquivo com destino escolhido** (`Downloads\Chulapito`, Área de trabalho, pasta marcada ou abrir agora seguro), **salvar e restaurar layouts de janelas**, **controle DDC/CI do monitor externo** (sem VCP `0x60`), **downloads da Steam ao vivo** (`.acf`), **Aba viajante** (HTTPS anti-SSRF + UIA de janela única), **Resumo de tela local** (Windows OCR `pt-BR` + LLM local `127.0.0.1` opcional), **limites configuráveis de alertas de saúde**, **sugestão de chegada** (sem executar sozinho) e **gatilhos BT/NFC** (`#acao=<id>`, sem token na tag).
 
           ### Segurança e limites honestos
           - Sem token, sem chave privada e sem APK anexados nesta release.
-          - Funciona somente na sua rede privada (sem portas públicas e sem Funnel).
-          - Para jogos competitivos, prefira Sunshine / Moonlight. Em telas protegidas (UAC / bloqueio), o espelho pausa até desbloquear no notebook.
-          - O app Android continua opcional e enxuto; o painel web já tem todas as funções.
+          - Funciona somente na sua rede privada (sem portas públicas; tráfego `Tailscale Funnel` agora bloqueado globalmente com `403`).
+          - Convidado (`X-Chulapito-Guest`) isolado estritamente aos 9 comandos de volume/mídia.
+          - Se o monitor externo estiver atrás de um switch HDMI que bloqueia DDC/CI, o painel informa honestamente e não finge controle.
+          - O DualSense só informa bateria pela ponte quando conectado via USB/Bluetooth diretamente ao PC.
+          - O app Android continua opcional e enxuto; o painel web já traz todas as funções.
           "@
           $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
           Set-Content -Path $notesFile -Value $notes -Encoding UTF8

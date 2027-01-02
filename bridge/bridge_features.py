@@ -40,37 +40,69 @@ STEAM_GAME_ID_RE = re.compile(r"^steam_(\d{1,10})$")
 DEFAULT_ALERT_CONFIG = {
     "bateria_baixa": True,
     "bateria_cheia": False,  # Desligado por padrao; usuario ativa se quiser
+    "bateria_drenando_ac": True,
     "steam_download": True,
     "download_concluido": True,
+    "download_travado": True,
     "chamada_discord": True,
     "reuniao_comecando": True,
     "temperatura_alta": True,
+    "cpu_alta": True,
+    "gpu_alta": True,
     "ponte_reiniciada": True,
+    "ponte_queda_recuperada": True,
     "despertar_inesperado": True,
     "modo_dormir_iminente": True,
     "presenca_bloqueio_iminente": True,
+    "chegada_sugestao": True,
     "foco_concluido": True,
 }
+URGENT_ALERT_TYPES = frozenset({
+    "temperatura_alta",
+    "despertar_inesperado",
+    "modo_dormir_iminente",
+    "presenca_bloqueio_iminente",
+})
+DEFAULT_HEALTH_THRESHOLDS = {
+    "cpu_percent": 90,
+    "gpu_percent": 95,
+    "cpu_temp_c": 90,
+    "gpu_temp_c": 85,
+    "bateria_baixa_percent": 20,
+    "download_travado_seg": 180,
+    "cooldown_padrao_seg": 180,
+}
 ALERT_LABELS = {
-    "bateria_baixa": "Bateria baixa fora da tomada (<= 20%)",
+    "bateria_baixa": "Bateria baixa fora da tomada",
     "bateria_cheia": "Bateria cheia na tomada (>= 98%)",
+    "bateria_drenando_ac": "Bateria descarregando mesmo na tomada",
     "steam_download": "Download/instalacao da Steam concluido",
     "download_concluido": "Download no notebook concluido",
+    "download_travado": "Download parado sem progresso",
     "chamada_discord": "Call ativa no Discord (microfone em uso)",
     "reuniao_comecando": "Reuniao aberta/iniciada (Meet, Zoom, Teams)",
-    "temperatura_alta": "GPU (>= 85°C) ou CPU (>= 90°C) quente por tempo sustentado",
+    "temperatura_alta": "GPU ou CPU quente por tempo sustentado",
+    "cpu_alta": "Uso elevado de CPU por tempo sustentado",
+    "gpu_alta": "Uso elevado de GPU por tempo sustentado",
     "ponte_reiniciada": "Ponte reiniciou e voltou ao ar",
+    "ponte_queda_recuperada": "Ponte caiu e se recuperou automaticamente",
     "foco_concluido": "Sessao de foco de estudo concluida",
     "despertar_inesperado": "Notebook acordou de suspensão sem comando meu",
     "modo_dormir_iminente": "Modo dormir prestes a executar",
     "presenca_bloqueio_iminente": "Presenca prestes a bloquear o notebook",
+    "chegada_sugestao": "Sugestao de rotina ao voltar para casa",
 }
 ALERT_COOLDOWN_SECONDS = {
     "chamada_discord": 120.0,
     "reuniao_comecando": 120.0,
     "bateria_baixa": 300.0,
     "bateria_cheia": 300.0,
+    "bateria_drenando_ac": 300.0,
     "temperatura_alta": 180.0,
+    "cpu_alta": 180.0,
+    "gpu_alta": 180.0,
+    "download_travado": 300.0,
+    "chegada_sugestao": 300.0,
 }
 DEFAULT_QUIET_HOURS = {
     "silencio_ativo": False,
@@ -525,6 +557,9 @@ class AlertManager:
         self._meeting_absent = 0
         self._steam_downloading = {}  # appid -> name
         self._steam_initialized = False
+        self._scene_silenced = False
+        self._scene_silenced_reason = ""
+        self._thresholds = dict(DEFAULT_HEALTH_THRESHOLDS)
 
     def _load_config(self):
         cfg = dict(DEFAULT_ALERT_CONFIG)
@@ -646,6 +681,43 @@ class AlertManager:
             cur = dict(self._config)
         return True, "preferencias de avisos atualizadas", cur
 
+    def set_scene_silenced(self, active, reason=""):
+        with self._lock:
+            self._scene_silenced = bool(active)
+            self._scene_silenced_reason = str(reason or "")[:40] if active else ""
+
+    def get_thresholds(self):
+        with self._lock:
+            return dict(self._thresholds)
+
+    def set_thresholds(self, payload):
+        if not isinstance(payload, dict) or not payload:
+            return False, "Informe os limites desejados.", self.get_thresholds()
+        limits = {
+            "cpu_percent": (50, 99),
+            "gpu_percent": (50, 99),
+            "cpu_temp_c": (70, 105),
+            "gpu_temp_c": (65, 100),
+            "bateria_baixa_percent": (5, 40),
+            "download_travado_seg": (60, 900),
+            "cooldown_padrao_seg": (60, 1800),
+        }
+        new_t = dict(self._thresholds)
+        for k, v in payload.items():
+            if k == "command":
+                continue
+            if k not in limits:
+                return False, f"Limite desconhecido: {k}", self.get_thresholds()
+            if not isinstance(v, int) or isinstance(v, bool):
+                return False, f"Valor invalido para {k}.", self.get_thresholds()
+            lo, hi = limits[k]
+            if not (lo <= v <= hi):
+                return False, f"{k} deve ficar entre {lo} e {hi}.", self.get_thresholds()
+            new_t[k] = v
+        with self._lock:
+            self._thresholds = new_t
+        return True, "Limites de alerta atualizados.", dict(new_t)
+
     def emit(self, alert_type, message, force=False, extra=None, now_dt=None):
         if alert_type not in DEFAULT_ALERT_CONFIG:
             return None
@@ -667,6 +739,8 @@ class AlertManager:
                 if start is not None and end is not None and start != end:
                     cur_min = dt.hour * 60 + dt.minute
                     silenced = (start <= cur_min < end) if start < end else (cur_min >= start or cur_min < end)
+            if self._scene_silenced and alert_type not in URGENT_ALERT_TYPES and not force:
+                silenced = True
 
             item = {
                 "id": self._next_id,
@@ -1187,3 +1261,78 @@ class RoutineManager:
                 pass
             if self._stop.wait(10.0):
                 break
+
+
+# =============================================================================
+# 4. STEAM DOWNLOADS AO VIVO + ACOES SEGURAS (ZERO SENHA)
+# =============================================================================
+
+_STEAM_SPEED_STATE: dict[str, tuple[float, int]] = {}
+
+
+def get_steam_downloads_status(steam_running: bool = True, acf_items: list[dict] | None = None) -> dict:
+    """Le progresso real de downloads/atualizacoes via manifests .acf sem inventar numeros."""
+    if not steam_running:
+        return {
+            "ok": True,
+            "steam_aberto": False,
+            "downloads": [],
+            "mensagem": "A Steam está fechada agora. Abra a Steam para acompanhar ou iniciar downloads.",
+        }
+    raw_items = acf_items if acf_items is not None else scan_installed_steam_games().get("jogos", [])
+    now = time.monotonic()
+    downloads = []
+    for g in raw_items:
+        appid = str(g.get("appid") or g.get("id") or "")
+        flags = int(g.get("state_flags") or 0)
+        b_dl = int(g.get("bytes_downloaded") or 0)
+        b_tot = int(g.get("bytes_to_download") or 0)
+        downloading = bool(flags & (1024 | 2048 | 4096 | 65536)) or (b_tot > 0 and b_dl < b_tot)
+        update_req = bool(flags & 2)
+        if not downloading and not update_req:
+            continue
+        pct = int(min(100, round(b_dl * 100.0 / b_tot))) if b_tot > 0 else 0
+        speed_bps = 0.0
+        prev = _STEAM_SPEED_STATE.get(appid)
+        if prev and now > prev[0] and b_dl >= prev[1]:
+            speed_bps = (b_dl - prev[1]) / (now - prev[0])
+        _STEAM_SPEED_STATE[appid] = (now, b_dl)
+        eta_sec = int((b_tot - b_dl) / speed_bps) if (speed_bps > 1024 and b_tot > b_dl) else None
+        status_pt = "Baixando" if (flags & 1024) else ("Preparando" if (flags & 4096) else ("Validando" if (flags & 65536) else ("Pausado" if (flags & 256) else "Atualização pendente")))
+        downloads.append({
+            "appid": appid,
+            "nome": g.get("nome") or g.get("name") or f"App {appid}",
+            "percent": pct,
+            "bytes_downloaded": b_dl,
+            "bytes_to_download": b_tot,
+            "speed_bps": round(speed_bps, 0),
+            "eta_sec": eta_sec,
+            "status_pt": status_pt,
+            "pausado": bool(flags & 256),
+        })
+    return {
+        "ok": True,
+        "steam_aberto": True,
+        "downloads": downloads,
+        "mensagem": f"{len(downloads)} download(s)/atualização(ões) ativa(s)." if downloads else "Nenhum download ativo na Steam agora.",
+    }
+
+
+def steam_open_uri_action(action: str, appid: str, steam_exe_path: str | None = None) -> tuple[int, dict]:
+    """Dispara steam://install|validate|rungameid/<appid> validando somente digitos."""
+    act = str(action or "").strip().lower()
+    uri_map = {"install": "install", "validate": "validate", "run": "rungameid"}
+    if act not in uri_map:
+        return 400, {"ok": False, "error": "Acao da Steam invalida."}
+    aid = str(appid or "").strip()
+    if aid.startswith("steam_"):
+        aid = aid[6:]
+    if not re.fullmatch(r"\d{1,10}", aid):
+        return 400, {"ok": False, "error": "Identificador de jogo da Steam invalido."}
+    exe = steam_exe_path or os.path.expandvars(r"%PROGRAMFILES(X86)%\Steam\steam.exe")
+    if os.name == "nt" and not Path(exe).is_file():
+        return 404, {"ok": False, "error": "Steam nao encontrada neste notebook."}
+    uri = f"steam://{uri_map[act]}/{aid}"
+    if os.name == "nt":
+        subprocess.Popen([str(exe), uri], shell=False, stdin=subprocess.DEVNULL)
+    return 200, {"ok": True, "appid": aid, "acao": act, "message": f"Comando enviado para a Steam ({act})."}

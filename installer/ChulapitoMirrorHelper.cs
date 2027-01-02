@@ -286,6 +286,61 @@ namespace ChulapitoMirrorHelper
             [PreserveSig] int SetValue(ref Guid Api, [In] ref object Value);
         }
 
+        // --- WASAPI Loopback (somente eRender / saida do sistema, NUNCA microfone) ---
+        public const uint AUDCLNT_STREAMFLAGS_LOOPBACK = 0x00020000;
+        public const uint AUDCLNT_BUFFERFLAGS_SILENT = 0x00000002;
+        public const int CLSCTX_ALL = 23;
+        public static readonly Guid CLSID_MMDeviceEnumerator = new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E");
+        public static readonly Guid IID_IMMDeviceEnumerator = new Guid("A95664D2-9614-4F35-A746-DE8DB63617E6");
+        public static readonly Guid IID_IAudioClient = new Guid("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2");
+        public static readonly Guid IID_IAudioCaptureClient = new Guid("C8ADBD64-E71E-48A0-A4DE-185C395CD317");
+        public static readonly Guid KSDATAFORMAT_SUBTYPE_IEEE_FLOAT = new Guid("00000003-0000-0010-8000-00aa00389b71");
+        public static readonly Guid KSDATAFORMAT_SUBTYPE_PCM = new Guid("00000001-0000-0010-8000-00aa00389b71");
+
+        [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IMMDeviceEnumerator
+        {
+            [PreserveSig] int EnumAudioEndpoints(int dataFlow, uint dwStateMask, out IntPtr ppDevices);
+            [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppEndpoint);
+            [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string pwstrId, out IMMDevice ppDevice);
+            [PreserveSig] int RegisterEndpointNotificationCallback(IntPtr pClient);
+            [PreserveSig] int UnregisterEndpointNotificationCallback(IntPtr pClient);
+        }
+
+        [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IMMDevice
+        {
+            [PreserveSig] int Activate(ref Guid iid, uint dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+            [PreserveSig] int OpenPropertyStore(uint stgmAccess, out IntPtr ppProperties);
+            [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string ppstrId);
+            [PreserveSig] int GetState(out uint pdwState);
+        }
+
+        [ComImport, Guid("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IAudioClient
+        {
+            [PreserveSig] int Initialize(int ShareMode, uint StreamFlags, long hnsBufferDuration, long hnsPeriodicity, IntPtr pFormat, IntPtr AudioSessionGuid);
+            [PreserveSig] int GetBufferSize(out uint pNumBufferFrames);
+            [PreserveSig] int GetStreamLatency(out long phnsLatency);
+            [PreserveSig] int GetCurrentPadding(out uint pNumPaddingFrames);
+            [PreserveSig] int IsFormatSupported(int ShareMode, IntPtr pFormat, out IntPtr ppClosestMatch);
+            [PreserveSig] int GetMixFormat(out IntPtr ppDeviceFormat);
+            [PreserveSig] int GetDevicePeriod(out long phnsDefaultDevicePeriod, out long phnsMinimumDevicePeriod);
+            [PreserveSig] int Start();
+            [PreserveSig] int Stop();
+            [PreserveSig] int Reset();
+            [PreserveSig] int SetEventHandle(IntPtr eventHandle);
+            [PreserveSig] int GetService(ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object ppv);
+        }
+
+        [ComImport, Guid("C8ADBD64-E71E-48A0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IAudioCaptureClient
+        {
+            [PreserveSig] int GetBuffer(out IntPtr ppData, out uint pNumFramesToRead, out uint pdwFlags, out ulong pu64DevicePosition, out ulong pu64QPCPosition);
+            [PreserveSig] int ReleaseBuffer(uint NumFramesRead);
+            [PreserveSig] int GetNextPacketSize(out uint pNumFramesInNextPacket);
+        }
+
         public static ulong PackU64(uint hi, uint lo) { return ((ulong)hi << 32) | lo; }
     }
 
@@ -300,6 +355,7 @@ namespace ChulapitoMirrorHelper
         public bool ForceIdr = true;
         public bool Stop = false;
         public bool NeedsReinit = false;
+        public bool AudioEnabled = false;
     }
 
     sealed class MfH264Encoder : IDisposable
@@ -558,6 +614,7 @@ namespace ChulapitoMirrorHelper
     static class Program
     {
         static readonly object ConfigLock = new object();
+        static readonly object StdoutLock = new object();
         static readonly CaptureConfig Cfg = new CaptureConfig();
 
         static string ProbeHardwareEncoderName()
@@ -684,6 +741,11 @@ namespace ChulapitoMirrorHelper
                             if (line.Contains("\"pause\"")) { Cfg.Paused = true; continue; }
                             if (line.Contains("\"resume\"")) { Cfg.Paused = false; Cfg.ForceIdr = true; continue; }
                             if (line.Contains("\"force_idr\"")) { Cfg.ForceIdr = true; continue; }
+                            if (line.Contains("\"audio\""))
+                            {
+                                Cfg.AudioEnabled = line.Contains("true");
+                                continue;
+                            }
                             if (line.Contains("\"config\""))
                             {
                                 int nw = GetJsonInt(line, "w", Cfg.OutW);
@@ -774,9 +836,208 @@ namespace ChulapitoMirrorHelper
             hdr[18] = (byte)(h >> 8); hdr[19] = (byte)h;
             int len = payload.Length;
             hdr[20] = (byte)(len >> 24); hdr[21] = (byte)(len >> 16); hdr[22] = (byte)(len >> 8); hdr[23] = (byte)len;
-            stdout.Write(hdr, 0, 24);
-            stdout.Write(payload, 0, len);
-            stdout.Flush();
+            lock (StdoutLock)
+            {
+                stdout.Write(hdr, 0, 24);
+                stdout.Write(payload, 0, len);
+                stdout.Flush();
+            }
+        }
+
+        static void WriteAudioFrame(Stream stdout, uint seq, ulong tsUs, ushort sampleRate, byte channels, byte[] payload)
+        {
+            byte[] hdr = new byte[24];
+            hdr[0] = 0x43; hdr[1] = 0x41; // "CA"
+            hdr[2] = 1; // PCM S16LE
+            hdr[3] = channels;
+            hdr[4] = (byte)(seq >> 24); hdr[5] = (byte)(seq >> 16); hdr[6] = (byte)(seq >> 8); hdr[7] = (byte)seq;
+            hdr[8] = (byte)(tsUs >> 56); hdr[9] = (byte)(tsUs >> 48); hdr[10] = (byte)(tsUs >> 40); hdr[11] = (byte)(tsUs >> 32);
+            hdr[12] = (byte)(tsUs >> 24); hdr[13] = (byte)(tsUs >> 16); hdr[14] = (byte)(tsUs >> 8); hdr[15] = (byte)tsUs;
+            hdr[16] = (byte)(sampleRate >> 8); hdr[17] = (byte)sampleRate;
+            hdr[18] = 0; hdr[19] = 0;
+            int len = payload.Length;
+            hdr[20] = (byte)(len >> 24); hdr[21] = (byte)(len >> 16); hdr[22] = (byte)(len >> 8); hdr[23] = (byte)len;
+            lock (StdoutLock)
+            {
+                stdout.Write(hdr, 0, 24);
+                stdout.Write(payload, 0, len);
+                stdout.Flush();
+            }
+        }
+
+        static void StartWasapiLoopbackThread(Stream stdout, Stopwatch sw)
+        {
+            var t = new Thread(() =>
+            {
+                uint aSeq = 0;
+                const int targetRate = 24000;
+                const int chunkBytes = 480 * 2 * 2; // 20ms stereo 16-bit LE
+                var pcmAccum = new MemoryStream(chunkBytes * 2);
+                long silentSinceMs = -1;
+
+                while (true)
+                {
+                    bool stop, enabled, paused;
+                    lock (ConfigLock) { stop = Cfg.Stop; enabled = Cfg.AudioEnabled; paused = Cfg.Paused; }
+                    if (stop) return;
+                    if (!enabled || paused) { Thread.Sleep(50); continue; }
+
+                    Native.IMMDeviceEnumerator enumerator = null;
+                    Native.IMMDevice device = null;
+                    Native.IAudioClient client = null;
+                    Native.IAudioCaptureClient capClient = null;
+                    IntPtr mixFmtPtr = IntPtr.Zero;
+                    try
+                    {
+                        var enumType = Type.GetTypeFromCLSID(Native.CLSID_MMDeviceEnumerator);
+                        enumerator = (Native.IMMDeviceEnumerator)Activator.CreateInstance(enumType);
+                        // eRender = 0, eMultimedia = 1 (NUNCA eCapture / microfone!)
+                        if (enumerator.GetDefaultAudioEndpoint(0, 1, out device) < 0 || device == null)
+                        {
+                            Thread.Sleep(400);
+                            continue;
+                        }
+                        Guid acIid = Native.IID_IAudioClient;
+                        object acObj;
+                        if (device.Activate(ref acIid, Native.CLSCTX_ALL, IntPtr.Zero, out acObj) < 0 || acObj == null)
+                        {
+                            Thread.Sleep(400);
+                            continue;
+                        }
+                        client = (Native.IAudioClient)acObj;
+                        if (client.GetMixFormat(out mixFmtPtr) < 0 || mixFmtPtr == IntPtr.Zero)
+                        {
+                            Thread.Sleep(400);
+                            continue;
+                        }
+
+                        ushort wFormatTag = (ushort)Marshal.ReadInt16(mixFmtPtr, 0);
+                        ushort channels = (ushort)Marshal.ReadInt16(mixFmtPtr, 2);
+                        int srcRate = Marshal.ReadInt32(mixFmtPtr, 4);
+                        ushort bits = (ushort)Marshal.ReadInt16(mixFmtPtr, 14);
+                        bool isFloat = (wFormatTag == 3);
+                        if (wFormatTag == 0xFFFE)
+                        {
+                            byte[] subBytes = new byte[16];
+                            Marshal.Copy(IntPtr.Add(mixFmtPtr, 24), subBytes, 0, 16);
+                            Guid sub = new Guid(subBytes);
+                            isFloat = (sub == Native.KSDATAFORMAT_SUBTYPE_IEEE_FLOAT);
+                        }
+
+                        if (client.Initialize(0, Native.AUDCLNT_STREAMFLAGS_LOOPBACK, 400000, 0, mixFmtPtr, IntPtr.Zero) < 0)
+                        {
+                            Thread.Sleep(400);
+                            continue;
+                        }
+                        Guid ccIid = Native.IID_IAudioCaptureClient;
+                        object ccObj;
+                        if (client.GetService(ref ccIid, out ccObj) < 0 || ccObj == null)
+                        {
+                            Thread.Sleep(400);
+                            continue;
+                        }
+                        capClient = (Native.IAudioCaptureClient)ccObj;
+                        client.Start();
+
+                        double step = (double)Math.Max(8000, srcRate) / targetRate;
+                        double pos = 0.0;
+                        int bytesPerFrame = Math.Max(1, channels * (bits / 8));
+                        byte[] scratch = new byte[0];
+
+                        while (true)
+                        {
+                            lock (ConfigLock) { stop = Cfg.Stop; enabled = Cfg.AudioEnabled; paused = Cfg.Paused; }
+                            if (stop || !enabled || paused) break;
+
+                            uint packetFrames;
+                            int hr = capClient.GetNextPacketSize(out packetFrames);
+                            if (hr == unchecked((int)0x88890004)) break; // DEVICE_INVALIDATED
+                            if (hr < 0) { Thread.Sleep(20); break; }
+                            if (packetFrames == 0) { Thread.Sleep(10); continue; }
+
+                            while (packetFrames > 0)
+                            {
+                                IntPtr pData; uint nFrames, flags; ulong devPos, qpcPos;
+                                hr = capClient.GetBuffer(out pData, out nFrames, out flags, out devPos, out qpcPos);
+                                if (hr < 0) break;
+                                bool silent = (flags & Native.AUDCLNT_BUFFERFLAGS_SILENT) != 0;
+                                int inBytes = (int)nFrames * bytesPerFrame;
+                                if (!silent && pData != IntPtr.Zero && inBytes > 0)
+                                {
+                                    if (scratch.Length < inBytes) scratch = new byte[inBytes];
+                                    Marshal.Copy(pData, scratch, 0, inBytes);
+                                    bool anyLoud = false;
+                                    while (pos < nFrames)
+                                    {
+                                        int fIdx = (int)pos;
+                                        int fOff = fIdx * bytesPerFrame;
+                                        float fl = 0f, fr = 0f;
+                                        if (isFloat && bits == 32)
+                                        {
+                                            fl = BitConverter.ToSingle(scratch, fOff);
+                                            fr = channels > 1 ? BitConverter.ToSingle(scratch, fOff + 4) : fl;
+                                            if (channels >= 3)
+                                            {
+                                                float fc = BitConverter.ToSingle(scratch, fOff + 8) * 0.5f;
+                                                fl += fc; fr += fc;
+                                            }
+                                        }
+                                        else if (!isFloat && bits == 16)
+                                        {
+                                            fl = BitConverter.ToInt16(scratch, fOff) / 32768f;
+                                            fr = channels > 1 ? BitConverter.ToInt16(scratch, fOff + 2) / 32768f : fl;
+                                        }
+                                        if (Math.Abs(fl) > 0.004f || Math.Abs(fr) > 0.004f) anyLoud = true;
+                                        short sl = (short)Math.Max(-32768, Math.Min(32767, (int)(fl * 32767f)));
+                                        short sr = (short)Math.Max(-32768, Math.Min(32767, (int)(fr * 32767f)));
+                                        pcmAccum.WriteByte((byte)(sl & 0xFF)); pcmAccum.WriteByte((byte)((sl >> 8) & 0xFF));
+                                        pcmAccum.WriteByte((byte)(sr & 0xFF)); pcmAccum.WriteByte((byte)((sr >> 8) & 0xFF));
+                                        pos += step;
+                                    }
+                                    pos -= nFrames;
+                                    if (anyLoud) silentSinceMs = -1;
+                                    else if (silentSinceMs < 0) silentSinceMs = sw.ElapsedMilliseconds;
+                                }
+                                else if (silentSinceMs < 0)
+                                {
+                                    silentSinceMs = sw.ElapsedMilliseconds;
+                                }
+                                capClient.ReleaseBuffer(nFrames);
+
+                                bool skipSilent = silentSinceMs >= 0 && (sw.ElapsedMilliseconds - silentSinceMs) > 350;
+                                while (pcmAccum.Length >= chunkBytes)
+                                {
+                                    byte[] all = pcmAccum.ToArray();
+                                    byte[] chunk = new byte[chunkBytes];
+                                    Buffer.BlockCopy(all, 0, chunk, 0, chunkBytes);
+                                    pcmAccum.SetLength(0);
+                                    if (all.Length > chunkBytes) pcmAccum.Write(all, chunkBytes, all.Length - chunkBytes);
+                                    if (!skipSilent)
+                                    {
+                                        aSeq++;
+                                        ulong tsUs = (ulong)(sw.ElapsedTicks * 1000000L / Stopwatch.Frequency);
+                                        WriteAudioFrame(stdout, aSeq, tsUs, targetRate, 2, chunk);
+                                    }
+                                }
+                                if (capClient.GetNextPacketSize(out packetFrames) < 0) break;
+                            }
+                        }
+                        try { client.Stop(); } catch { }
+                    }
+                    catch { Thread.Sleep(350); }
+                    finally
+                    {
+                        if (mixFmtPtr != IntPtr.Zero) { Marshal.FreeCoTaskMem(mixFmtPtr); mixFmtPtr = IntPtr.Zero; }
+                        if (capClient != null) { try { Marshal.ReleaseComObject(capClient); } catch { } }
+                        if (client != null) { try { Marshal.ReleaseComObject(client); } catch { } }
+                        if (device != null) { try { Marshal.ReleaseComObject(device); } catch { } }
+                        if (enumerator != null) { try { Marshal.ReleaseComObject(enumerator); } catch { } }
+                    }
+                }
+            });
+            t.SetApartmentState(ApartmentState.MTA);
+            t.IsBackground = true;
+            t.Start();
         }
 
         static void DrawLiveCursor(IntPtr memDc, int srcX, int srcY)
@@ -810,6 +1071,7 @@ namespace ChulapitoMirrorHelper
                 else if (a == "--fps" && i + 1 < args.Length) Cfg.Fps = Math.Max(5, Math.Min(60, int.Parse(args[++i])));
                 else if (a == "--bitrate" && i + 1 < args.Length) Cfg.Bitrate = Math.Max(300000, int.Parse(args[++i]));
                 else if (a == "--mode" && i + 1 < args.Length) Cfg.Mode = args[++i].ToLowerInvariant();
+                else if (a == "--audio") Cfg.AudioEnabled = true;
                 else if (a == "--parent-pid" && i + 1 < args.Length) parentPid = int.Parse(args[++i]);
             }
             if (doProbe) return RunProbe();
@@ -839,6 +1101,7 @@ namespace ChulapitoMirrorHelper
             byte[] nv12 = null;
             var stdout = Console.OpenStandardOutput();
             var sw = Stopwatch.StartNew();
+            StartWasapiLoopbackThread(stdout, sw);
             uint seq = 0;
             bool useJpeg = Cfg.Mode == "jpeg";
             ImageCodecInfo jpegCodec = null;

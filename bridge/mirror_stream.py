@@ -42,7 +42,9 @@ CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 WS_MAX_CLIENT_PAYLOAD = 4096
 FRAME_HEADER_MAGIC = b"CM"
+AUDIO_HEADER_MAGIC = b"CA"
 FRAME_HEADER_LEN = 24
+MAX_AUDIO_PAYLOAD = 262144
 TICKET_TTL_SEC = 60.0
 _TICKET_RE = re.compile(r"^[A-Za-z0-9_\-]{24,96}$")
 
@@ -247,6 +249,7 @@ class MirrorManager:
         history_fn=None,
         clock_fn=None,
         max_text_chars: int = 2000,
+        get_ps5_monitor_hint_fn=None,
     ):
         self.base_dir = Path(base_dir).resolve()
         self.helper_path = self.base_dir / "bridge" / "bin" / "ChulapitoMirrorHelper.exe"
@@ -260,6 +263,8 @@ class MirrorManager:
         self._history_fn = history_fn
         self._clock = clock_fn or time.monotonic
         self._max_text_chars = max_text_chars
+        self._get_ps5_monitor_hint = get_ps5_monitor_hint_fn or (lambda: False)
+        self._frame_tee_cb = None
 
         self.input_ctrl = MirrorInputController(
             send_mouse_fn=send_mouse_fn,
@@ -288,6 +293,9 @@ class MirrorManager:
         self._stats = {"fps": 0.0, "rtt_ms": 0.0, "resolution": "--", "encoder": "aguardando", "frames": 0}
         self._last_desktop_state = "default"
         self._indicator_info = {"visible": False, "excluded_from_capture": False}
+
+    def set_frame_tee(self, cb) -> None:
+        self._frame_tee_cb = cb
 
     def get_indicator_hwnd(self) -> int | None:
         try:
@@ -420,6 +428,7 @@ class MirrorManager:
 
     def get_compact_state(self) -> dict:
         self._check_expiry()
+        ps5_hint = bool(self._get_ps5_monitor_hint())
         with self._lock:
             s = self._session
             return {
@@ -427,11 +436,15 @@ class MirrorManager:
                 "pausado": bool(s["pausado"]) if s else False,
                 "monitor": s["monitor"] if s else None,
                 "modo": s["modo"] if s else "olhar",
+                "audio_ativo": bool(s.get("audio", False)) if s else False,
+                "audio_volume": int(s.get("audio_volume", 80)) if s else 80,
+                "audio_mudo": bool(s.get("audio_mudo", False)) if s else False,
                 "qualidade": self._quality.mode,
                 "qualidade_ativa": self._quality.active_tier,
                 "desktop_estado": self._last_desktop_state,
                 "resolucao": self._stats["resolution"] if s else None,
                 "fps": round(self._stats["fps"], 1) if s else 0,
+                "ps5_monitor_hint": ps5_hint,
             }
 
     def get_status(self) -> dict:
@@ -451,6 +464,10 @@ class MirrorManager:
                 "pausado": bool(s["pausado"]) if s else False,
                 "monitor": s["monitor"] if s else "interno",
                 "modo": s["modo"] if s else "olhar",
+                "audio_ativo": bool(s.get("audio", False)) if s else False,
+                "audio_volume": int(s.get("audio_volume", 80)) if s else 80,
+                "audio_mudo": bool(s.get("audio_mudo", False)) if s else False,
+                "ps5_monitor_hint": bool(self._get_ps5_monitor_hint()),
                 "qualidade": self._quality.mode,
                 "qualidade_ativa": self._quality.active_tier,
                 "expira_em_seg": rem,
@@ -499,9 +516,12 @@ class MirrorManager:
 
     def start(self, payload: dict | None = None, spawn_worker: bool = True) -> tuple[int, dict]:
         data = payload if isinstance(payload, dict) else {}
-        extra = set(data.keys()) - {"command", "monitor", "qualidade", "modo", "minutos", "confirmar_sunshine"}
+        extra = set(data.keys()) - {"command", "monitor", "qualidade", "modo", "minutos", "confirmar_sunshine", "audio"}
         if extra:
             return 400, {"ok": False, "error": "Campos nao permitidos ao iniciar espelho."}
+        audio_on = data.get("audio", False)
+        if not isinstance(audio_on, bool):
+            return 400, {"ok": False, "error": "Campo audio invalido."}
 
         target = normalize_mirror_target(data.get("monitor", "interno"))
         if not target:
@@ -561,6 +581,9 @@ class MirrorManager:
                 "id": sid,
                 "monitor": target,
                 "modo": modo,
+                "audio": bool(audio_on),
+                "audio_volume": 80,
+                "audio_mudo": False,
                 "pausado": False,
                 "started_at": now,
                 "expires_at": now + (minutos * 60),
@@ -583,6 +606,8 @@ class MirrorManager:
                 self._worker_thread = threading.Thread(target=self._capture_loop, args=(sid,), name="chulapito-mirror-loop", daemon=True)
                 self._worker_thread.start()
 
+        if self._get_ps5_monitor_hint() and target in ("secundario", "ambos"):
+            warnings.append("O 2º monitor pode estar exibindo o PS5 no switch HDMI Anker. O Espelho captura a área estendida do Windows.")
         self._record_session_history("espelho_iniciar", True, f"espelho iniciado (monitor: {target}, modo: {modo}, limite: {minutos} min)")
         return 200, {
             "ok": True,
@@ -591,6 +616,8 @@ class MirrorManager:
             "ws_path": "/espelho/ws",
             "monitor": target,
             "modo": modo,
+            "audio_ativo": bool(audio_on),
+            "ps5_monitor_hint": bool(self._get_ps5_monitor_hint()),
             "qualidade": qual,
             "qualidade_ativa": spec["tier"],
             "codec": "avc1.42E01F",
@@ -604,9 +631,40 @@ class MirrorManager:
             "message": "Espelho iniciado com sucesso! Ele abriu em modo Somente olhar." if modo == "olhar" else "Espelho iniciado em modo Controlar.",
         }
 
+    def toggle_audio(self, payload: dict | None = None) -> tuple[int, dict]:
+        data = payload if isinstance(payload, dict) else {}
+        extra = set(data.keys()) - {"command", "ativo", "mudo", "volume"}
+        if extra:
+            return 400, {"ok": False, "error": "Campos nao permitidos para audio do espelho."}
+        with self._lock:
+            if not self._session:
+                return 409, {"ok": False, "error": "Inicie o espelho antes de ativar o audio do notebook."}
+            if "ativo" in data:
+                if not isinstance(data["ativo"], bool):
+                    return 400, {"ok": False, "error": "Campo ativo invalido."}
+                self._session["audio"] = data["ativo"]
+                self._send_helper_cmd({"cmd": "audio", "enabled": data["ativo"]})
+            if "mudo" in data:
+                if not isinstance(data["mudo"], bool):
+                    return 400, {"ok": False, "error": "Campo mudo invalido."}
+                self._session["audio_mudo"] = data["mudo"]
+            if "volume" in data:
+                vol = data["volume"]
+                if not isinstance(vol, int) or isinstance(vol, bool) or not (0 <= vol <= 100):
+                    return 400, {"ok": False, "error": "Volume do audio do espelho deve ficar entre 0 e 100."}
+                self._session["audio_volume"] = vol
+            s = dict(self._session)
+        return 200, {
+            "ok": True,
+            "audio_ativo": bool(s["audio"]),
+            "audio_mudo": bool(s["audio_mudo"]),
+            "audio_volume": int(s["audio_volume"]),
+            "message": "Áudio do PC ativado no espelho." if s["audio"] else "Áudio do espelho desligado.",
+        }
+
     def configure(self, payload: dict | None = None) -> tuple[int, dict]:
         data = payload if isinstance(payload, dict) else {}
-        extra = set(data.keys()) - {"command", "monitor", "modo", "qualidade"}
+        extra = set(data.keys()) - {"command", "monitor", "modo", "qualidade", "audio"}
         if extra:
             return 400, {"ok": False, "error": "Campos nao permitidos."}
 
@@ -635,6 +693,12 @@ class MirrorManager:
                     spec = self._quality.current_spec(self._geometry.capture_rect.width, self._geometry.capture_rect.height)
                     self._send_helper_cmd({"cmd": "config", "w": spec["out_w"], "h": spec["out_h"], "fps": spec["fps"], "bitrate": spec["bitrate"]})
                     self._stats["resolution"] = f"{spec['out_w']}x{spec['out_h']}"
+
+            if "audio" in data:
+                if not isinstance(data["audio"], bool):
+                    return 400, {"ok": False, "error": "Campo audio invalido."}
+                self._session["audio"] = data["audio"]
+                self._send_helper_cmd({"cmd": "audio", "enabled": data["audio"]})
 
             restart_helper = False
             if "monitor" in data:
@@ -880,6 +944,8 @@ class MirrorManager:
                     "--bitrate", str(spec["bitrate"]),
                     "--parent-pid", str(os.getpid()),
                 ]
+                if s.get("audio"):
+                    cmd.append("--audio")
                 try:
                     proc = subprocess.Popen(
                         cmd,
@@ -899,16 +965,32 @@ class MirrorManager:
                             break
                         self.input_ctrl.check_drag_watchdog()
                         hdr = _read_exact_stream(proc.stdout, FRAME_HEADER_LEN)
-                        if hdr is None or hdr[:2] != FRAME_HEADER_MAGIC:
+                        if hdr is None or hdr[:2] not in (FRAME_HEADER_MAGIC, AUDIO_HEADER_MAGIC):
                             break
+                        is_audio = hdr[:2] == AUDIO_HEADER_MAGIC
                         plen = struct.unpack("!I", hdr[20:24])[0]
-                        if plen > 8 * 1024 * 1024:
+                        if plen > (MAX_AUDIO_PAYLOAD if is_audio else 8 * 1024 * 1024):
                             break
                         payload = _read_exact_stream(proc.stdout, plen)
                         if payload is None:
                             break
+                        if is_audio:
+                            with self._lock:
+                                send_a = bool(self._session and self._session.get("audio") and not self._session.get("audio_mudo"))
+                            if send_a and self._active_ws is not None:
+                                self._send_ws_binary(hdr + payload)
+                            continue
                         if self._active_ws is not None:
                             self._send_ws_binary(hdr + payload)
+                        tee = self._frame_tee_cb
+                        if callable(tee):
+                            try:
+                                flags = hdr[3]
+                                ts_us = struct.unpack("!Q", hdr[8:16])[0]
+                                fw, fh = struct.unpack("!HH", hdr[16:20])
+                                tee(ts_us, bool(flags & 1), hdr[2], fw, fh, payload)
+                            except Exception:
+                                pass
                         fps_count += 1
                         self._stats["frames"] += 1
                         t_now = self._clock()
@@ -1023,6 +1105,9 @@ class MirrorManager:
                     self._send_ws_json({"type": "pong", "t": msg.get("t")})
                 elif mtype == "force_idr":
                     self._send_helper_cmd({"cmd": "force_idr"})
+                elif mtype == "audio":
+                    if isinstance(msg.get("enabled"), bool):
+                        self.toggle_audio({"ativo": msg["enabled"]})
                 elif mtype == "telemetry":
                     self.record_telemetry(
                         rtt_ms=float(msg.get("rtt_ms") or 0.0),

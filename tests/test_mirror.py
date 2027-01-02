@@ -322,7 +322,7 @@ class TestMirror16Scenarios(unittest.TestCase):
     # 15. Regras estaticas de UI/SW/diagnostico (sem backdrop-filter/eval/emoji)
     def test_15_ui_sw_and_diagnostics_contract(self):
         sw = (REPO_ROOT / "web" / "sw.js").read_text(encoding="utf-8")
-        self.assertIn("chulapito-shell-v25", sw)
+        self.assertIn("chulapito-shell-v26", sw)
         self.assertIn('"/espelho"', sw)
         panel = (REPO_ROOT / "web" / "painel.html").read_text(encoding="utf-8")
         self.assertIn('id="page-espelho"', panel)

@@ -3204,6 +3204,63 @@
     @media (orientation: landscape) and (max-height: 540px) {
       .mirror-stage-wrap { min-height: 180px; max-height: calc(100dvh - 150px); }
     }
+
+    /* === v2.2.0: PS5, Tela de apoio, Espelho Audio/Replay/Cam, Trocar, Layouts, DDC === */
+    :root { --apoio-bg: #000000; }
+    html[data-theme="light"] { --apoio-bg: var(--bg); }
+    .ps5-hint-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border: 1px solid var(--info);
+      border-radius: var(--radius-md);
+      background: var(--info-soft);
+      color: var(--text);
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+    .ps5-hint-banner.hidden { display: none; }
+    .mirror-audio-grid {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) 44px;
+      gap: 8px;
+      align-items: center;
+    }
+    .apoio-stage {
+      background: var(--apoio-bg);
+      border: 1px solid #1D2026;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overscroll-behavior: contain;
+    }
+    .apoio-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @media (min-width: 720px), (orientation: landscape) and (max-height: 540px) {
+      .apoio-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
+    }
+    .apoio-clock { font-size: clamp(2.6rem, 10vw, 4.2rem); font-weight: 700; line-height: 1.02; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .apoio-date { font-size: 0.88rem; color: var(--text-muted); margin-top: 4px; }
+    .apoio-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .apoio-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid var(--divider); border-radius: var(--radius-sm); background: var(--surface-1); font-size: 0.76rem; color: var(--text-soft); }
+    .apoio-quick-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    body.apoio-fullscreen .topbar, body.apoio-fullscreen #sidebar, body.apoio-fullscreen #live-status-strip, body.apoio-fullscreen .page-heading, body.apoio-fullscreen #thumb-dock, body.apoio-fullscreen #apoio-controls-card { display: none !important; }
+    body.apoio-fullscreen .apoio-stage { position: fixed; inset: 0; z-index: 940; border-radius: 0; border: 0; overflow-y: auto; padding-top: max(64px, calc(env(safe-area-inset-top) + 56px)); }
+    .apoio-fs-exit { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 960; min-height: 44px; padding: 0 12px; border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 0.8rem; cursor: pointer; display: none; }
+    body.apoio-fullscreen .apoio-fs-exit { display: inline-flex; align-items: center; }
+    .upload-dest-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 420px) { .upload-dest-row { grid-template-columns: minmax(0, 1fr); } }
+    .clip-img-box { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; background: var(--surface-recessed); border: 1px solid var(--divider); border-radius: var(--radius-sm); }
+    .clip-img-box img { max-width: 100%; max-height: 180px; object-fit: contain; background: #0A0B0D; border-radius: var(--radius-sm); }
+    .v22-live-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--ribbon); border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--text); font-size: 0.84rem; font-weight: 700; }
+    .v22-live-banner.hidden { display: none; }
+    .arrival-banner { border-left: 3px solid var(--accent-fill); }
+    .arrival-banner.hidden { display: none; }
   </style>
 </head>
 <body>
@@ -3269,6 +3326,10 @@
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h4m-2-2v4m7-1h.01M18 11h.01"/><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
             <span class="side-hide-collapsed">Jogos</span>
           </button>
+          <button type="button" class="side-link" data-page="ps5" title="PS5">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3h8l1 18H7L8 3Z"/><path d="M11 3v18M13 3v18M5 21h14"/></svg>
+            <span class="side-hide-collapsed">PS5</span>
+          </button>
         </div>
 
         <div class="side-group">
@@ -3292,6 +3353,10 @@
           <button type="button" class="side-link" data-page="espelho" title="Espelho">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="14" height="10" rx="1"/><rect x="11" y="9" width="11" height="10" rx="1"/><path d="M6 19h5"/></svg>
             <span class="side-hide-collapsed">Espelho</span>
+          </button>
+          <button type="button" class="side-link" data-page="apoio" title="Tela de apoio">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M8 12h4M15 10v4M7 21h10"/></svg>
+            <span class="side-hide-collapsed">Tela de apoio</span>
           </button>
         </div>
 
@@ -3522,6 +3587,20 @@
                         <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h16v9h-8"/></svg>
                         <span>Desfazer</span>
                       </button>
+                    </div>
+                  </div>
+                </section>
+
+                <section id="home-arrival-banner" class="module arrival-banner hidden" aria-label="Sugestão ao chegar em casa">
+                  <div class="module-body stack-gap">
+                    <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:0.86rem">
+                      <span class="led is-accent" aria-hidden="true"></span>
+                      <span id="arrival-title">Bem-vindo de volta!</span>
+                    </div>
+                    <p id="arrival-desc" class="module-sub" style="margin:0">Nada foi ativado sozinho. Deseja iniciar a rotina sugerida para agora?</p>
+                    <div class="grid-2">
+                      <button id="arrival-primary-btn" class="btn-exec" type="button">Ativar rotina</button>
+                      <button id="arrival-dismiss-btn" class="key btn-key" type="button">Agora não</button>
                     </div>
                   </div>
                 </section>
@@ -3785,6 +3864,31 @@
                     </div>
                   </div>
                 </section>
+
+                <section class="module" id="sec-ext-monitor" aria-labelledby="ext-mon-heading">
+                  <div class="module-head">
+                    <div class="module-head-left">
+                      <h2 class="silk-label" id="ext-mon-heading">Monitor externo 4K</h2>
+                      <div class="module-sub">Brilho, contraste e standby (sem trocar entrada HDMI)</div>
+                    </div>
+                    <span id="ext-mon-ddc-badge" class="tag">DDC/CI</span>
+                  </div>
+                  <div class="module-body stack-gap">
+                    <div id="ext-mon-ddc-note" class="recessed-box module-sub">Verificando suporte DDC/CI pelo cabo de vídeo...</div>
+                    <div>
+                      <div style="display:flex;justify-content:space-between"><label class="field-label" for="ext-mon-bright-slider">Brilho externo</label><span id="ext-mon-bright-val" class="silk-value mono">--</span></div>
+                      <input id="ext-mon-bright-slider" class="hw-slider" type="range" min="0" max="100" value="50" style="width:100%">
+                    </div>
+                    <div>
+                      <div style="display:flex;justify-content:space-between"><label class="field-label" for="ext-mon-contrast-slider">Contraste externo</label><span id="ext-mon-contrast-val" class="silk-value mono">--</span></div>
+                      <input id="ext-mon-contrast-slider" class="hw-slider" type="range" min="0" max="100" value="50" style="width:100%">
+                    </div>
+                    <div class="grid-2">
+                      <button id="btn-ext-mon-off" class="key btn-key" type="button">Standby tela</button>
+                      <button id="btn-ext-mon-on" class="key btn-key is-accent-outline" type="button">Religar tela</button>
+                    </div>
+                  </div>
+                </section>
               </div>
             </div>
           </div>
@@ -3797,6 +3901,10 @@
             </div>
 
             <div id="midia-panel-reproducao" class="midia-panel is-active" role="tabpanel" aria-labelledby="tab-midia-repro">
+              <div id="midia-ps5-hint" class="ps5-hint-banner hidden" role="status">
+                <span>2º monitor marcado como em uso pelo PS5. Aperte o botão físico do switch HDMI Anker se quiser ver o PC lá.</span>
+                <button type="button" class="key btn-key" data-cmd="modo_voltar_pc" style="min-height:38px;padding:0 10px">Voltar ao PC</button>
+              </div>
                           <section class="module" id="media-bar-card" aria-labelledby="media-bar-heading">
               <div class="module-head">
                 <div class="module-head-left">
@@ -4115,6 +4223,13 @@
               </div>
             </section>
 
+            <section class="module hidden" id="steam-dl-module" aria-label="Downloads ativos da Steam">
+              <div class="module-head">
+                <h2 class="silk-label">Steam / Downloads</h2>
+                <button id="btn-steam-dl-refresh" class="key btn-key" type="button" style="padding:0 10px;min-height:36px">Atualizar</button>
+              </div>
+              <div id="steam-dl-list" class="module-body stack-gap"></div>
+            </section>
             <section class="module" aria-labelledby="steam-heading">
               <div class="module-head">
                 <div class="module-head-left">
@@ -4130,6 +4245,118 @@
           
           </div>
 
+          <!-- ==================== 4B. PLAYSTATION 5 ==================== -->
+          <div id="page-ps5" class="page-view" data-page-view="ps5">
+            <div class="col-stack">
+              <section class="module" id="sec-ps5-main" aria-labelledby="ps5-heading">
+                <div class="module-head" style="flex-wrap:wrap;gap:8px">
+                  <div class="module-head-left" style="min-width:140px;flex:1">
+                    <h2 class="silk-label" id="ps5-heading">PlayStation 5</h2>
+                    <div id="ps5-state-sub" class="module-sub">Rede local · Último estado conhecido</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <span class="tag">Opcional</span>
+                    <span id="ps5-state-tag" class="tag">Fora da rede</span>
+                    <button id="ps5-refresh-btn" class="key btn-key" type="button" style="min-height:36px;padding:0 10px">Atualizar</button>
+                  </div>
+                </div>
+                <div class="module-body stack-gap">
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <span id="ps5-state-led" class="led" aria-hidden="true"></span>
+                    <strong id="ps5-state-title" style="font-size:1.05rem">Aguardando leitura da rede local</strong>
+                  </div>
+                  <div class="recessed-box module-sub" style="border-color:var(--warning)">
+                    <strong>Switch HDMI Anker (troca manual):</strong> o switch não troca de entrada pela rede. Quando ativar o Modo PS5 ou Voltar ao PC, aperte o botão físico do switch Anker para alternar o monitor Samsung 4K.
+                  </div>
+                  <div class="grid-2">
+                    <button id="btn-modo-ps5" class="key mode-key" data-cmd="modo_ps5" type="button" style="min-height:74px">
+                      <span class="mode-key-title">Modo PS5</span>
+                      <span class="mode-key-sub">Brilho mín., pausa Spotify, EQ jogo</span>
+                    </button>
+                    <button id="btn-voltar-pc" class="key mode-key" data-cmd="modo_voltar_pc" type="button" style="min-height:74px">
+                      <span class="mode-key-title">Voltar ao PC</span>
+                      <span class="mode-key-sub">Restaura brilho, som e avisos</span>
+                    </button>
+                  </div>
+                  <div class="grid-3">
+                    <button id="btn-ps5-wake" class="key btn-key" type="button" data-cmd="ps5_acordar">Acordar</button>
+                    <button id="btn-ps5-rest" class="key btn-key" type="button" data-cmd="ps5_repouso">Repouso</button>
+                    <button id="btn-ps5-game" class="key btn-key" type="button" data-cmd="ps5_abrir_jogo">Abrir jogo</button>
+                  </div>
+                  <div class="module-subrow" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span class="module-sub" id="ps5-ds-text">DualSense: conecte ao PC (USB/Bluetooth) para ler bateria.</span>
+                    <span id="ps5-ds-tag" class="tag">Opcional</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="module" id="sec-ps5-remote" aria-labelledby="ps5-rp-heading">
+                <div class="module-head">
+                  <h2 class="silk-label" id="ps5-rp-heading">PS5 no celular (Remote Play)</h2>
+                  <span class="tag">Opcional</span>
+                </div>
+                <div class="module-body stack-gap">
+                  <a id="btn-ps5-remote-play" class="btn-exec" href="https://play.google.com/store/apps/details?id=com.playstation.remoteplay" target="_blank" rel="noopener noreferrer" style="width:100%;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px">Abrir PS Remote Play</a>
+                  <p class="module-sub" style="margin:0">Controles por toque atendem menus e jogos calmos; para FPS ou ação rápida, pareie o DualSense no celular via Bluetooth.</p>
+                </div>
+              </section>
+
+              <div class="split-2">
+                <section class="module" aria-label="Downloads e SSD do PS5">
+                  <div class="module-head">
+                    <h2 class="silk-label">Downloads / SSD</h2>
+                    <span class="tag">Opcional</span>
+                  </div>
+                  <div class="module-body stack-gap">
+                    <p class="module-sub" style="margin:0">A Sony não libera API local da fila de downloads nem do SSD. Nunca pedimos sua senha ou token da PSN.</p>
+                    <div id="ps5-tracker-list" class="stack-gap"></div>
+                    <form id="ps5-tracker-form" class="control-pair">
+                      <input id="ps5-tracker-title" class="input" maxlength="60" placeholder="Anotar jogo/download (manual)">
+                      <button class="key btn-key" type="submit">Anotar</button>
+                    </form>
+                  </div>
+                </section>
+
+                <section class="module" aria-label="Capturas e amigos do PS5">
+                  <div class="module-head">
+                    <h2 class="silk-label">Clipes e amigos</h2>
+                    <span class="tag">Opcional</span>
+                  </div>
+                  <div class="module-body stack-gap">
+                    <button id="btn-ps5-import-usb" class="key btn-key" type="button" style="width:100%">Importar do pendrive (PS5\CREATE)</button>
+                    <div id="ps5-media-list" class="module-sub">Nenhuma captura importada ainda.</div>
+                    <p class="module-sub" style="margin:0">Amigos e party exigem login oficial da Sony. Use o PlayStation App para ver amigos online com segurança.</p>
+                  </div>
+                </section>
+              </div>
+
+              <section class="module" aria-label="Ajustes locais do PS5">
+                <div class="module-body">
+                  <details class="hw-details" style="margin-top:0;border-top:0;padding-top:0">
+                    <summary><span>Ajustes locais do PS5 (IP e credencial Remote Play)</span><span class="tag">Opcional</span></summary>
+                    <form id="ps5-cfg-form" class="stack-gap" style="margin-top:10px">
+                      <div>
+                        <label class="field-label" for="ps5-ip-input">IP local do PS5 (rede de casa)</label>
+                        <input id="ps5-ip-input" class="input mono" placeholder="Ex.: 192.168.0.50">
+                      </div>
+                      <button class="btn-exec" type="submit" style="width:100%">Salvar IP local</button>
+                    </form>
+                    <form id="ps5-cred-form" class="stack-gap" style="margin-top:10px">
+                      <div>
+                        <label class="field-label" for="ps5-cred-input">Credencial numérica local de Remote Play (nunca senha PSN)</label>
+                        <input id="ps5-cred-input" class="input mono" type="password" inputmode="numeric" placeholder="Apenas dígitos">
+                      </div>
+                      <div class="grid-2">
+                        <button class="key btn-key" type="submit">Salvar credencial</button>
+                        <button id="btn-ps5-cred-clear" class="key btn-key is-danger" type="button">Remover</button>
+                      </div>
+                    </form>
+                  </details>
+                </div>
+              </section>
+            </div>
+          </div>
+
           <!-- ==================== 5. APPS E JANELAS (+ MOUSE E TECLADO) ==================== -->
           <div id="page-apps" class="page-view" data-page-view="apps">
             <div id="apps-tabs-bar" class="seg-tabs cols-2" role="tablist" aria-label="Apps e entrada">
@@ -4137,6 +4364,20 @@
               <button type="button" id="tab-apps-entrada" class="seg-tab" data-appstab="entrada" role="tab" aria-selected="false" aria-controls="apps-panel-entrada">Mouse e teclado</button>
             </div>
             <div id="apps-panel-list" class="apps-panel is-active" role="tabpanel" aria-labelledby="tab-apps-list">
+              <section class="module" id="sec-window-layouts" aria-labelledby="layouts-heading">
+                <div class="module-head">
+                  <h2 class="silk-label" id="layouts-heading">Layouts de janelas</h2>
+                  <span id="layouts-count" class="silk-value">0 salvos</span>
+                </div>
+                <div class="module-body stack-gap">
+                  <div class="control-pair">
+                    <input id="layout-name-input" class="input" maxlength="40" placeholder="Nome (ex.: Estudo)">
+                    <button id="btn-layout-save" class="btn-exec" type="button">Salvar atual</button>
+                  </div>
+                  <div id="layout-restore-summary" class="recessed-box module-sub hidden" role="status"></div>
+                  <div id="layouts-list" class="list-rows"></div>
+                </div>
+              </section>
               
             <section class="module" aria-labelledby="open-apps-heading">
               <div class="module-head">
@@ -4388,6 +4629,36 @@
                         </div>
                         <div class="module-sub">Links de YouTube, Prime Video e Crunchyroll abrem no 2º monitor em tela cheia e fecham outros streamings.</div>
                       </form>
+                      <div class="module-subrow stack-gap" style="margin-top:10px">
+                        <button id="btn-pull-chrome-tab" class="key btn-key is-accent-outline" type="button" style="width:100%">Trazer aba ativa do Chrome (PC → Celular)</button>
+                        <div id="pulled-tab-box" class="recessed-box hidden stack-gap">
+                          <div id="pulled-tab-title" style="font-weight:700;font-size:0.86rem"></div>
+                          <div id="pulled-tab-url" class="mono module-sub" style="overflow-wrap:anywhere"></div>
+                          <div class="grid-2">
+                            <a id="pulled-tab-open" class="btn-exec" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:42px">Abrir aqui</a>
+                            <button id="pulled-tab-copy" class="key btn-key" type="button">Copiar</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="module" id="sec-clip-image" aria-labelledby="clip-img-heading">
+                    <div class="module-head">
+                      <h2 class="silk-label" id="clip-img-heading">Clipboard de imagem</h2>
+                      <span id="clip-img-tag" class="tag">Pronto</span>
+                    </div>
+                    <div class="module-body stack-gap">
+                      <div class="grid-2">
+                        <button id="clip-img-send-btn" class="btn-exec" type="button">Celular → PC</button>
+                        <button id="clip-img-pull-btn" class="key btn-key is-accent-outline" type="button">PC → Celular</button>
+                      </div>
+                      <input id="clip-img-file-input" type="file" accept="image/*" class="sr-only">
+                      <div id="clip-img-preview-box" class="clip-img-box hidden">
+                        <img id="clip-img-preview" alt="Prévia da imagem">
+                        <span id="clip-img-dims" class="mono module-sub"></span>
+                        <button id="clip-img-clear-btn" class="key btn-key" type="button" style="width:100%">Limpar clipboard</button>
+                      </div>
                     </div>
                   </section>
 
@@ -4398,13 +4669,19 @@
                     </div>
                     <div class="module-body">
                       <form id="send-file-form" class="stack-gap">
+                        <div class="upload-dest-row" role="group" aria-label="Destino do arquivo">
+                          <button type="button" class="mirror-seg-btn is-active" data-upload-dest="downloads">Downloads</button>
+                          <button type="button" class="mirror-seg-btn" data-upload-dest="desktop">Área de trabalho</button>
+                          <button type="button" class="mirror-seg-btn" data-upload-dest="pasta_marcada">Pasta marcada</button>
+                        </div>
+                        <label class="check-label"><input id="send-file-open-now" type="checkbox"> Abrir agora (somente arquivos seguros)</label>
                         <div>
-                          <label class="field-label" for="send-file-input">Salva em Downloads\Chulapito</label>
+                          <label class="field-label" for="send-file-input" id="send-file-dest-hint">Salva em Downloads\Chulapito</label>
                           <input id="send-file-input" class="file-input-clean" type="file">
                         </div>
                         <div id="send-file-selected" class="module-sub">Nenhum arquivo escolhido ainda.</div>
                         <button id="send-file-btn" class="btn-exec" type="submit" style="width:100%">Enviar arquivo</button>
-                        <div class="module-sub">O arquivo nunca abre sozinho. Executáveis e scripts (.exe, .bat, .ps1, .js e similares) são bloqueados.</div>
+                        <div class="module-sub">O arquivo nunca abre sozinho sem confirmação. Executáveis e scripts são bloqueados.</div>
                       </form>
                     </div>
                   </section>
@@ -4510,6 +4787,19 @@
                       <span id="cap-shot-btn-label">Tirar print</span>
                     </button>
                     <div class="module-sub">Se houver janela pessoal em foco, pede confirmação antes em qualquer destino.</div>
+                  </div>
+                  <div class="module-subrow stack-gap" id="sec-screen-summary">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                      <span class="silk-label">Resumo da tela (OCR)</span>
+                      <span id="ocr-mode-badge" class="tag">IA local: Opcional</span>
+                    </div>
+                    <div class="grid-2">
+                      <button id="btn-ocr-read" class="key btn-key" type="button">Ler texto (OCR)</button>
+                      <button id="btn-ocr-ai" class="btn-exec" type="button">Resumir (IA local)</button>
+                    </div>
+                    <div id="ocr-result-box" class="recessed-box hidden">
+                      <pre id="ocr-result-text" class="clip-preview" style="white-space:pre-wrap;margin:0;font-size:0.8rem"></pre>
+                    </div>
                   </div>
                   <div class="module-subrow">
                     <div>
@@ -4643,6 +4933,10 @@
 
           <!-- ==================== 8. TELA VIVA (2º MONITOR) ==================== -->
           <div id="page-tela-viva" class="page-view" data-page-view="tela-viva">
+            <div id="tv-ps5-hint" class="ps5-hint-banner hidden" role="status">
+              <span>2º monitor marcado como em uso pelo PS5. Lembre do botão físico do switch Anker.</span>
+              <button type="button" class="key btn-key" data-cmd="modo_voltar_pc" style="min-height:38px;padding:0 10px">Voltar ao PC</button>
+            </div>
             <section class="module" id="sec-tela-viva" aria-labelledby="tv-heading">
                 <div class="module-head">
                   <div class="module-head-left">
@@ -4738,6 +5032,10 @@
           <!-- ==================== 8B. ESPELHO DE TELA ==================== -->
           <div id="page-espelho" class="page-view" data-page-view="espelho">
             <div class="col-stack">
+              <div id="mirror-ps5-hint" class="ps5-hint-banner hidden" role="status">
+                <span>2º monitor pode estar exibindo o PS5 no switch HDMI Anker. O Espelho captura a área estendida do Windows.</span>
+                <button type="button" class="key btn-key" data-cmd="ps5_limpar_aviso_monitor" style="min-height:38px;padding:0 10px">Dispensar</button>
+              </div>
               <div id="mirror-sunshine-warn" class="mirror-sun-warn hidden" role="status">
                 O Sunshine está ativo em segundo plano. Para jogos com menor atraso, prefira o Moonlight.
               </div>
@@ -4860,6 +5158,130 @@
                   <div class="mirror-tech-cell"><span>Codificador</span><strong id="mirror-stat-enc">--</strong></div>
                 </div>
               </details>
+
+              <section class="module" id="sec-mirror-audio" aria-label="Áudio do PC no espelho">
+                <div class="module-head">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span class="led" id="mirror-audio-led" aria-hidden="true"></span>
+                    <h2 class="silk-label">Áudio do PC no espelho</h2>
+                  </div>
+                  <button id="mirror-audio-toggle" class="key btn-key" type="button" aria-pressed="false" style="min-height:36px;padding:0 10px">Ligar áudio</button>
+                </div>
+                <div class="module-body">
+                  <div class="mirror-audio-grid">
+                    <button id="mirror-audio-mute-btn" class="key btn-key" type="button" aria-label="Mudo do espelho" style="min-height:44px;padding:0">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+                    </button>
+                    <input id="mirror-audio-vol-slider" class="hw-slider" type="range" min="0" max="100" value="80" aria-label="Volume do áudio do espelho">
+                    <span id="mirror-audio-vol-pct" class="silk-value mono" style="text-align:right">80%</span>
+                  </div>
+                  <div class="module-sub" style="margin-top:6px">Captura apenas o som de saída do notebook (nunca o microfone).</div>
+                </div>
+              </section>
+
+              <section class="module" id="sec-mirror-replay" aria-label="Clipe instantâneo dos últimos segundos">
+                <div class="module-head">
+                  <h2 class="silk-label">Clipe instantâneo (Replay)</h2>
+                  <span id="replay-status-tag" class="tag">Desligado</span>
+                </div>
+                <div class="module-body stack-gap">
+                  <div class="grid-2">
+                    <button id="replay-buffer-btn" class="key btn-key" type="button" aria-pressed="false">Ligar buffer</button>
+                    <select id="replay-sec-sel" class="select" aria-label="Duração do clipe">
+                      <option value="30">Últimos 30s</option>
+                      <option value="60">Últimos 60s</option>
+                    </select>
+                  </div>
+                  <button id="replay-save-btn" class="btn-exec" type="button" style="width:100%" disabled>Salvar clipe agora</button>
+                  <div class="module-sub">Buffer temporário em memória (limite 48 MB). Nada sai do notebook.</div>
+                </div>
+              </section>
+
+              <section class="module" id="sec-phone-webcam" aria-label="Câmera e microfone do celular">
+                <div class="module-head">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <h2 class="silk-label">Câmera e mic do celular</h2>
+                    <span class="tag">Opcional</span>
+                  </div>
+                  <span id="webcam-status-tag" class="tag">Parado</span>
+                </div>
+                <div class="module-body stack-gap">
+                  <div id="webcam-live-banner" class="v22-live-banner hidden">
+                    <span>AO VIVO NO CELULAR</span>
+                    <button id="webcam-stop-btn" class="key btn-key is-danger" type="button" style="min-height:38px;padding:0 12px">Parar agora</button>
+                  </div>
+                  <div class="grid-2">
+                    <select id="webcam-facing-sel" class="select" aria-label="Câmera">
+                      <option value="environment">Traseira</option>
+                      <option value="user">Frontal</option>
+                    </select>
+                    <select id="webcam-quality-sel" class="select" aria-label="Qualidade">
+                      <option value="480p">480p (leve)</option>
+                      <option value="720p" selected>720p (padrão)</option>
+                      <option value="1080p">1080p (nítido)</option>
+                    </select>
+                  </div>
+                  <button id="webcam-start-btn" class="btn-exec" type="button" style="width:100%">Ativar câmera do celular</button>
+                  <div id="webcam-obs-note" class="module-sub">Opcional · Para aparecer em chamadas (Discord/Meet), adicione o link local no OBS Virtual Camera.</div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- ==================== 8C. TELA DE APOIO (OLED) ==================== -->
+          <div id="page-apoio" class="page-view" data-page-view="apoio">
+            <button id="apoio-fs-exit" class="apoio-fs-exit" type="button">Sair tela cheia</button>
+            <section id="apoio-controls-card" class="module" style="margin-bottom:10px">
+              <div class="module-head">
+                <h2 class="silk-label">Tela de apoio</h2>
+                <span class="tag">Auxiliar</span>
+              </div>
+              <div class="module-body stack-gap">
+                <div class="grid-2">
+                  <button id="apoio-fs-btn" class="btn-exec" type="button">Tela cheia apoio</button>
+                  <button id="apoio-wakelock-btn" class="key btn-key" type="button" aria-pressed="false">Manter tela acesa</button>
+                </div>
+                <div class="module-sub">Atualiza a cada 15s para economizar bateria. Painel auxiliar (não substitui monitor HDMI).</div>
+              </div>
+            </section>
+            <div id="apoio-stage" class="apoio-stage">
+              <div class="apoio-grid">
+                <div class="stack-gap">
+                  <div>
+                    <div id="apoio-clock" class="apoio-clock mono">00:00</div>
+                    <div id="apoio-date" class="apoio-date">--</div>
+                    <div class="apoio-pills">
+                      <span class="apoio-pill"><span id="apoio-pc-led" class="led is-green"></span><span id="apoio-pc-txt">PC Online</span></span>
+                      <span class="apoio-pill"><span id="apoio-ps5-led" class="led"></span><span id="apoio-ps5-txt">PS5 --</span></span>
+                    </div>
+                  </div>
+                  <div class="recessed-box stack-gap">
+                    <div id="apoio-track-title" style="font-weight:700;font-size:0.95rem">Nada tocando agora</div>
+                    <div id="apoio-track-sub" class="module-sub">Spotify / mídia</div>
+                    <div class="grid-3">
+                      <button class="key btn-key" data-cmd="midia_anterior" type="button">Ant.</button>
+                      <button class="btn-exec" data-cmd="midia_play_pause" type="button">Play/Pausa</button>
+                      <button class="key btn-key" data-cmd="midia_proxima" type="button">Próx.</button>
+                    </div>
+                    <input id="apoio-vol-slider" class="hw-slider" type="range" min="0" max="100" value="40" aria-label="Volume do notebook na tela de apoio">
+                  </div>
+                </div>
+                <div class="stack-gap">
+                  <div class="recessed-box stack-gap">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                      <span class="silk-label">Tarefas</span>
+                      <button class="link-btn" data-page="tela-viva" type="button">Editar</button>
+                    </div>
+                    <div id="apoio-tasks-list" class="module-sub">Nenhuma tarefa cadastrada na Tela viva.</div>
+                  </div>
+                  <div class="apoio-quick-strip">
+                    <button class="key btn-key" data-cmd="volume_mudo" type="button">Mudo PC</button>
+                    <button class="key btn-key" data-cmd="modo_ps5" type="button">Modo PS5</button>
+                    <button class="key btn-key" data-cmd="modo_voltar_pc" type="button">Voltar PC</button>
+                    <button class="key btn-key" data-cmd="bloquear" type="button">Bloquear</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -5268,6 +5690,18 @@
                   <div class="list-row"><span class="module-sub">Nenhum aviso recente.</span></div>
                 </div>
                 <div class="module-subrow">
+                  <details id="sec-health-thresholds" class="hw-details" style="margin-top:0;border-top:0;padding-top:0">
+                    <summary style="justify-content:space-between"><span>Limites de alerta de saúde (CPU, GPU, bateria)</span><span class="silk-value">Ajustar</span></summary>
+                    <form id="health-thresh-form" class="stack-gap" style="margin-top:8px">
+                      <div class="grid-2">
+                        <div><label class="field-label" for="thr-cpu-pct">CPU alta (%)</label><input id="thr-cpu-pct" class="input mono" type="number" min="50" max="99" value="90"></div>
+                        <div><label class="field-label" for="thr-gpu-temp">GPU quente (°C)</label><input id="thr-gpu-temp" class="input mono" type="number" min="65" max="100" value="85"></div>
+                      </div>
+                      <button class="btn-exec" type="submit" style="width:100%">Salvar limites</button>
+                    </form>
+                  </details>
+                </div>
+                <div class="module-subrow">
                   <details class="hw-details" style="margin-top:0;border-top:0;padding-top:0">
                     <summary style="justify-content:space-between"><span>Escolher quais avisos ligar ou desligar</span><span class="silk-value">Configurar</span></summary>
                     <div id="alert-toggles-box" class="stack-gap" style="margin-bottom:8px"></div>
@@ -5385,11 +5819,35 @@
                     </div>
                   </section>
 
+                  <section class="module" id="sec-bt-nfc-setup" aria-label="Botão físico Bluetooth ou NFC">
+                    <div class="module-head">
+                      <h2 class="silk-label">Botão físico / NFC</h2>
+                      <span class="tag">Opcional</span>
+                    </div>
+                    <div class="module-body">
+                      <details class="hw-details" style="margin-top:0;border-top:0;padding-top:0">
+                        <summary><span>Configurar etiqueta NFC ou botão Bluetooth</span></summary>
+                        <div class="stack-gap" style="margin-top:8px">
+                          <select id="bt-nfc-action-sel" class="select" aria-label="Ação do gatilho">
+                            <option value="modo_cinema">Modo cinema</option>
+                            <option value="modo_ps5">Modo PS5</option>
+                            <option value="modo_voltar_pc">Voltar ao PC</option>
+                            <option value="midia_play_pause">Pausar / Tocar mídia</option>
+                            <option value="capturar_tela">Capturar tela</option>
+                            <option value="bloquear">Bloquear PC</option>
+                          </select>
+                          <button id="btn-copy-nfc-link" class="key btn-key" type="button" style="width:100%">Copiar link para etiqueta NFC</button>
+                          <div class="module-sub">O link usa apenas #acao=... (nunca coloca sua chave secreta na etiqueta).</div>
+                        </div>
+                      </details>
+                    </div>
+                  </section>
+
                   <section class="module" id="sec-atualizacao" aria-labelledby="upd-heading">
                     <div class="module-head">
                       <div class="module-head-left">
                         <h2 class="silk-label" id="upd-heading">Versão &amp; Atualização</h2>
-                        <div id="upd-sub" class="module-sub mono">Versão atual: v2.0.0</div>
+                        <div id="upd-sub" class="module-sub mono">Versão atual: v2.2.0</div>
                       </div>
                       <span id="upd-badge" class="tag ok">Atualizado</span>
                     </div>
@@ -5883,24 +6341,30 @@
       const CMD_TIMEOUT_MS = 15000;
       const UPLOAD_TIMEOUT_MS = 30000;
       const PC_POLL_INTERVAL_MS = 5000;
-      const VALID_PAGES = ["inicio", "cenas", "midia", "jogos", "apps", "trocar", "foco", "tela-viva", "espelho", "sistema", "config"];
+      const VALID_PAGES = ["inicio", "cenas", "midia", "jogos", "ps5", "apps", "trocar", "foco", "tela-viva", "espelho", "apoio", "sistema", "config"];
       const PAGE_ALIASES = {
         controle: { page: "midia", midiaTab: "reproducao" },
         mouse: { page: "apps", appsTab: "entrada" },
         pc: { page: "sistema", sysTab: "saude" },
         enviar: { page: "trocar" },
-        mirror: { page: "espelho" }
+        mirror: { page: "espelho" },
+        playstation: { page: "ps5" },
+        console: { page: "ps5" },
+        companion: { page: "apoio" },
+        oled: { page: "apoio" }
       };
       const PAGE_TITLES = {
         inicio: "Início",
         cenas: "Cenas e modos",
         midia: "Mídia e som",
         jogos: "Jogos",
+        ps5: "PlayStation 5",
         apps: "Apps e janelas",
         trocar: "Enviar e trocar",
         foco: "Foco e estudo",
         "tela-viva": "Tela viva",
         espelho: "Espelho de tela",
+        apoio: "Tela de apoio",
         sistema: "Saúde e sistema",
         config: "Histórico e configurações"
       };
@@ -6591,6 +7055,9 @@
         if (changed && prevPage) {
           pageScrollMap.set(prevPage, window.scrollY || 0);
         }
+        if (changed && prevPage === "apoio" && typeof stopApoioLoop === "function") {
+          stopApoioLoop();
+        }
         if (changed && prevPage === "espelho" && typeof mirrorState !== "undefined" && mirrorState.active && !mirrorState.paused) {
           sendCommand("espelho_pausar", null, null, { skipRefresh: true, skipUndo: true }).catch(function () {});
           mirrorState.paused = true;
@@ -6647,23 +7114,28 @@
         } else if (target === "midia") {
           fetchAudioState();
         } else if (target === "apps") {
-          if (currentAppsTab === "apps") fetchOpenApps();
+          if (currentAppsTab === "apps") { fetchOpenApps(); if (typeof fetchLayouts === "function") fetchLayouts(); }
         } else if (target === "jogos") {
-          fetchSteamGames(); fetchAudioState();
+          fetchSteamGames(); fetchAudioState(); if (typeof fetchSteamDownloads === "function") fetchSteamDownloads();
+        } else if (target === "ps5") {
+          if (typeof fetchPs5Status === "function") fetchPs5Status();
         } else if (target === "trocar") {
           if (currentSendTab === "downloads") fetchDownloads();
-          else if (currentSendTab === "tela") fetchCaptures();
+          else if (currentSendTab === "tela") { fetchCaptures(); if (typeof fetchLocalAiStatus === "function") fetchLocalAiStatus(); }
         } else if (target === "foco") {
           fetchFocusState();
         } else if (target === "tela-viva") {
           fetchTelaViva();
         } else if (target === "espelho") {
           if (typeof fetchMirrorStatus === "function") fetchMirrorStatus();
+          if (typeof fetchReplayStatus === "function") fetchReplayStatus();
+        } else if (target === "apoio") {
+          if (typeof startApoioLoop === "function") startApoioLoop();
         } else if (target === "config") {
           if (currentCfgTab === "registros") { fetchHistory(); fetchWakes(); }
           else fetchAudioState();
         } else if (target === "cenas") {
-          fetchAudioState();
+          fetchAudioState(); if (typeof fetchExtMonitorDdc === "function") fetchExtMonitorDdc();
         }
       }
 
@@ -6686,6 +7158,19 @@
         { title: "Foco e estudo", sub: "Página · Timer de foco e Canvas", kw: "foco estudo timer pomodoro canvas", action: "page", page: "foco" },
         { title: "Tela viva (2º monitor)", sub: "Página · Relógio, tarefas e entregas", kw: "tela viva segundo monitor painel", action: "page", page: "tela-viva" },
         { title: "Espelho de tela (ao vivo)", sub: "Notebook · Ver e controlar os dois monitores pelo celular", kw: "espelho tela monitor espelhar mirror ao vivo controlar", action: "page", page: "espelho" },
+        { title: "PlayStation 5", sub: "Console · Status, Modo PS5, Voltar ao PC, Remote Play e DualSense", kw: "ps5 playstation play console anker hdmi dualsense remote play", action: "page", page: "ps5" },
+        { title: "Modo PS5", sub: "PS5 · Prepara notebook e avisa para apertar o switch Anker", kw: "modo ps5 jogar playstation switch", action: "cmd", cmd: "modo_ps5" },
+        { title: "Voltar ao PC", sub: "PS5 · Restaura brilho, volume, EQ e avisos", kw: "voltar pc normal sair ps5", action: "cmd", cmd: "modo_voltar_pc" },
+        { title: "Tela de apoio (OLED)", sub: "Notebook · Relógio, Spotify, tarefas e atalhos rápidos", kw: "tela apoio oled relogio secundaria mesa", action: "page", page: "apoio" },
+        { title: "Clipe instantâneo (Replay)", sub: "Espelho · Salvar últimos 30s ou 60s em MP4", kw: "clipe replay buffer video ultimos segundos", action: "page", page: "espelho", scrollToId: "sec-mirror-replay" },
+        { title: "Câmera e mic do celular", sub: "Espelho · Opcional (OBS / feed local)", kw: "webcam camera microfone celular obs chamada", action: "page", page: "espelho", scrollToId: "sec-phone-webcam" },
+        { title: "Clipboard de imagem", sub: "Enviar e trocar · Copiar imagem entre celular e PC", kw: "clipboard imagem foto print copiar colar", action: "page", page: "trocar", scrollToId: "sec-clip-image" },
+        { title: "Aba viajante", sub: "Enviar e trocar · Trazer aba ativa do Chrome para o celular", kw: "aba viajante chrome link trazer enviar", action: "page", page: "trocar", sendTab: "transferir" },
+        { title: "Resumo da tela (OCR / IA local)", sub: "Enviar e trocar · Extrair texto e resumir localmente", kw: "ocr resumo ia local traduzir tela", action: "page", page: "trocar", sendTab: "tela" },
+        { title: "Layouts de janelas", sub: "Apps e janelas · Salvar e restaurar posições", kw: "layout janelas salvar restaurar organizar monitor", action: "page", page: "apps" },
+        { title: "Monitor externo 4K", sub: "Cenas e modos · Brilho, contraste e standby (DDC/CI)", kw: "monitor externo samsung 4k brilho contraste ddc", action: "page", page: "cenas", scrollToId: "sec-ext-monitor" },
+        { title: "Limites de alerta de saúde", sub: "Sistema · CPU, GPU e temperatura configuráveis", kw: "limites saude alerta cpu gpu temperatura", action: "page", page: "sistema", sysTab: "automacoes", scrollToId: "sec-health-thresholds" },
+        { title: "Botão físico Bluetooth / NFC", sub: "Configurações · Opcional (#acao=)", kw: "botao fisico bluetooth nfc etiqueta atalho", action: "page", page: "config", cfgTab: "prefs", scrollToId: "sec-bt-nfc-setup" },
         { title: "Captura com destino", sub: "Enviar e trocar · Pasta, clipboard, celular ou nota", kw: "print captura nota clipboard celular foto tela", action: "page", page: "trocar", sendTab: "tela" },
         { title: "Modo cinema", sub: "Início · 2º monitor + brilho reduzido", kw: "cinema filme serie assistir escuro", action: "cmd", cmd: "modo_cinema" },
         { title: "Sair do modo cinema", sub: "Início · Restaura o brilho do notebook", kw: "sair cinema brilho", action: "cmd", cmd: "sair_modo_cinema" },
@@ -8912,7 +9397,7 @@
         try {
           const resp = await fetchWithTimeout("/enviar-arquivo", {
             method: "POST", cache: "no-store",
-            headers: { "X-Chulapito-Token": token, "X-File-Name": encodeURIComponent(file.name) },
+            headers: { "X-Chulapito-Token": token, "X-File-Name": encodeURIComponent(file.name), "X-Upload-Destination": (typeof selectedUploadDest !== "undefined" ? selectedUploadDest : "downloads"), "X-Confirm-Open": (document.getElementById("send-file-open-now") && document.getElementById("send-file-open-now").checked ? "1" : "0") },
             body: file
           }, UPLOAD_TIMEOUT_MS);
           let data = {}; try { data = await resp.json(); } catch (e) {}
@@ -12502,6 +12987,7 @@
           try { mirrorState.decoder.close(); } catch (e) {}
           mirrorState.decoder = null;
         }
+        if (typeof closeMirrorAudio === "function") closeMirrorAudio();
         mirrorState.dragActive = false;
       }
 
@@ -12545,6 +13031,10 @@
       async function handleMirrorBinaryFrame(buf) {
         if (!buf || buf.byteLength < 24) return;
         const dv = new DataView(buf);
+        if (dv.getUint8(0) === 0x43 && dv.getUint8(1) === 0x41) {
+          if (typeof handleMirrorAudioFrame === "function") handleMirrorAudioFrame(buf, dv);
+          return;
+        }
         if (dv.getUint8(0) !== 0x43 || dv.getUint8(1) !== 0x4D) return;
         const codec = dv.getUint8(2);
         const flags = dv.getUint8(3);
@@ -12985,6 +13475,516 @@
           mirrorState.hiddenTimer = null;
         }
       });
+
+      /* === v2.2.0: PS5, Tela de apoio, Audio Espelho, Replay, Cam, Clipboard Img, Layouts, DDC, Steam, OCR, NFC === */
+      let selectedUploadDest = "downloads";
+      const mirrorAudioState = { enabled: false, muted: false, volume: 0.8, ctx: null, gain: null, nextTime: 0 };
+      function closeMirrorAudio() {
+        mirrorAudioState.enabled = false;
+        mirrorAudioState.nextTime = 0;
+        if (mirrorAudioState.ctx) {
+          try { mirrorAudioState.ctx.close(); } catch (e) {}
+          mirrorAudioState.ctx = null; mirrorAudioState.gain = null;
+        }
+        const led = document.getElementById("mirror-audio-led");
+        const btn = document.getElementById("mirror-audio-toggle");
+        if (led) led.className = "led";
+        if (btn) { btn.textContent = "Ligar áudio"; btn.setAttribute("aria-pressed", "false"); }
+      }
+      function handleMirrorAudioFrame(buf, dv) {
+        if (!mirrorAudioState.enabled || !mirrorAudioState.ctx || mirrorAudioState.muted) return;
+        const ch = dv.getUint8(3) || 2;
+        const rate = dv.getUint16(16, false) || 24000;
+        const plen = dv.getUint32(20, false);
+        if (buf.byteLength < 24 + plen || plen < 4) return;
+        const nFrames = Math.floor(plen / (ch * 2));
+        const audioBuf = mirrorAudioState.ctx.createBuffer(ch, nFrames, rate);
+        for (let c = 0; c < ch; c++) {
+          const out = audioBuf.getChannelData(c);
+          for (let i = 0; i < nFrames; i++) out[i] = dv.getInt16(24 + (i * ch + c) * 2, true) / 32768;
+        }
+        const src = mirrorAudioState.ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(mirrorAudioState.gain);
+        const now = mirrorAudioState.ctx.currentTime;
+        if (mirrorAudioState.nextTime < now || mirrorAudioState.nextTime - now > 0.3) mirrorAudioState.nextTime = now + 0.08;
+        src.start(mirrorAudioState.nextTime);
+        mirrorAudioState.nextTime += audioBuf.duration;
+      }
+      const mAudioBtn = document.getElementById("mirror-audio-toggle");
+      if (mAudioBtn) mAudioBtn.addEventListener("click", async function () {
+        if (!mirrorAudioState.enabled) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) { setResult("warn", "Áudio indisponível", "Este navegador não suporta Web Audio."); return; }
+          const ctx = new AC();
+          const gain = ctx.createGain();
+          gain.gain.value = mirrorAudioState.muted ? 0 : mirrorAudioState.volume;
+          gain.connect(ctx.destination);
+          mirrorAudioState.ctx = ctx; mirrorAudioState.gain = gain; mirrorAudioState.enabled = true;
+          mirrorAudioState.nextTime = 0;
+          await sendCommand("espelho_audio_alternar", { ativo: true }, mAudioBtn, { skipRefresh: true, skipUndo: true });
+          mAudioBtn.textContent = "Desligar"; mAudioBtn.setAttribute("aria-pressed", "true");
+          const led = document.getElementById("mirror-audio-led"); if (led) led.className = "led is-green";
+        } else {
+          closeMirrorAudio();
+          sendCommand("espelho_audio_alternar", { ativo: false }, mAudioBtn, { skipRefresh: true, skipUndo: true }).catch(function () {});
+        }
+      });
+      const mAudioVol = document.getElementById("mirror-audio-vol-slider");
+      if (mAudioVol) mAudioVol.addEventListener("input", function () {
+        mirrorAudioState.volume = Math.max(0, Math.min(1, Number(mAudioVol.value) / 100));
+        if (mirrorAudioState.gain && !mirrorAudioState.muted) mirrorAudioState.gain.gain.value = mirrorAudioState.volume;
+        const pct = document.getElementById("mirror-audio-vol-pct"); if (pct) pct.textContent = mAudioVol.value + "%";
+      });
+      const mAudioMute = document.getElementById("mirror-audio-mute-btn");
+      if (mAudioMute) mAudioMute.addEventListener("click", function () {
+        mirrorAudioState.muted = !mirrorAudioState.muted;
+        if (mirrorAudioState.gain) mirrorAudioState.gain.gain.value = mirrorAudioState.muted ? 0 : mirrorAudioState.volume;
+        const led = document.getElementById("mirror-audio-led");
+        if (led && mirrorAudioState.enabled) led.className = "led " + (mirrorAudioState.muted ? "is-danger" : "is-green");
+      });
+
+      /* Replay buffer */
+      async function fetchReplayStatus() {
+        const tok = getToken(); if (!tok) return;
+        try {
+          const r = await fetchWithTimeout("/replay/status", { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 4000);
+          if (!r.ok) return;
+          const d = await r.json();
+          const tag = document.getElementById("replay-status-tag");
+          const b = document.getElementById("replay-buffer-btn");
+          const sv = document.getElementById("replay-save-btn");
+          if (tag) { tag.textContent = d.ativo ? ("Ativo · " + (d.duracao_buffer_seg || 0) + "s") : "Desligado"; tag.className = "tag " + (d.ativo ? "ok" : ""); }
+          if (b) { b.textContent = d.ativo ? "Desligar buffer" : "Ligar buffer"; b.setAttribute("aria-pressed", d.ativo ? "true" : "false"); }
+          if (sv) sv.disabled = !d.ativo;
+        } catch (e) {}
+      }
+      const repBtn = document.getElementById("replay-buffer-btn");
+      if (repBtn) repBtn.addEventListener("click", async function () {
+        const on = repBtn.getAttribute("aria-pressed") === "true";
+        if (on) await sendCommand("replay_parar", null, repBtn, { skipRefresh: true, skipUndo: true });
+        else {
+          const sec = parseInt((document.getElementById("replay-sec-sel") || {}).value || "30", 10);
+          await sendCommand("replay_iniciar", { duracao: sec, monitor: mirrorState.monitor === "secundario" ? "secundario" : "interno", confirmado: true }, repBtn, { skipRefresh: true, skipUndo: true });
+        }
+        fetchReplayStatus();
+      });
+      const repSave = document.getElementById("replay-save-btn");
+      if (repSave) repSave.addEventListener("click", async function () {
+        const sec = parseInt((document.getElementById("replay-sec-sel") || {}).value || "30", 10);
+        const r = await sendCommand("replay_salvar", { ultimos_seg: sec, confirmado: false }, repSave, { skipRefresh: true, skipUndo: true });
+        if (r && r.needs_confirmation) {
+          openModal({ variant: "warn", title: "Janela sensível aberta", desc: r.message, confirmText: "Salvar mesmo assim", onConfirm: function () { sendCommand("replay_salvar", { ultimos_seg: sec, confirmado: true }, null, { skipRefresh: true, skipUndo: true }); } });
+        }
+      });
+
+      /* Phone webcam & mic */
+      let pcamStream = null, pcamWs = null, pcamTimer = null;
+      function stopPhoneCamUi() {
+        if (pcamTimer) { clearInterval(pcamTimer); pcamTimer = null; }
+        if (pcamWs) { try { pcamWs.close(); } catch (e) {} pcamWs = null; }
+        if (pcamStream) { pcamStream.getTracks().forEach(function (t) { t.stop(); }); pcamStream = null; }
+        const ban = document.getElementById("webcam-live-banner"); if (ban) ban.classList.add("hidden");
+        const tg = document.getElementById("webcam-status-tag"); if (tg) { tg.textContent = "Parado"; tg.className = "tag"; }
+      }
+      const wcStart = document.getElementById("webcam-start-btn");
+      if (wcStart) wcStart.addEventListener("click", async function () {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setResult("warn", "Câmera indisponível", "Este navegador exige HTTPS para acessar a câmera."); return; }
+        const q = (document.getElementById("webcam-quality-sel") || {}).value || "720p";
+        const f = (document.getElementById("webcam-facing-sel") || {}).value || "environment";
+        const r = await sendCommand("phone_cam_iniciar", { tipo: "webcam", qualidade: q, mic: false, confirmado: true }, wcStart, { skipRefresh: true, skipUndo: true });
+        if (!r || !r.ok) return;
+        try {
+          const w = q === "480p" ? 640 : (q === "1080p" ? 1920 : 1280);
+          const h = q === "480p" ? 480 : (q === "1080p" ? 1080 : 720);
+          pcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: f, width: { ideal: w }, height: { ideal: h } }, audio: false });
+          const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+          pcamWs = new WebSocket(proto + "//" + window.location.host + "/phonecam/ws");
+          const vid = document.createElement("video"); vid.srcObject = pcamStream; vid.muted = true; await vid.play();
+          const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const cx = cv.getContext("2d");
+          pcamWs.onopen = function () {
+            pcamWs.send(JSON.stringify({ type: "auth", ticket: r.stream_ticket }));
+            const ban = document.getElementById("webcam-live-banner"); if (ban) ban.classList.remove("hidden");
+            const tg = document.getElementById("webcam-status-tag"); if (tg) { tg.textContent = "Ao vivo"; tg.className = "tag ok"; }
+            pcamTimer = setInterval(function () {
+              if (!pcamWs || pcamWs.readyState !== 1) return;
+              cx.drawImage(vid, 0, 0, w, h);
+              cv.toBlob(function (blob) {
+                if (!blob) return;
+                blob.arrayBuffer().then(function (ab) {
+                  if (!pcamWs || pcamWs.readyState !== 1) return;
+                  const out = new Uint8Array(2 + ab.byteLength);
+                  out[0] = 0x50; out[1] = 0x43; out.set(new Uint8Array(ab), 2);
+                  pcamWs.send(out.buffer);
+                });
+              }, "image/jpeg", 0.65);
+            }, 100);
+          };
+          pcamWs.onclose = stopPhoneCamUi;
+        } catch (e) { stopPhoneCamUi(); sendCommand("phone_cam_parar", null, null, { skipRefresh: true, skipUndo: true }); }
+      });
+      const wcStop = document.getElementById("webcam-stop-btn");
+      if (wcStop) wcStop.addEventListener("click", function () { stopPhoneCamUi(); sendCommand("phone_cam_parar", null, wcStop, { skipRefresh: true, skipUndo: true }); });
+
+      /* PS5 + Hint Banners */
+      function syncPs5HintBanners(hintActive) {
+        ["midia-ps5-hint", "tv-ps5-hint", "mirror-ps5-hint"].forEach(function (id) {
+          const el = document.getElementById(id); if (el) el.classList.toggle("hidden", !hintActive);
+        });
+      }
+      async function fetchPs5Status(force) {
+        const tok = getToken(); if (!tok) return;
+        try {
+          const r = await fetchWithTimeout("/ps5" + (force ? "?forcar=1" : ""), { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 6000);
+          if (!r.ok) return;
+          const d = await r.json();
+          const st = d.estado || "offline";
+          const led = document.getElementById("ps5-state-led");
+          const tag = document.getElementById("ps5-state-tag");
+          const title = document.getElementById("ps5-state-title");
+          const sub = document.getElementById("ps5-state-sub");
+          if (led) led.className = "led " + (st === "ligado" ? "is-green" : (st === "repouso" ? "is-accent" : "is-warn"));
+          if (tag) { tag.textContent = st === "ligado" ? "Ligado" : (st === "repouso" ? "Repouso" : "Fora da rede"); tag.className = "tag " + (st === "ligado" ? "ok" : (st === "repouso" ? "warn" : "")); }
+          if (title) title.textContent = (d.nome_console || "PlayStation 5") + " · " + (st === "ligado" ? "Ligado" : (st === "repouso" ? "Em repouso" : "Fora da rede"));
+          if (sub) sub.textContent = d.ultimo_contato_em ? ("Último contato: " + d.ultimo_contato_em + " (" + (d.ultimo_estado_conhecido || "--") + ")") : "Nenhum contato recente na rede local.";
+          const dsTxt = document.getElementById("ps5-ds-text");
+          const dsTag = document.getElementById("ps5-ds-tag");
+          if (dsTxt && d.dualsense) {
+            if (d.dualsense.disponivel && d.dualsense.percent !== null) {
+              dsTxt.textContent = (d.dualsense.modelo || "DualSense") + ": " + d.dualsense.percent + "% (" + (d.dualsense.conexao || "PC") + ")";
+              if (dsTag) { dsTag.textContent = d.dualsense.percent + "%"; dsTag.className = "tag ok"; }
+            } else {
+              dsTxt.textContent = d.dualsense.motivo || "DualSense não conectado ao PC.";
+              if (dsTag) { dsTag.textContent = "Opcional"; dsTag.className = "tag"; }
+            }
+          }
+          const rpLink = document.getElementById("btn-ps5-remote-play");
+          if (rpLink && /android/i.test(navigator.userAgent || "") && d.remote_play_android_intent) rpLink.href = d.remote_play_android_intent;
+          const trList = document.getElementById("ps5-tracker-list");
+          if (trList) {
+            trList.innerHTML = "";
+            ((d.tracker_manual && d.tracker_manual.downloads) || []).forEach(function (it) {
+              const row = document.createElement("div"); row.className = "list-row";
+              const sp = document.createElement("span"); sp.textContent = it.titulo + " (" + it.status + ")";
+              const del = document.createElement("button"); del.type = "button"; del.className = "key btn-key"; del.textContent = "Remover"; del.style.minHeight = "36px";
+              del.addEventListener("click", async function () { await sendCommand("ps5_tracker_excluir", { id: it.id }, del, { skipRefresh: true, skipUndo: true }); fetchPs5Status(false); });
+              row.appendChild(sp); row.appendChild(del); trList.appendChild(row);
+            });
+          }
+          const aLed = document.getElementById("apoio-ps5-led");
+          const aTxt = document.getElementById("apoio-ps5-txt");
+          if (aLed) aLed.className = "led " + (st === "ligado" ? "is-green" : (st === "repouso" ? "is-accent" : ""));
+          if (aTxt) aTxt.textContent = "PS5 " + (st === "ligado" ? "Ligado" : (st === "repouso" ? "Repouso" : "Off"));
+          syncPs5HintBanners(Boolean(d.ps5_monitor_hint));
+        } catch (e) {}
+      }
+      const ps5Ref = document.getElementById("ps5-refresh-btn");
+      if (ps5Ref) ps5Ref.addEventListener("click", function () { fetchPs5Status(true); });
+      const ps5TrForm = document.getElementById("ps5-tracker-form");
+      if (ps5TrForm) ps5TrForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const inp = document.getElementById("ps5-tracker-title");
+        if (!inp || !inp.value.trim()) return;
+        await sendCommand("ps5_tracker_salvar", { titulo: inp.value.trim(), status: "na_fila" }, null, { skipRefresh: true, skipUndo: true });
+        inp.value = ""; fetchPs5Status(false);
+      });
+      const ps5CfgForm = document.getElementById("ps5-cfg-form");
+      if (ps5CfgForm) ps5CfgForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const inp = document.getElementById("ps5-ip-input");
+        await sendCommand("ps5_configurar", { ip_local: inp ? inp.value.trim() : "" }, null, { skipRefresh: true, skipUndo: true });
+        fetchPs5Status(true);
+      });
+      const ps5CredForm = document.getElementById("ps5-cred-form");
+      if (ps5CredForm) ps5CredForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const inp = document.getElementById("ps5-cred-input");
+        if (!inp || !inp.value.trim()) return;
+        await sendCommand("ps5_credencial_salvar", { credencial: inp.value.trim() }, null, { skipRefresh: true, skipUndo: true });
+        inp.value = "";
+      });
+      const ps5CredClr = document.getElementById("btn-ps5-cred-clear");
+      if (ps5CredClr) ps5CredClr.addEventListener("click", function () { sendCommand("ps5_credencial_remover", null, ps5CredClr, { skipRefresh: true, skipUndo: true }); });
+      const ps5Imp = document.getElementById("btn-ps5-import-usb");
+      if (ps5Imp) ps5Imp.addEventListener("click", function () { sendCommand("ps5_midia_importar", null, ps5Imp, { skipRefresh: true, skipUndo: true }); });
+
+      /* Tela de apoio (OLED companion, 15s polling, Wake Lock) */
+      let apoioClockTimer = null, apoioPollTimer = null, apoioWakeLock = null;
+      function updateApoioClock() {
+        const now = new Date();
+        const cEl = document.getElementById("apoio-clock");
+        const dEl = document.getElementById("apoio-date");
+        if (cEl) cEl.textContent = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        if (dEl) dEl.textContent = now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
+      }
+      async function pollApoioData() {
+        const tok = getToken(); if (!tok || document.hidden) return;
+        try {
+          const r = await fetchWithTimeout("/estado", { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 4000);
+          if (r.ok) {
+            const d = await r.json();
+            const tt = document.getElementById("apoio-track-title");
+            const ts = document.getElementById("apoio-track-sub");
+            if (tt) tt.textContent = (d.midia && d.midia.title) ? d.midia.title : "Nada tocando agora";
+            if (ts) ts.textContent = (d.midia && d.midia.artist) ? d.midia.artist : "Spotify / mídia";
+            const av = document.getElementById("apoio-vol-slider");
+            if (av && d.volume && typeof d.volume.percent === "number") av.value = d.volume.percent;
+            const pcTxt = document.getElementById("apoio-pc-txt");
+            if (pcTxt) pcTxt.textContent = "PC · " + (d.cena_ativa || "normal") + (d.bateria && typeof d.bateria.percent === "number" ? (" · " + d.bateria.percent + "%") : "");
+            syncPs5HintBanners(Boolean(d.ps5_monitor_hint));
+          }
+        } catch (e) {}
+        fetchPs5Status(false);
+      }
+      function startApoioLoop() {
+        stopApoioLoop(); updateApoioClock(); pollApoioData();
+        apoioClockTimer = setInterval(updateApoioClock, 1000);
+        apoioPollTimer = setInterval(pollApoioData, 15000);
+      }
+      function stopApoioLoop() {
+        if (apoioClockTimer) { clearInterval(apoioClockTimer); apoioClockTimer = null; }
+        if (apoioPollTimer) { clearInterval(apoioPollTimer); apoioPollTimer = null; }
+        if (apoioWakeLock) { try { apoioWakeLock.release(); } catch (e) {} apoioWakeLock = null; }
+        document.body.classList.remove("apoio-fullscreen");
+      }
+      const apoioFs = document.getElementById("apoio-fs-btn");
+      const apoioExit = document.getElementById("apoio-fs-exit");
+      if (apoioFs) apoioFs.addEventListener("click", function () { document.body.classList.add("apoio-fullscreen"); if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); });
+      if (apoioExit) apoioExit.addEventListener("click", function () { document.body.classList.remove("apoio-fullscreen"); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); });
+      const apoioWl = document.getElementById("apoio-wakelock-btn");
+      if (apoioWl) apoioWl.addEventListener("click", async function () {
+        if (apoioWakeLock) { try { await apoioWakeLock.release(); } catch (e) {} apoioWakeLock = null; apoioWl.setAttribute("aria-pressed", "false"); apoioWl.textContent = "Manter tela acesa"; return; }
+        if (!navigator.wakeLock) { setResult("warn", "Indisponível", "Este navegador não suporta Wake Lock."); return; }
+        try { apoioWakeLock = await navigator.wakeLock.request("screen"); apoioWl.setAttribute("aria-pressed", "true"); apoioWl.textContent = "Tela acesa (ativo)"; } catch (e) {}
+      });
+      const apoioVol = document.getElementById("apoio-vol-slider");
+      if (apoioVol) apoioVol.addEventListener("change", function () { sendCommand("volume_definir", { volume: parseInt(apoioVol.value, 10) }, null, { skipRefresh: true, skipUndo: true }); });
+
+      /* Upload destino selector */
+      document.querySelectorAll("[data-upload-dest]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          selectedUploadDest = b.getAttribute("data-upload-dest") || "downloads";
+          document.querySelectorAll("[data-upload-dest]").forEach(function (x) { x.classList.toggle("is-active", x === b); });
+          const h = document.getElementById("send-file-dest-hint");
+          if (h) h.textContent = selectedUploadDest === "desktop" ? "Salva na Área de trabalho" : (selectedUploadDest === "pasta_marcada" ? "Salva na pasta marcada" : "Salva em Downloads\\Chulapito");
+        });
+      });
+
+      /* Aba viajante (PC -> Celular) */
+      const pullTabBtn = document.getElementById("btn-pull-chrome-tab");
+      if (pullTabBtn) pullTabBtn.addEventListener("click", async function () {
+        const tok = getToken(); if (!tok) return;
+        const r = await fetchWithTimeout("/aba-ativa", { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 6000);
+        const d = await r.json();
+        if (!r.ok || !d.ok) { setResult("warn", "Aba indisponível", d.error || "Não consegui ler a aba do Chrome."); return; }
+        document.getElementById("pulled-tab-title").textContent = d.titulo || d.host || "Aba do Chrome";
+        document.getElementById("pulled-tab-url").textContent = d.url;
+        document.getElementById("pulled-tab-open").href = d.url;
+        document.getElementById("pulled-tab-box").classList.remove("hidden");
+      });
+      const pullCopy = document.getElementById("pulled-tab-copy");
+      if (pullCopy) pullCopy.addEventListener("click", function () {
+        const u = (document.getElementById("pulled-tab-url") || {}).textContent || "";
+        if (u && navigator.clipboard) navigator.clipboard.writeText(u).catch(function () {});
+        setResult("ok", "Link copiado", "Link seguro copiado para o celular.");
+      });
+
+      /* Clipboard de imagem */
+      const cImgPull = document.getElementById("clip-img-pull-btn");
+      if (cImgPull) cImgPull.addEventListener("click", async function () {
+        const tok = getToken(); if (!tok) return;
+        const r = await fetchWithTimeout("/clipboard/imagem", { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 10000);
+        if (r.status === 409) {
+          const info = await r.json();
+          openModal({ variant: "warn", title: "Imagem grande", desc: info.message || "Confirmar?", confirmText: "Trazer imagem", onConfirm: async function () {
+            const r2 = await fetchWithTimeout("/clipboard/imagem?confirmar=1", { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 15000);
+            if (!r2.ok) return;
+            const b = await r2.blob();
+            document.getElementById("clip-img-preview").src = URL.createObjectURL(b);
+            document.getElementById("clip-img-preview-box").classList.remove("hidden");
+          } });
+          return;
+        }
+        if (!r.ok) { setResult("warn", "Sem imagem", "Nenhuma imagem encontrada no clipboard do PC."); return; }
+        const b = await r.blob();
+        document.getElementById("clip-img-preview").src = URL.createObjectURL(b);
+        document.getElementById("clip-img-dims").textContent = (r.headers.get("X-Image-Width") || "?") + "x" + (r.headers.get("X-Image-Height") || "?");
+        document.getElementById("clip-img-preview-box").classList.remove("hidden");
+      });
+      const cImgSend = document.getElementById("clip-img-send-btn");
+      const cImgInp = document.getElementById("clip-img-file-input");
+      if (cImgSend && cImgInp) {
+        cImgSend.addEventListener("click", function () { cImgInp.click(); });
+        cImgInp.addEventListener("change", async function () {
+          const f = cImgInp.files && cImgInp.files[0]; if (!f) return;
+          const tok = getToken(); if (!tok) return;
+          const bmp = await createImageBitmap(f);
+          const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height;
+          cv.getContext("2d").drawImage(bmp, 0, 0);
+          cv.toBlob(async function (blob) {
+            if (!blob) return;
+            const r = await fetchWithTimeout("/clipboard/imagem", { method: "POST", headers: { "X-Chulapito-Token": tok, "Content-Type": "image/png" }, body: blob }, 15000);
+            if (r.status === 409) {
+              const info = await r.json();
+              openModal({ variant: "warn", title: "Imagem grande", desc: info.message, confirmText: "Enviar mesmo assim", onConfirm: function () { fetchWithTimeout("/clipboard/imagem", { method: "POST", headers: { "X-Chulapito-Token": tok, "Content-Type": "image/png", "X-Confirm-Large": "1" }, body: blob }, 15000); } });
+              return;
+            }
+            const d = await r.json();
+            setResult(d.ok ? "ok" : "err", d.ok ? "Imagem copiada" : "Falha", d.message || d.error || "");
+          }, "image/png");
+          cImgInp.value = "";
+        });
+      }
+      const cImgClr = document.getElementById("clip-img-clear-btn");
+      if (cImgClr) cImgClr.addEventListener("click", function () { sendCommand("clipboard_imagem_limpar", null, cImgClr, { skipRefresh: true, skipUndo: true }); document.getElementById("clip-img-preview-box").classList.add("hidden"); });
+
+      /* Layouts de janelas */
+      async function fetchLayouts() {
+        const tok = getToken(); if (!tok) return;
+        try {
+          const r = await fetchWithTimeout("/layouts-janelas", { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 4000);
+          if (!r.ok) return;
+          const d = await r.json();
+          const list = document.getElementById("layouts-list");
+          const cnt = document.getElementById("layouts-count");
+          const items = d.layouts || [];
+          if (cnt) cnt.textContent = items.length + " salvos";
+          if (!list) return;
+          list.innerHTML = "";
+          items.forEach(function (it) {
+            const row = document.createElement("div"); row.className = "list-row";
+            const meta = document.createElement("div"); meta.innerHTML = "";
+            const nm = document.createElement("strong"); nm.textContent = it.nome;
+            const sb = document.createElement("div"); sb.className = "module-sub"; sb.textContent = it.janelas_count + " janelas · " + it.monitores_count + " monitor(es)";
+            meta.appendChild(nm); meta.appendChild(sb);
+            const acts = document.createElement("div"); acts.style.display = "flex"; acts.style.gap = "6px";
+            const rb = document.createElement("button"); rb.type = "button"; rb.className = "key btn-key is-accent-outline"; rb.textContent = "Restaurar"; rb.style.minHeight = "38px";
+            rb.addEventListener("click", async function () {
+              const res = await sendCommand("layout_restaurar", { id: it.id }, rb, { skipRefresh: true, skipUndo: true });
+              const sm = document.getElementById("layout-restore-summary");
+              if (sm && res && res.message) { sm.textContent = res.message; sm.classList.remove("hidden"); }
+            });
+            const db = document.createElement("button"); db.type = "button"; db.className = "key btn-key is-danger"; db.textContent = "Excluir"; db.style.minHeight = "38px";
+            db.addEventListener("click", async function () { await sendCommand("layout_excluir", { id: it.id }, db, { skipRefresh: true, skipUndo: true }); fetchLayouts(); });
+            acts.appendChild(rb); acts.appendChild(db);
+            row.appendChild(meta); row.appendChild(acts); list.appendChild(row);
+          });
+        } catch (e) {}
+      }
+      const laySave = document.getElementById("btn-layout-save");
+      if (laySave) laySave.addEventListener("click", async function () {
+        const inp = document.getElementById("layout-name-input");
+        const nm = inp ? inp.value.trim() : "";
+        if (!nm) return;
+        await sendCommand("layout_salvar", { nome: nm }, laySave, { skipRefresh: true, skipUndo: true });
+        if (inp) inp.value = ""; fetchLayouts();
+      });
+
+      /* Monitor externo DDC/CI */
+      async function fetchExtMonitorDdc() {
+        const tok = getToken(); if (!tok) return;
+        try {
+          const r = await fetchWithTimeout("/monitor-externo/ddc", { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 4000);
+          if (!r.ok) return;
+          const d = await r.json();
+          const b = document.getElementById("ext-mon-ddc-badge");
+          const n = document.getElementById("ext-mon-ddc-note");
+          const bs = document.getElementById("ext-mon-bright-slider");
+          const cs = document.getElementById("ext-mon-contrast-slider");
+          if (b) { b.textContent = d.supported ? "Suportado" : "Indisponível"; b.className = "tag " + (d.supported ? "ok" : "warn"); }
+          if (n) n.textContent = d.supported ? (d.nome || "Monitor externo pronto.") : (d.reason || "Monitor não aceitou DDC/CI pelo cabo de vídeo.");
+          if (bs) { bs.disabled = !d.supported; if (typeof d.brightness === "number") { bs.value = d.brightness; document.getElementById("ext-mon-bright-val").textContent = d.brightness + "%"; } }
+          if (cs) { cs.disabled = !d.supported; if (typeof d.contrast === "number") { cs.value = d.contrast; document.getElementById("ext-mon-contrast-val").textContent = d.contrast + "%"; } }
+        } catch (e) {}
+      }
+      const extBr = document.getElementById("ext-mon-bright-slider");
+      if (extBr) extBr.addEventListener("change", function () { sendCommand("monitor_externo_brilho", { valor: parseInt(extBr.value, 10) }, null, { skipRefresh: true, skipUndo: true }); });
+      const extCt = document.getElementById("ext-mon-contrast-slider");
+      if (extCt) extCt.addEventListener("change", function () { sendCommand("monitor_externo_contraste", { valor: parseInt(extCt.value, 10) }, null, { skipRefresh: true, skipUndo: true }); });
+      const extOff = document.getElementById("btn-ext-mon-off");
+      if (extOff) extOff.addEventListener("click", function () { sendCommand("monitor_externo_energia", { acao: "standby" }, extOff, { skipRefresh: true, skipUndo: true }); });
+      const extOn = document.getElementById("btn-ext-mon-on");
+      if (extOn) extOn.addEventListener("click", function () { sendCommand("monitor_externo_energia", { acao: "ligar" }, extOn, { skipRefresh: true, skipUndo: true }); });
+
+      /* Steam downloads */
+      async function fetchSteamDownloads() {
+        const tok = getToken(); if (!tok) return;
+        try {
+          const r = await fetchWithTimeout("/steam/downloads", { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 4000);
+          if (!r.ok) return;
+          const d = await r.json();
+          const mod = document.getElementById("steam-dl-module");
+          const list = document.getElementById("steam-dl-list");
+          const items = d.downloads || [];
+          if (mod) mod.classList.toggle("hidden", items.length === 0 && d.steam_aberto);
+          if (!list) return;
+          list.innerHTML = "";
+          if (!d.steam_aberto) { const p = document.createElement("div"); p.className = "module-sub"; p.textContent = d.mensagem; list.appendChild(p); return; }
+          items.forEach(function (it) {
+            const box = document.createElement("div"); box.className = "stack-gap";
+            const t = document.createElement("div"); t.style.fontWeight = "700"; t.textContent = it.nome + " · " + it.percent + "% (" + it.status_pt + ")";
+            const m = document.createElement("div"); m.className = "hw-meter";
+            const f = document.createElement("div"); f.className = "hw-meter-fill"; f.style.width = it.percent + "%";
+            m.appendChild(f); box.appendChild(t); box.appendChild(m); list.appendChild(box);
+          });
+        } catch (e) {}
+      }
+      const stDlRef = document.getElementById("btn-steam-dl-refresh");
+      if (stDlRef) stDlRef.addEventListener("click", fetchSteamDownloads);
+
+      /* OCR / IA Local */
+      async function fetchLocalAiStatus() {
+        const tok = getToken(); if (!tok) return;
+        try {
+          const r = await fetchWithTimeout("/ia-local/status", { headers: { "X-Chulapito-Token": tok }, cache: "no-store" }, 4000);
+          if (!r.ok) return;
+          const d = await r.json();
+          const tg = document.getElementById("ocr-mode-badge");
+          const aiBtn = document.getElementById("btn-ocr-ai");
+          if (tg) tg.textContent = d.ia_local_disponivel ? ("IA local: " + d.provedor_ativo) : "Somente OCR (IA opcional)";
+          if (aiBtn) aiBtn.disabled = !d.ia_local_disponivel;
+        } catch (e) {}
+      }
+      async function runScreenSummary(useAi) {
+        const res = await sendCommand("resumir_tela_local", { monitor: "principal", confirmado: true, usar_llm_local: useAi }, null, { skipRefresh: true, skipUndo: true });
+        if (res && res.ok) {
+          document.getElementById("ocr-result-text").textContent = res.summary || res.ocr_text || res.message || "Sem texto legível.";
+          document.getElementById("ocr-result-box").classList.remove("hidden");
+        }
+      }
+      const ocrRd = document.getElementById("btn-ocr-read"); if (ocrRd) ocrRd.addEventListener("click", function () { runScreenSummary(false); });
+      const ocrAi = document.getElementById("btn-ocr-ai"); if (ocrAi) ocrAi.addEventListener("click", function () { runScreenSummary(true); });
+
+      /* Health thresholds */
+      const hThrForm = document.getElementById("health-thresh-form");
+      if (hThrForm) hThrForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const cpu = parseInt((document.getElementById("thr-cpu-pct") || {}).value || "90", 10);
+        const gpu = parseInt((document.getElementById("thr-gpu-temp") || {}).value || "85", 10);
+        await sendCommand("saude_limites_configurar", { cpu_percent: cpu, gpu_temp_c: gpu }, null, { skipRefresh: true, skipUndo: true });
+      });
+
+      /* NFC / BT Trigger link + deep-link handler (#acao=<closed_id>) */
+      const nfcBtn = document.getElementById("btn-copy-nfc-link");
+      if (nfcBtn) nfcBtn.addEventListener("click", function () {
+        const act = (document.getElementById("bt-nfc-action-sel") || {}).value || "modo_cinema";
+        const url = window.location.origin + "/painel#acao=" + encodeURIComponent(act);
+        if (navigator.clipboard) navigator.clipboard.writeText(url).catch(function () {});
+        setResult("ok", "Link NFC copiado", "Cole na etiqueta NFC (sem token secreto).");
+      });
+      const ALLOWED_NFC_HASH = new Set(["modo_cinema", "modo_estudo", "modo_jogo", "modo_ps5", "modo_voltar_pc", "midia_play_pause", "capturar_tela", "bloquear", "clipe_salvar"]);
+      (function handleNfcHash() {
+        const h = window.location.hash || "";
+        if (!h.startsWith("#acao=")) return;
+        const act = decodeURIComponent(h.slice(6)).trim();
+        try { history.replaceState(null, "", window.location.pathname); } catch (e) {}
+        if (!ALLOWED_NFC_HASH.has(act) || !getToken()) return;
+        if (act === "bloquear") {
+          openModal({ variant: "warn", title: "Bloquear o PC?", desc: "Acionado via etiqueta NFC.", confirmText: "Bloquear", onConfirm: function () { sendCommand("bloquear", null, null, { skipRefresh: true, skipUndo: true }); } });
+        } else {
+          setTimeout(function () { sendCommand(act, null, null, { skipRefresh: true, skipUndo: true }); }, 400);
+        }
+      })();
 
       /* --- BOOT --- */
       renderWatchLists();

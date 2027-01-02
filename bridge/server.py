@@ -22,9 +22,20 @@ import download_manager
 import etapa3_features
 import etapa4_features
 import etapa_a_audio
+import clipboard_image
+import dualsense_hid
 import installer
 import mirror_stream
+import monitor_ddc
 import onboarding
+import phone_cam
+import physical_triggers
+import ps5_bridge
+import replay_buffer
+import screen_summary
+import travel_tab
+import upload_manager
+import window_layouts
 import screen_capture
 import updater
 import version
@@ -1879,6 +1890,11 @@ def build_live_state():
         "downloads_ativos": DOWNLOAD_MANAGER.active_count(),
         "gravacao_ativa": CAPTURE_MANAGER.get_recording_status(),
         "espelho": MIRROR_MANAGER.get_compact_state(),
+        "replay": REPLAY_MANAGER.get_status(),
+        "phone_cam": {"ativo": PHONE_CAM_MANAGER.get_status(PORT).get("ativo", False)},
+        "ps5": PS5_MANAGER.get_compact_state(),
+        "ps5_monitor_hint": PS5_MANAGER.is_monitor_hint_active(),
+        "aviso_monitor_ps5": ps5_bridge.PS5_MONITOR_HINT_MSG if PS5_MANAGER.is_monitor_hint_active() else "",
         "foco": FOCUS_MANAGER.get_compact_state(),
         "tela_viva": TELA_VIVA_STORE.get_compact_state(AMBIENT_DISPLAY.get_runtime_status()),
         "avisos_novos": ALERT_MANAGER.get_unread_count(),
@@ -1920,8 +1936,12 @@ SENSITIVE_HISTORY_COMMANDS = frozenset({
     "convidado_criar", "convidado_revogar",
     "pareamento_criar", "pareamento_cancelar", "onboarding_salvar",
     "espelho_iniciar", "espelho_parar", "espelho_pausar", "espelho_retomar",
-    "espelho_configurar", "espelho_ticket", "espelho_mover", "espelho_clicar",
+    "espelho_configurar", "espelho_ticket", "espelho_audio_alternar", "espelho_mover", "espelho_clicar",
     "espelho_arrastar", "espelho_rolar", "espelho_digitar", "espelho_tecla",
+    "clipboard_imagem_limpar", "upload_pasta_marcada_definir", "upload_abrir_seguro", "desfazer_upload",
+    "aba_viajante_enviar", "aba_viajante_ler", "resumir_tela_local",
+    "phone_cam_iniciar", "phone_cam_parar", "replay_iniciar", "replay_salvar", "replay_parar",
+    "gatilho_salvar", "ps5_configurar", "ps5_credencial_salvar", "ps5_credencial_remover", "ps5_acordar",
 })
 
 
@@ -2086,6 +2106,26 @@ def safe_history_summary(cmd_name, payload_res):
         return "espelho iniciado" if payload_res.get("ok") else "espelho nao iniciado"
     if cmd_name == "espelho_parar":
         return "espelho encerrado"
+    if cmd_name == "espelho_audio_alternar":
+        return "audio do espelho atualizado"
+    if cmd_name == "clipboard_imagem_limpar":
+        return "clipboard limpo"
+    if cmd_name == "aba_viajante_enviar":
+        return "aba enviada ao PC" if payload_res.get("ok") else "aba recusada"
+    if cmd_name == "aba_viajante_ler":
+        return "aba ativa lida" if payload_res.get("ok") else "aba ativa indisponivel"
+    if cmd_name == "resumir_tela_local":
+        return "resumo local gerado" if payload_res.get("ok") else "resumo nao gerado"
+    if cmd_name in ("phone_cam_iniciar", "phone_cam_parar"):
+        return "camera/mic remoto atualizado"
+    if cmd_name in ("replay_iniciar", "replay_salvar", "replay_parar"):
+        return "buffer/clipe atualizado"
+    if cmd_name in ("ps5_credencial_salvar", "ps5_credencial_remover", "ps5_configurar"):
+        return "ajuste local do PS5"
+    if cmd_name == "modo_ps5":
+        return "modo PS5 ativado"
+    if cmd_name == "modo_voltar_pc":
+        return "voltou ao modo PC"
     if cmd_name.startswith("espelho_"):
         return "acao do espelho"
     if cmd_name in ("tela_viva_configurar", "tela_viva_item_salvar", "tela_viva_item_excluir"):
@@ -4084,6 +4124,8 @@ def run_command(name, payload_data=None):
     if action == "atualizar_ponte":
         try:
             MIRROR_MANAGER.stop(reason="atualizacao")
+            REPLAY_MANAGER.stop(reason="atualizacao")
+            PHONE_CAM_MANAGER.stop(reason="atualizacao")
         except Exception:
             pass
         return BRIDGE_UPDATER.apply_update()
@@ -4100,6 +4142,8 @@ def run_command(name, payload_data=None):
         return MIRROR_MANAGER.configure(payload_data if isinstance(payload_data, dict) else {})
     if action == "espelho_ticket":
         return MIRROR_MANAGER.issue_fresh_ticket()
+    if action == "espelho_audio_alternar":
+        return MIRROR_MANAGER.toggle_audio(payload_data if isinstance(payload_data, dict) else {})
     if action in ("espelho_mover", "espelho_clicar", "espelho_arrastar", "espelho_rolar", "espelho_digitar", "espelho_tecla"):
         _m_map = {
             "espelho_mover": "move",
@@ -4110,6 +4154,223 @@ def run_command(name, payload_data=None):
             "espelho_tecla": "key",
         }
         return MIRROR_MANAGER.handle_input(_m_map[action], payload_data if isinstance(payload_data, dict) else {})
+
+    # --- v2.2.0 Stage 1: Clipboard Imagem, Upload Destinos, Layouts, Monitor DDC ---
+    if action == "clipboard_imagem_limpar":
+        return clipboard_image.clear_clipboard()
+    if action == "upload_pasta_marcada_definir":
+        raw_p = str((payload_data or {}).get("caminho", "")).strip()
+        st_u, res_u = UPLOAD_MANAGER.set_marked_dir(raw_p)
+        if st_u == 200:
+            with CONFIG_LOCK:
+                CONFIG["marked_upload_dir"] = res_u.pop("pasta_marcada_abs", "")
+                onboarding.atomic_write_json(CONFIG_PATH, CONFIG)
+        return st_u, res_u
+    if action == "upload_abrir_seguro":
+        return UPLOAD_MANAGER.open_uploaded_safe((payload_data or {}).get("id", ""))
+    if action == "desfazer_upload":
+        return UPLOAD_MANAGER.undo_upload((payload_data or {}).get("upload_id", (payload_data or {}).get("id", "")))
+    if action == "layout_salvar":
+        return LAYOUT_MANAGER.save_layout((payload_data or {}).get("nome", ""), (payload_data or {}).get("id"))
+    if action == "layout_restaurar":
+        fb = (payload_data or {}).get("fallback_principal", True)
+        return LAYOUT_MANAGER.restore_layout((payload_data or {}).get("id", ""), fallback_primary=bool(fb))
+    if action == "layout_excluir":
+        return LAYOUT_MANAGER.delete_layout((payload_data or {}).get("id", ""))
+    if action == "monitor_externo_brilho":
+        return EXT_MON_DDC.set_brightness((payload_data or {}).get("valor"))
+    if action == "monitor_externo_contraste":
+        return EXT_MON_DDC.set_contrast((payload_data or {}).get("valor"))
+    if action == "monitor_externo_energia":
+        return EXT_MON_DDC.set_power((payload_data or {}).get("acao", ""))
+    if action == "monitor_externo_restaurar":
+        return EXT_MON_DDC.restore_saved()
+
+    # --- v2.2.0 Stage 2: Replay, PhoneCam, Steam, Aba Viajante, OCR/IA, Saude, Chegada, Gatilhos ---
+    if action == "replay_iniciar":
+        return REPLAY_MANAGER.start(payload_data if isinstance(payload_data, dict) else {})
+    if action == "replay_salvar":
+        return REPLAY_MANAGER.save_clip(payload_data if isinstance(payload_data, dict) else {})
+    if action == "replay_parar":
+        return REPLAY_MANAGER.stop(reason="manual")
+    if action == "phone_cam_iniciar":
+        return PHONE_CAM_MANAGER.start(payload_data if isinstance(payload_data, dict) else {}, port=PORT)
+    if action == "phone_cam_parar":
+        return PHONE_CAM_MANAGER.stop(reason="manual")
+    if action == "steam_instalar":
+        return bridge_features.steam_open_uri_action("install", (payload_data or {}).get("appid", ""))
+    if action == "steam_validar":
+        return bridge_features.steam_open_uri_action("validate", (payload_data or {}).get("appid", ""))
+    if action == "steam_jogar":
+        return bridge_features.steam_open_uri_action("run", (payload_data or {}).get("appid", ""))
+    if action == "fechar_jogo_steam":
+        ginfo = bridge_features.detect_running_steam_game()
+        if not ginfo:
+            return 200, {"ok": True, "fechado": False, "message": "Nenhum jogo da Steam aberto agora."}
+        return 200, {"ok": True, "fechado": False, "jogo": str(ginfo), "message": f"Solicite o fechamento de {ginfo} pela janela ou use Apps e janelas."}
+    if action == "aba_viajante_enviar":
+        url_in = str((payload_data or {}).get("url", "")).strip()
+        ok_u, err_u, clean_u = travel_tab.validate_travel_url(url_in)
+        if not ok_u:
+            return 400, {"ok": False, "error": err_u}
+        mon_req = str((payload_data or {}).get("monitor", "principal")).strip().lower()
+        open_url_in_chrome_window(clean_u, target_monitor=mon_req)
+        return 200, {"ok": True, "message": "Aba aberta no Chrome do notebook."}
+    if action == "aba_viajante_ler":
+        def _find_chrome_hwnd():
+            fg = user32.GetForegroundWindow()
+            if fg and get_window_process_name(fg).lower() == "chrome.exe":
+                return int(fg)
+            found = []
+            def _cb(h, _lp):
+                if user32.IsWindowVisible(h) and not user32.IsIconic(h) and get_window_process_name(h).lower() == "chrome.exe":
+                    found.append(int(h))
+                    return False
+                return True
+            user32.EnumWindows(WNDENUMPROC(_cb), 0)
+            return found[0] if found else None
+        return travel_tab.read_active_chrome_tab_win32(
+            _find_chrome_hwnd,
+            get_window_title,
+            sensitive_check_fn=lambda t: bool(screen_capture.detect_sensitive_title(t)) if hasattr(screen_capture, "detect_sensitive_title") else False,
+        )
+    if action == "resumir_tela_local":
+        d = payload_data if isinstance(payload_data, dict) else {}
+        if not d.get("confirmado"):
+            return 409, {"ok": False, "needs_confirmation": True, "message": "Confirme para ler o texto da tela localmente."}
+        mon_k = str(d.get("monitor", "principal")).strip().lower()
+        mons = get_monitors()
+        target_m = next((m for m in mons if ((not m.get("primary")) if mon_k == "secundario" else m.get("primary"))), mons[0] if mons else None)
+        if not target_m:
+            return 404, {"ok": False, "error": "Monitor nao encontrado."}
+        rect_m = (int(target_m["left"]), int(target_m["top"]), int(target_m["width"]), int(target_m["height"]))
+        if hasattr(screen_capture, "_capture_rect_dib") and hasattr(screen_capture, "_encode_png_from_bgr24"):
+            ok_c, bgr_w, bgr_h, bgr_data = screen_capture._capture_rect_dib(*rect_m)
+            if not ok_c:
+                return 500, {"ok": False, "error": "Nao foi possivel capturar o monitor agora."}
+            png_bytes = screen_capture._encode_png_from_bgr24(bgr_w, bgr_h, bgr_data)
+        else:
+            return 501, {"ok": False, "error": "Captura indisponivel neste ambiente."}
+        ok_o, ocr_txt, err_o = screen_summary.extract_ocr_from_png_win32(png_bytes)
+        if not ok_o:
+            return 500, {"ok": False, "error": err_o}
+        if not d.get("usar_llm_local", True):
+            return 200, {"ok": True, "mode": "ocr_only", "local_llm_available": False, "ocr_text": ocr_txt, "summary": None, "message": "Texto extraído via OCR nativo do Windows."}
+        return 200, screen_summary.summarize_text_local(ocr_txt, action=str(d.get("acao", "resumo")), preferred_provider=d.get("provedor"), preferred_model=d.get("modelo"))
+    if action == "saude_limites_configurar":
+        ok_t, msg_t, cur_t = ALERT_MANAGER.set_thresholds(payload_data if isinstance(payload_data, dict) else {})
+        return (200 if ok_t else 400), {"ok": ok_t, "limiares": cur_t, "message": msg_t if ok_t else None, "error": None if ok_t else msg_t}
+    if action == "presenca_dispensar_sugestao":
+        ok_s, msg_s = PRESENCE_TRACKER.dismiss_suggestion()
+        return 200, {"ok": ok_s, "message": msg_s}
+    if action == "gatilho_salvar":
+        return TRIGGER_MANAGER.save_trigger(payload_data if isinstance(payload_data, dict) else {})
+    if action == "gatilho_executar":
+        return TRIGGER_MANAGER.execute_trigger((payload_data or {}).get("id", ""))
+    if action == "gatilho_excluir":
+        return TRIGGER_MANAGER.delete_trigger((payload_data or {}).get("id", ""))
+
+    # --- v2.2.0 Stage 3: PS5, DualSense, Modo PS5 / Voltar ao PC ---
+    if action == "ps5_atualizar":
+        st_p = PS5_MANAGER.get_full_status(force=True)
+        return 200, {**st_p, "message": f"Status do PS5 atualizado: {st_p['estado']}."}
+    if action == "ps5_configurar":
+        return PS5_MANAGER.configure(payload_data if isinstance(payload_data, dict) else {})
+    if action == "ps5_credencial_salvar":
+        return PS5_MANAGER.save_local_credential(payload_data if isinstance(payload_data, dict) else {})
+    if action == "ps5_credencial_remover":
+        return PS5_MANAGER.remove_local_credential()
+    if action == "ps5_acordar":
+        return PS5_MANAGER.wake()
+    if action == "ps5_repouso":
+        return 200, {
+            "ok": True,
+            "suportado_diretamente": False,
+            "message": "O PS5 não aceita comando local direto de repouso pela rede. Use o DualSense (botão PS → Energia → Modo de repouso) ou o app PS Remote Play.",
+        }
+    if action == "ps5_abrir_jogo":
+        return 200, {
+            "ok": True,
+            "suportado_diretamente": False,
+            "ps_app_android_intent": ps5_bridge.PS_APP_ANDROID_INTENT,
+            "message": "Para abrir um jogo à distância, use o PlayStation App oficial ou o PS Remote Play.",
+        }
+    if action == "ps5_tracker_salvar":
+        return PS5_MANAGER.save_tracker(payload_data if isinstance(payload_data, dict) else {})
+    if action == "ps5_tracker_excluir":
+        return PS5_MANAGER.delete_tracker_item((payload_data or {}).get("id", ""))
+    if action == "ps5_midia_importar":
+        return PS5_MANAGER.import_usb_media()
+    if action == "ps5_limpar_aviso_monitor":
+        PS5_MANAGER.set_monitor_hint(False)
+        return 200, {"ok": True, "ps5_monitor_hint": False, "message": "Aviso do 2º monitor limpo."}
+    if action == "modo_ps5":
+        prev_br = win_system.get_internal_brightness().get("value")
+        try:
+            prev_vol = win_audio.get_audio_state().get("percent")
+        except Exception:
+            prev_vol = None
+        prev_eq = PEACE_MANAGER.get_public_state().get("perfil_ativo")
+        with SCENE_LOCK:
+            prev_scene = ACTIVE_SCENE
+        PS5_MANAGER.set_restore_snapshot({
+            "scene": prev_scene,
+            "brightness": prev_br,
+            "volume": prev_vol,
+            "eq_perfil": prev_eq,
+        })
+        capture_undo_snapshot("modo_ps5")
+        win_system.apply_min_internal_brightness()
+        win_system.pause_spotify_if_playing()
+        try:
+            AUDIO_REGISTRY.sync_outputs(win_audio.list_render_endpoints())
+            p40_id, _ = AUDIO_REGISTRY.get_p40i_a2dp_endpoint()
+            if p40_id:
+                PEACE_MANAGER.apply_profile("jogo", active_output_id=p40_id, is_p40i_connected=True, peace_running=bool(snapshot_processes().get("peace.exe")))
+        except Exception:
+            pass
+        ALERT_MANAGER.set_scene_silenced(True, reason="modo_ps5")
+        PS5_MANAGER.set_monitor_hint(True)
+        AMBIENT_DISPLAY.notify_activity_hide("modo_ps5 ativo")
+        with SCENE_LOCK:
+            ACTIVE_SCENE = "modo_ps5"
+        return 200, {
+            "ok": True,
+            "cena_ativa": "modo_ps5",
+            "ps5_monitor_hint": True,
+            "instrucao_hdmi": ps5_bridge.PS5_HDMI_SWITCH_ENTER_MSG,
+            "message": ps5_bridge.PS5_HDMI_SWITCH_ENTER_MSG,
+        }
+    if action == "modo_voltar_pc":
+        snap_ps5 = PS5_MANAGER.pop_restore_snapshot() or {}
+        if isinstance(snap_ps5.get("brightness"), int):
+            win_system.set_internal_brightness(snap_ps5["brightness"])
+        else:
+            win_system.restore_internal_brightness()
+        if isinstance(snap_ps5.get("volume"), int):
+            try:
+                win_audio.set_volume_percent(snap_ps5["volume"])
+            except Exception:
+                pass
+        prev_eq = snap_ps5.get("eq_perfil")
+        if prev_eq and prev_eq != "jogo":
+            try:
+                AUDIO_REGISTRY.sync_outputs(win_audio.list_render_endpoints())
+                p40_id, _ = AUDIO_REGISTRY.get_p40i_a2dp_endpoint()
+                if p40_id:
+                    PEACE_MANAGER.apply_profile(prev_eq, active_output_id=p40_id, is_p40i_connected=True, peace_running=bool(snapshot_processes().get("peace.exe")))
+            except Exception:
+                pass
+        ALERT_MANAGER.set_scene_silenced(False)
+        with SCENE_LOCK:
+            ACTIVE_SCENE = "normal"
+        return 200, {
+            "ok": True,
+            "cena_ativa": "normal",
+            "ps5_monitor_hint": False,
+            "instrucao_hdmi": ps5_bridge.PS5_HDMI_SWITCH_EXIT_MSG,
+            "message": ps5_bridge.PS5_HDMI_SWITCH_EXIT_MSG,
+        }
 
     if action == "diagnostico_resolver":
         acao = str((payload_data or {}).get("acao") or "").strip()
@@ -5014,6 +5275,9 @@ class Handler(BaseHTTPRequestHandler):
         return secrets.compare_digest(sent.encode("utf-8"), TOKEN.encode("utf-8"))
 
     def do_GET(self):
+        if onboarding.is_funnel_request(self):
+            self.send_json(403, {"ok": False, "error": "Conexao publica bloqueada. Use apenas a rede privada."})
+            return
         path = urllib.parse.urlsplit(self.path).path
         if path == "/health":
             self.send_json(200, {"ok": True, "service": "chulapito-pc-bridge", "version": APP_VERSION})
@@ -5370,10 +5634,163 @@ class Handler(BaseHTTPRequestHandler):
             force_chk = str(qs_u.get("forcar", ["0"])[0]).strip() in ("1", "true", "sim")
             self.send_json(200, BRIDGE_UPDATER.check_for_update(force=force_chk))
             return
+        # --- v2.2.0 GET Routes ---
+        if path in ("/clipboard/imagem", "/upload/destinos", "/layouts-janelas", "/monitor-externo/ddc", "/replay/status", "/phonecam/status", "/steam/downloads", "/aba-ativa", "/ia-local/status", "/gatilhos", "/ps5", "/ps5/midia"):
+            qs_v = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if any(k in qs_v for k in ("token", "ticket", "key", "auth", "code", "codigo", "session", "secret")):
+                self.send_json(400, {"ok": False, "error": "nao envie chave ou ticket pela URL"})
+                return
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            if path == "/clipboard/imagem":
+                meta_only = str(qs_v.get("meta", ["0"])[0]) in ("1", "true")
+                conf_lg = str(qs_v.get("confirmar", ["0"])[0]) in ("1", "true")
+                st_c, out_c, hdrs_c = clipboard_image.read_clipboard_image(confirm_large=conf_lg, meta_only=meta_only)
+                if isinstance(out_c, bytes):
+                    self.send_response(st_c)
+                    for hk, hv in hdrs_c.items():
+                        self.send_header(hk, hv)
+                    self.send_header("Content-Length", str(len(out_c)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.end_headers()
+                    self.wfile.write(out_c)
+                else:
+                    self.send_json(st_c, out_c)
+                return
+            if path == "/upload/destinos":
+                self.send_json(200, UPLOAD_MANAGER.get_destinations_info())
+                return
+            if path == "/layouts-janelas":
+                self.send_json(200, LAYOUT_MANAGER.list_layouts())
+                return
+            if path == "/monitor-externo/ddc":
+                self.send_json(200, EXT_MON_DDC.get_status())
+                return
+            if path == "/replay/status":
+                self.send_json(200, REPLAY_MANAGER.get_status())
+                return
+            if path == "/phonecam/status":
+                self.send_json(200, PHONE_CAM_MANAGER.get_status(PORT))
+                return
+            if path == "/steam/downloads":
+                steam_on = bool(snapshot_processes().get("steam.exe"))
+                self.send_json(200, bridge_features.get_steam_downloads_status(steam_running=steam_on))
+                return
+            if path == "/aba-ativa":
+                st_t, res_t = run_command("aba_viajante_ler", {})
+                self.send_json(st_t, res_t)
+                return
+            if path == "/ia-local/status":
+                self.send_json(200, screen_summary.probe_local_ai_status())
+                return
+            if path == "/gatilhos":
+                self.send_json(200, TRIGGER_MANAGER.list_triggers())
+                return
+            if path == "/ps5":
+                force_p = str(qs_v.get("forcar", ["0"])[0]) in ("1", "true")
+                self.send_json(200, PS5_MANAGER.get_full_status(force=force_p))
+                return
+            if path == "/ps5/midia":
+                self.send_json(200, PS5_MANAGER.list_media())
+                return
+        if path.startswith("/ps5/midia/"):
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            mid = path.split("/ps5/midia/", 1)[1].strip()
+            fp = PS5_MANAGER.resolve_media_path(mid)
+            if not fp:
+                self.send_json(404, {"ok": False, "error": "midia nao encontrada"})
+                return
+            ct_map = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm"}
+            data_m = fp.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", ct_map.get(fp.suffix.lower(), "application/octet-stream"))
+            self.send_header("Content-Length", str(len(data_m)))
+            self.send_header("Cache-Control", "private, max-age=3600")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data_m)
+            return
+        if path == "/phonecam/ws":
+            qs_pc = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if any(k in qs_pc for k in ("token", "ticket", "key", "auth", "code", "codigo")):
+                self.send_json(400, {"ok": False, "error": "nao envie chave ou ticket pela URL"})
+                return
+            origin = str(self.headers.get("Origin") or "").strip()
+            host_hdr = str(self.headers.get("Host") or "").strip().lower()
+            if origin and urllib.parse.urlsplit(origin).netloc.lower() != host_hdr:
+                self.send_json(403, {"ok": False, "error": "origem nao permitida"})
+                return
+            ws_key = str(self.headers.get("Sec-WebSocket-Key") or "").strip()
+            if str(self.headers.get("Upgrade") or "").strip().lower() != "websocket" or not ws_key:
+                self.send_json(400, {"ok": False, "error": "cabecalhos WebSocket invalidos"})
+                return
+            accept_val = mirror_stream.ws_compute_accept(ws_key)
+            resp = (
+                "HTTP/1.1 101 Switching Protocols\r\n"
+                "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+                f"Sec-WebSocket-Accept: {accept_val}\r\n"
+                "Cache-Control: no-store\r\n\r\n"
+            ).encode("ascii")
+            self.protocol_version = "HTTP/1.1"
+            self.close_connection = True
+            self.connection.sendall(resp)
+            PHONE_CAM_MANAGER.serve_websocket(self.connection)
+            return
+        if path in ("/phonecam/feed.mjpeg", "/phonecam/local-preview"):
+            if not onboarding.is_strict_direct_localhost(self, PORT):
+                self.send_json(403, {"ok": False, "error": "Acesso local exclusivo deste notebook."})
+                return
+            qs_f = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if not PHONE_CAM_MANAGER.validate_feed_key(str(qs_f.get("k", [""])[0])):
+                self.send_json(410, {"ok": False, "error": "Sessao de camera encerrada ou chave invalida."})
+                return
+            if path == "/phonecam/local-preview":
+                key_esc = urllib.parse.quote(str(qs_f.get("k", [""])[0]))
+                html_b = f"<!DOCTYPE html><html><body style='margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh'><img src='/phonecam/feed.mjpeg?k={key_esc}' style='max-width:100%;max-height:100%'/></body></html>".encode("utf-8")
+                self.send_html(200, html_b)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                while PHONE_CAM_MANAGER.validate_feed_key(str(qs_f.get("k", [""])[0])):
+                    jpg = PHONE_CAM_MANAGER.get_latest_jpeg(wait_timeout=1.0)
+                    if jpg:
+                        self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n")
+                        self.wfile.flush()
+                    time.sleep(0.03)
+            except Exception:
+                pass
+            return
         self.send_json(404, {"ok": False, "error": "rota nao encontrada"})
 
     def do_POST(self):
+        if onboarding.is_funnel_request(self):
+            self.send_json(403, {"ok": False, "error": "Conexao publica bloqueada. Use apenas a rede privada."})
+            return
         path = urllib.parse.urlsplit(self.path).path
+        if path == "/clipboard/imagem":
+            if not self.authorized():
+                self.send_json(401, {"ok": False, "error": "token invalido"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                self.send_json(400, {"ok": False, "error": "Content-Length invalido"})
+                return
+            if length <= 0 or length > clipboard_image.MAX_CLIPBOARD_PNG_BYTES:
+                self.send_json(413 if length > clipboard_image.MAX_CLIPBOARD_PNG_BYTES else 400, {"ok": False, "error": "Tamanho de imagem invalido (max 10 MB)."})
+                return
+            raw_img = self.rfile.read(length)
+            conf_lg = self.headers.get("X-Confirm-Large", "0") == "1"
+            st_i, res_i = clipboard_image.write_clipboard_image(raw_img, confirm_large=conf_lg)
+            self.send_json(st_i, res_i)
+            return
         if path == "/setup/bootstrap":
             if not onboarding.is_strict_direct_localhost(self, PORT):
                 self.send_json(403, {"ok": False, "error": "A configuracao automatica inicial funciona somente direto neste notebook."})
@@ -5482,7 +5899,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             raw_bytes = self.rfile.read(length)
             raw_fname = self.headers.get("X-File-Name", "")
-            status, payload = sanitize_and_save_upload(raw_fname, raw_bytes)
+            dest_hdr = self.headers.get("X-Upload-Destination", "").strip().lower()
+            if dest_hdr:
+                conf_open = self.headers.get("X-Confirm-Open", "0") == "1"
+                status, payload = UPLOAD_MANAGER.save_upload(raw_fname, raw_bytes, destination=dest_hdr, confirm_open=conf_open)
+            else:
+                status, payload = sanitize_and_save_upload(raw_fname, raw_bytes)
             self.send_json(status, payload)
             return
         if path != "/command":
@@ -5526,6 +5948,7 @@ class Handler(BaseHTTPRequestHandler):
             "espelho_retomar",
             "espelho_configurar",
             "espelho_ticket",
+            "espelho_audio_alternar",
             "espelho_mover",
             "espelho_clicar",
             "espelho_arrastar",
@@ -5553,6 +5976,34 @@ def _get_active_scene_name():
     with SCENE_LOCK:
         return ACTIVE_SCENE
 
+PS5_MANAGER = ps5_bridge.PS5Manager(
+    data_dir=DATA_DIR,
+    downloads_dir=DOWNLOADS_DIR,
+    dualsense_fn=dualsense_hid.read_dualsense_batteries,
+    restrict_acl_fn=onboarding.restrict_token_file_acl,
+)
+UPLOAD_MANAGER = upload_manager.UploadDestinationManager(
+    downloads_dir=DOWNLOADS_DIR,
+    blocked_exts=BLOCKED_FILE_EXTENSIONS,
+    bridge_dirs=[BASE, DATA_DIR],
+    marked_dir=CONFIG.get("marked_upload_dir", ""),
+)
+LAYOUT_MANAGER = window_layouts.WindowLayoutManager(
+    store_path=DATA_DIR / "layouts_janelas.json",
+    get_monitors_fn=get_monitors,
+)
+EXT_MON_DDC = monitor_ddc.ExternalMonitorController(get_monitors_fn=get_monitors)
+REPLAY_MANAGER = replay_buffer.ReplayBufferManager(
+    base_dir=BASE,
+    capture_manager=CAPTURE_MANAGER,
+    get_monitors_fn=get_monitors,
+)
+PHONE_CAM_MANAGER = phone_cam.PhoneCamManager()
+TRIGGER_MANAGER = physical_triggers.PhysicalTriggerManager(
+    store_path=DATA_DIR / "gatilhos_fisicos.json",
+    run_command_fn=run_command,
+)
+
 MIRROR_MANAGER = mirror_stream.MirrorManager(
     base_dir=BASE,
     get_monitors_fn=get_monitors,
@@ -5565,7 +6016,9 @@ MIRROR_MANAGER = mirror_stream.MirrorManager(
     send_virtual_key_combo_fn=send_virtual_key_combo,
     history_fn=win_system.record_history,
     max_text_chars=CONFIG_MAX_TEXT_CHARS,
+    get_ps5_monitor_hint_fn=PS5_MANAGER.is_monitor_hint_active,
 )
+MIRROR_MANAGER.set_frame_tee(REPLAY_MANAGER.push_frame)
 ROUTINE_MANAGER = bridge_features.RoutineManager(run_command, alert_manager=ALERT_MANAGER)
 WAKE_MONITOR = wake_monitor.WakeMonitor(
     alert_manager=ALERT_MANAGER,
@@ -5587,7 +6040,7 @@ def _ambient_should_hide(ambient_hwnd):
         return "streaming aberto no segundo monitor"
     with SCENE_LOCK:
         sc = ACTIVE_SCENE
-    if sc in ("modo_cinema", "modo_jogo", "modo_jogo_celular"):
+    if sc in ("modo_cinema", "modo_jogo", "modo_jogo_celular", "modo_ps5"):
         return f"cena {sc} ativa"
     game_dir = bridge_features.detect_running_steam_game()
     if game_dir:
@@ -5749,6 +6202,7 @@ def _get_batteries_full():
         notebook_bat=win_system.get_battery_info(),
         bt_devices=win_system.get_bluetooth_batteries(),
         xinput_controllers=win_system.get_xinput_batteries(),
+        dualsense_controllers=dualsense_hid.read_dualsense_batteries(),
     )
 
 
@@ -5905,6 +6359,8 @@ if __name__ == "__main__":
     finally:
         PAIRING_MANAGER.cleanup_pending_file()
         MIRROR_MANAGER.shutdown()
+        REPLAY_MANAGER.stop(reason="servidor_encerrado")
+        PHONE_CAM_MANAGER.stop(reason="servidor_encerrado")
         AMBIENT_DISPLAY.stop()
         WAKE_MONITOR.stop()
         ALERT_MANAGER.stop()

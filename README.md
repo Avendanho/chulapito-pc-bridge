@@ -21,7 +21,7 @@ Você **não** precisa instalar Python, editar arquivo de configuração nem ent
 
 ### 1. Baixe o pacote único para Windows
 Acesse a página de [**Releases no GitHub**](https://github.com/Avendanho/chulapito-pc-bridge/releases/latest) e baixe:
-- **`ChulapitoPCBridge-Setup-2.1.0-Windows-x64.exe`** *(recomendado — já traz tudo embutido: Python 3.12 oficial assinado pela PSF e helper nativo H.264 do Espelho)*
+- **`ChulapitoPCBridge-Setup-2.2.0-Windows-x64.exe`** *(recomendado — já traz tudo embutido: Python 3.12 oficial assinado pela PSF e helper nativo H.264 + áudio WASAPI loopback do Espelho)*
 - Confira o arquivo `SHA256SUMS.txt` se quiser validar a integridade.
 
 > **Sobre o aviso do Windows (SmartScreen):** como este projeto é gratuito e não usa certificado pago de assinatura de código, o Windows pode mostrar *"O Windows protegeu o computador"*. Clique em **Mais informações → Executar assim mesmo**. O instalador não pede permissão de administrador.
@@ -60,7 +60,12 @@ No passo final do assistente:
 | Componente | Status | Para que serve |
 | :--- | :---: | :--- |
 | **Pacote Windows (`Setup.exe`)** | Incluído | Tudo que a ponte precisa (Python 3.12 Embeddable oficial + ponte + painel web + helper nativo H.264) |
-| **Espelho em tempo real (`Espelho`)** | Incluído | Ver e controlar Notebook, 2º monitor ou Os dois lado a lado direto no navegador |
+| **Espelho em tempo real (`Espelho`)** | Incluído | Ver e controlar Notebook, 2º monitor ou Os dois lado a lado direto no navegador (áudio WASAPI loopback opcional) |
+| **Replay / Clipe instantâneo (30s/60s)** | Incluído | Anel H.264 em RAM (limite 48 MB) com muxer MP4 *Fast-Start* nativo |
+| **Tela de apoio (`#apoio`)** | Incluído | Painel OLED `#000000` em paisagem com relógio, Spotify, tarefas, PC/PS5 e Wake Lock |
+| **Integração PlayStation 5 (local)** | Opcional | Descoberta DDP (UDP 9302), despertar c/ credencial local opcional, **Modo PS5 / Voltar ao PC**, DualSense HID e tracker manual |
+| **Celular como webcam (`OBS`)** | Opcional | Opt-in explícito com indicador nos dois lados (requer câmera virtual no Windows) |
+| **Resumo de tela local (OCR + LLM)** | Incluído / Opcional | Windows OCR `pt-BR` nativo + suporte opcional a Ollama / LM Studio em `127.0.0.1` |
 | **Painel Web instalável (PWA)** | Incluído (recomendado) | 100% das funções no celular e PC, sem loja de apps |
 | **Convite de convidado (QR)** | Incluído | Controle temporário só de volume e mídia, sem instalar nada |
 | **Atualizador com backup e rollback** | Incluído | Atualiza o pacote inteiro em 1 clique e volta sozinho se algo falhar |
@@ -73,7 +78,7 @@ No passo final do assistente:
 
 ## Segurança em linguagem simples
 
-- **Só na sua rede privada:** a ponte escuta apenas dentro do próprio notebook (`127.0.0.1`) e é acessada pelo celular exclusivamente através do seu Tailscale privado (`HTTPS`). Nenhuma porta é aberta na internet e o Funnel público nunca é usado.
+- **Só na sua rede privada:** a ponte escuta apenas dentro do próprio notebook (`127.0.0.1`) e é acessada pelo celular exclusivamente através do seu Tailscale privado (`HTTPS`). Nenhuma porta é aberta na internet e tráfego `Tailscale Funnel` é bloqueado globalmente (`403`).
 - **Chave privada protegida:** gerada automaticamente na instalação com permissão exclusiva do seu usuário no Windows (`token.txt`). Nunca vai para logs, backups, URL ou QR Code.
 - **Pareamento seguro por QR:** o QR Code usa um código temporário de uso único (3 minutos) no fragmento `#parear=` — sua chave fixa nunca aparece em links.
 - **Lista fechada de ações:** o painel nunca aceita comandos livres de terminal vindos da rede e não usa `shell=True`. Ações que fecham apps, desligam, reiniciam ou atualizam sempre pedem confirmação.
@@ -98,7 +103,17 @@ No passo final do assistente:
 
 - **Assistente inicial em 5 passos** dentro do painel (nome do notebook, detecção automática dos apps instalados, modos prontos, teste seguro e QR Code do celular).
 - **Diagnóstico em 1 botão (`Conferir tudo`)**: checa ponte, rede privada, chave, painel, apps, inicialização automática e **Espelho de tela** (7 itens) em português simples, com botão **Resolver** sem códigos técnicos crus.
-- **Painel PWA em 11 seções (`chulapito-shell-v25`)** com barra lateral retrátil (fundo desfocado e escurecido ao abrir no celular/PWA estreito), guarda contra clique acidental ao rolar, faixa de estado ao vivo, *Undo* imediato sem loop e tema escuro/claro.
+- **Painel PWA em 13 seções (`chulapito-shell-v26`)** com barra lateral retrátil (fundo desfocado e escurecido ao abrir no celular/PWA estreito), guarda contra clique acidental ao rolar, faixa de estado ao vivo, *Undo* imediato sem loop e tema escuro/claro.
+- **Novidades da `v2.2.0` (23 incrementos + PS5 sem automação de switch HDMI):**
+  - **Áudio do PC no Espelho (WASAPI loopback)** opcional, com volume separado, mudo rápido e indicador visível (nunca captura microfone).
+  - **Buffer de clipe / Replay (30s ou 60s)** em anel H.264 na RAM (limite 48 MB) com muxer MP4 *Fast-Start* nativo em stdlib.
+  - **Celular como webcam (`Opcional`)**, **Tela de apoio OLED (`#apoio`)** em paisagem (`15s` polling + Wake Lock) e **Clipboard de imagem 2 vias** (prévia, limite e confirmação acima de 2 MB).
+  - **Envio de arquivo com destino escolhido** (`Downloads\Chulapito`, Área de trabalho, pasta marcada ou abrir agora seguro), **salvar e restaurar layouts de janelas** (sem fechar apps), **controle DDC/CI do monitor externo** (brilho, contraste e energia — nunca VCP `0x60`), **downloads da Steam ao vivo** (`.acf`), **Aba viajante** (HTTPS anti-SSRF + UIA de janela única), **Resumo de tela local** (Windows OCR `pt-BR` + IA local `127.0.0.1` opcional), **alertas de saúde configuráveis**, **sugestão de chegada** (sem executar sozinho) e **gatilhos BT/NFC** (`#acao=<id>`, sem token na tag).
+  - **PlayStation 5 (local, sem automação do switch HDMI Anker):** descoberta UDP 9302 DDP, despertar com credencial numérica local opcional (nunca senha PSN/cookie/NPSSO), **Modo PS5** (brilho interno mínimo, pausa Spotify, EQ P40i `jogo`, silencia avisos não urgentes, oculta Tela Viva e exibe lembrete manual do switch), **Voltar ao PC**, bateria do DualSense via HID (`VID 0x054C` quando conectado ao PC), tracker manual e importação segura de capturas USB (`PS5\CREATE`).
+
+| PlayStation 5 (celular) | Tela de apoio OLED (paisagem) | Áudio, Replay e Webcam | Troca, Imagem e OCR |
+| :---: | :---: | :---: | :---: |
+| ![PlayStation 5 no celular](docs/imagens/v22-ps5-celular.png) | ![Tela de apoio OLED em paisagem](docs/imagens/v22-apoio-paisagem.png) | ![Áudio, Replay e Webcam no Espelho](docs/imagens/v22-espelho-audio-replay.png) | ![Envio com destino, imagem e OCR](docs/imagens/v22-trocar-imagem-ocr.png) |
 - **Espelho em tempo real dos dois monitores (`v2.1.0`)**:
   - Escolha **Notebook**, **2º monitor** ou **Os dois** lado a lado respeitando o layout real do Windows e DPI misto;
   - Abre sempre em **Somente olhar** (bloqueado no servidor com `403`); em **Controlar**, oferece clique, clique direito por toque longo, arrasto (soltura automática ao desconectar/ocioso), rolagem de 2 dedos, zoom por pinça local, tela cheia e teclado virtual de lista fechada;
@@ -124,6 +139,9 @@ No passo final do assistente:
 - **Telas protegidas do Windows:** tela de bloqueio e janelas UAC não podem ser capturadas sem elevação; o Espelho pausa automaticamente com aviso claro até você desbloquear no notebook.
 - **Acordar por Wi-Fi:** não há botão de acordar pela rede porque muitos notebooks Windows (mesmo com WoL/WoWLAN ativos na BIOS) não respondem de forma confiável fora do cabo. Se o notebook estiver dormindo, o painel mostra tela amigável e volta sozinho assim que você acordá-lo.
 - **Desinstalação não mexe em `Downloads\Chulapito`:** seus arquivos baixados e capturas pessoais ficam seguros lá.
+- **Switch HDMI manual / DDC/CI:** a ponte não tenta trocar entrada de monitor (`VCP 0x60`), não usa HDMI CEC e não depende de robô físico. Se o monitor externo estiver atrás de um switch HDMI que bloqueia DDC/CI (ex.: Samsung UJ59 atrás de switch Anker), o painel informa com honestidade e não finge controle.
+- **PlayStation 5 e DualSense:** o firmware local do PS5 não informa jogo atual, progresso de download, SSD ou amigos pela rede local (para isso existe o tracker manual e a importação USB `PS5\CREATE`). A bateria do DualSense só pode ser lida quando o controle está conectado diretamente ao PC (USB/Bluetooth).
+- **Câmera do celular e IA local:** ambos são opcionais; aparecer em chamadas (Discord/Meet) requer câmera virtual instalada no Windows (ex.: OBS Virtual Camera), e sem Ollama/LM Studio local em `127.0.0.1` o resumo usa apenas Windows OCR `pt-BR`.
 - **Discord:** por segurança, a ponte não guarda senha nem token do Discord; o controle depende de atalhos globais configurados no próprio app.
 - **Desgaste de bateria e temperatura de CPU:** alguns notebooks só liberam esses números em leitura completa dependendo do driver/BIOS; quando indisponível, o painel informa com honestidade.
 
@@ -162,7 +180,7 @@ python scripts\build_release.py --out dist --verify
 - `scripts/build_release.py` — empacotador reproduzível com Python 3.12.10 Embeddable oficial
 - `web/` — painel PWA (`painel.html`, `sw.js`, `manifest.webmanifest`, `convidado.html`, ícones)
 - `android/` — código-fonte do app companheiro opcional (sem APK, sem chaves)
-- `tests/` — suíte automatizada (`90` testes cobrindo segurança, onboarding, atualizador, rollback, desinstalação e os 16 cenários do Espelho)
+- `tests/` — suíte automatizada (`103` testes cobrindo segurança, onboarding, atualizador, rollback, desinstalação, Espelho e toda a suíte `v2.2.0` incl. isolamento de convidado e bloqueio global de Funnel)
 - `docs/arquitetura-e-seguranca.md` — detalhes técnicos de arquitetura e modelo de ameaça
 
 ---

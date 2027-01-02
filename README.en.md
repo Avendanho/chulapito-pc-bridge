@@ -21,7 +21,7 @@ You do **not** need to install Python, edit config files, or understand ports or
 
 ### 1. Download the single Windows installer
 Go to [**GitHub Releases**](https://github.com/Avendanho/chulapito-pc-bridge/releases/latest) and download:
-- **`ChulapitoPCBridge-Setup-2.1.0-Windows-x64.exe`** *(recommended — bundles the official PSF-signed Python 3.12 Embeddable runtime and the native H.264 screen-mirroring helper)*
+- **`ChulapitoPCBridge-Setup-2.2.0-Windows-x64.exe`** *(recommended — bundles the official PSF-signed Python 3.12 Embeddable runtime and the native H.264 + WASAPI loopback mirror helper)*
 - Optionally verify the download against `SHA256SUMS.txt`.
 
 > **About Windows SmartScreen:** because this open-source project does not use a paid code-signing certificate, Windows may show *"Windows protected your PC"*. Click **More info → Run anyway**. No administrator privileges (UAC) are required.
@@ -60,7 +60,12 @@ On the last wizard step:
 | Component | Status | Purpose |
 | :--- | :---: | :--- |
 | **Windows Installer (`Setup.exe`)** | Included | Everything required (official Python 3.12 Embeddable + bridge + web UI + native H.264 mirror helper) |
-| **Real-Time Screen Mirror (`Espelho`)** | Included | Live view/control of Laptop, 2nd monitor, or Both side-by-side over private WebSocket + WebCodecs |
+| **Real-Time Screen Mirror (`Espelho`)** | Included | Live view/control of Laptop, 2nd monitor, or Both side-by-side over private WebSocket + WebCodecs (optional WASAPI loopback audio) |
+| **Instant Replay Clip (30s/60s)** | Included | H.264 RAM ring buffer (48 MB cap) with stdlib Fast-Start MP4 muxer |
+| **Companion Display (`#apoio`)** | Included | Pure `#000000` OLED landscape desk stand with clock, Spotify, tasks, PC/PS5 pills, and Wake Lock |
+| **PlayStation 5 (local LAN)** | Optional | DDP discovery (UDP 9302), optional local credential wake, **PS5 / Back to PC** modes, DualSense HID battery, manual tracker |
+| **Phone Webcam (`OBS`)** | Optional | Explicit opt-in with live indicators on both ends (requires Windows virtual camera driver) |
+| **Local Screen Summary (OCR + LLM)** | Included / Optional | Native Windows `pt-BR` OCR + optional `127.0.0.1` Ollama / LM Studio |
 | **Installable Web Panel (PWA)** | Included (recommended) | 100% of features on phone & desktop, no app store needed |
 | **Temporary Guest QR** | Included | Volume & media only, zero install required |
 | **Unified Updater (backup + rollback)** | Included | One-click update with automatic rollback on failure |
@@ -73,7 +78,7 @@ On the last wizard step:
 
 ## Security in plain language
 
-- **Private network only:** the bridge binds strictly to `127.0.0.1` and is reachable from your phone only through private Tailscale HTTPS (`serve`, never public `funnel`, zero router port forwards).
+- **Private network only:** the bridge binds strictly to `127.0.0.1` and is reachable from your phone only through private Tailscale HTTPS (`serve`, zero router port forwards; `Tailscale Funnel` traffic is globally blocked with `403`).
 - **Protected key:** generated locally with user-only NTFS ACL (`icacls` SID grant). Never logged, backed up, or placed in URLs/QRs.
 - **Single-use QR pairing:** uses a short-lived `#parear=` URL fragment (never sent to HTTP servers or logs).
 - **Closed command allowlist:** zero arbitrary shell execution, zero `shell=True`, confirmations required for destructive actions.
@@ -81,6 +86,19 @@ On the last wizard step:
 - **Clean uninstall:** available via Windows *Apps & Features*; prompts whether to keep or purge user settings and history.
 
 ---
+
+## What's new in `v2.2.0`
+
+- **Mirror PC audio (WASAPI loopback):** opt-in output-only capture (never mic), independent volume slider, quick mute, and live indicator.
+- **Instant replay clips (30s / 60s):** GOP-aligned H.264 RAM ring buffer (48 MB cap) + pure-stdlib Fast-Start MP4 muxer.
+- **Phone as webcam (`Optional`):** explicit opt-in, dual live indicators, quality selector, and instant stop (requires Windows virtual camera, e.g., OBS Virtual Camera).
+- **OLED companion display (`#apoio`):** pure `#000000` landscape stand mode with clock, Spotify, tasks, PC/PS5 status pills, 15s polling, and Wake Lock.
+- **2-way image clipboard, destination-aware uploads** (`Downloads\Chulapito`, Desktop, bookmarked folder, or safe open-now), **window layout save/restore**, **external monitor DDC/CI** (never VCP `0x60`), **live Steam downloads** (`.acf`), **travel tab** (anti-SSRF HTTPS + single-window UIA), **local screen summary** (Windows `pt-BR` OCR + optional `127.0.0.1` LLM), **configurable health alert thresholds**, **smart arrival suggestions** (non-executing), and **BT/NFC tag triggers** (`#acao=<id>`, no token on tag).
+- **Local PlayStation 5 integration (NO HDMI switch automation):** UDP 9302 DDP discovery, optional local Remote Play numeric credential wake (never PSN password/cookies/NPSSO), **PS5 Mode** (min internal brightness, pause Spotify, `jogo` EQ, silence non-urgent alerts, hide Tela Viva, manual Anker switch reminder), **Back to PC**, native DualSense HID battery (`VID 0x054C` when connected to PC), manual download tracker, and safe USB `PS5\CREATE` import.
+
+| PlayStation 5 (mobile) | OLED Companion (landscape) | Audio, Replay & Webcam | Upload, Image & OCR |
+| :---: | :---: | :---: | :---: |
+| ![PlayStation 5 on mobile](docs/imagens/v22-ps5-celular.png) | ![OLED companion in landscape](docs/imagens/v22-apoio-paisagem.png) | ![Mirror audio, replay and webcam](docs/imagens/v22-espelho-audio-replay.png) | ![Destination upload, image clipboard and OCR](docs/imagens/v22-trocar-imagem-ocr.png) |
 
 ## Real-time dual-monitor Mirror (`v2.1.0`)
 
@@ -105,6 +123,9 @@ Open **Espelho** in the panel sidebar (no extra phone app or codec install requi
 - **SmartScreen warning:** unsigned releases trigger the standard unknown-publisher prompt on first launch.
 - **No Wi-Fi wake from sleep:** removed intentionally because Windows Wi-Fi WoWLAN is unreliable on many laptops; the panel shows a calm offline screen and auto-reconnects when the PC wakes.
 - **Uninstaller preserves `Downloads\Chulapito`:** personal downloads and captures are never deleted.
+- **Manual HDMI switches & DDC/CI:** the bridge never sends input-switch commands (`VCP 0x60`) and never attempts HDMI CEC or robot switches. Monitors behind an HDMI switch that blocks DDC/CI (e.g., Samsung UJ59 behind an Anker switch) report unavailability honestly.
+- **PS5 & DualSense limits:** local PS5 firmware does not expose current game, download progress, SSD usage, or friends (manual tracker and USB `PS5\CREATE` import are provided instead). DualSense battery is only readable while connected directly to the PC via USB/Bluetooth.
+- **Optional phone webcam & local AI:** virtual webcam output requires a Windows virtual camera driver (e.g., OBS Virtual Camera). Without local Ollama/LM Studio on `127.0.0.1`, screen summary falls back to native Windows OCR (`pt-BR`).
 - **Discord controls:** no Discord token/password is stored; relies on user-configured Discord global hotkeys.
 
 ---

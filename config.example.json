@@ -570,6 +570,132 @@
     },
     "espelho_tecla": {
       "action": "espelho_tecla"
+    },
+    "espelho_audio_alternar": {
+      "action": "espelho_audio_alternar"
+    },
+    "clipboard_imagem_limpar": {
+      "action": "clipboard_imagem_limpar"
+    },
+    "upload_pasta_marcada_definir": {
+      "action": "upload_pasta_marcada_definir"
+    },
+    "upload_abrir_seguro": {
+      "action": "upload_abrir_seguro"
+    },
+    "desfazer_upload": {
+      "action": "desfazer_upload"
+    },
+    "layout_salvar": {
+      "action": "layout_salvar"
+    },
+    "layout_restaurar": {
+      "action": "layout_restaurar"
+    },
+    "layout_excluir": {
+      "action": "layout_excluir"
+    },
+    "monitor_externo_brilho": {
+      "action": "monitor_externo_brilho"
+    },
+    "monitor_externo_contraste": {
+      "action": "monitor_externo_contraste"
+    },
+    "monitor_externo_energia": {
+      "action": "monitor_externo_energia"
+    },
+    "monitor_externo_restaurar": {
+      "action": "monitor_externo_restaurar"
+    },
+    "replay_iniciar": {
+      "action": "replay_iniciar"
+    },
+    "replay_salvar": {
+      "action": "replay_salvar"
+    },
+    "replay_parar": {
+      "action": "replay_parar"
+    },
+    "phone_cam_iniciar": {
+      "action": "phone_cam_iniciar"
+    },
+    "phone_cam_parar": {
+      "action": "phone_cam_parar"
+    },
+    "steam_instalar": {
+      "action": "steam_instalar"
+    },
+    "steam_validar": {
+      "action": "steam_validar"
+    },
+    "steam_jogar": {
+      "action": "steam_jogar"
+    },
+    "fechar_jogo_steam": {
+      "action": "fechar_jogo_steam"
+    },
+    "aba_viajante_enviar": {
+      "action": "aba_viajante_enviar"
+    },
+    "aba_viajante_ler": {
+      "action": "aba_viajante_ler"
+    },
+    "resumir_tela_local": {
+      "action": "resumir_tela_local"
+    },
+    "saude_limites_configurar": {
+      "action": "saude_limites_configurar"
+    },
+    "presenca_dispensar_sugestao": {
+      "action": "presenca_dispensar_sugestao"
+    },
+    "gatilho_salvar": {
+      "action": "gatilho_salvar"
+    },
+    "gatilho_executar": {
+      "action": "gatilho_executar"
+    },
+    "gatilho_excluir": {
+      "action": "gatilho_excluir"
+    },
+    "ps5_atualizar": {
+      "action": "ps5_atualizar"
+    },
+    "ps5_configurar": {
+      "action": "ps5_configurar"
+    },
+    "ps5_credencial_salvar": {
+      "action": "ps5_credencial_salvar"
+    },
+    "ps5_credencial_remover": {
+      "action": "ps5_credencial_remover"
+    },
+    "ps5_acordar": {
+      "action": "ps5_acordar"
+    },
+    "ps5_repouso": {
+      "action": "ps5_repouso"
+    },
+    "ps5_abrir_jogo": {
+      "action": "ps5_abrir_jogo"
+    },
+    "ps5_tracker_salvar": {
+      "action": "ps5_tracker_salvar"
+    },
+    "ps5_tracker_excluir": {
+      "action": "ps5_tracker_excluir"
+    },
+    "ps5_midia_importar": {
+      "action": "ps5_midia_importar"
+    },
+    "modo_ps5": {
+      "action": "modo_ps5"
+    },
+    "modo_voltar_pc": {
+      "action": "modo_voltar_pc"
+    },
+    "ps5_limpar_aviso_monitor": {
+      "action": "ps5_limpar_aviso_monitor"
     }
   }
 }

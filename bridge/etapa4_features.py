@@ -295,6 +295,26 @@ class PresenceTracker:
         self._last_detail = "Desligada por padrão. Só bloqueia com ausência confirmada."
         self._ultima_chegada = ""
         self._chegou_recentemente_until = 0.0
+        self._pending_suggestion = None
+        self._suggestion_enabled = True
+        self._suggestion_hour_map = {
+            "manha_tarde": "modo_estudo",  # 06:00 - 17:59
+            "noite": "modo_jogo",          # 18:00 - 21:59
+            "madrugada": "modo_cinema",    # 22:00 - 05:59
+        }
+
+    def suggest_scene_for_hour(self, hour):
+        h = int(hour) % 24
+        if 6 <= h <= 17:
+            return self._suggestion_hour_map["manha_tarde"]
+        if 18 <= h <= 21:
+            return self._suggestion_hour_map["noite"]
+        return self._suggestion_hour_map["madrugada"]
+
+    def dismiss_suggestion(self):
+        with self._lock:
+            self._pending_suggestion = None
+        return True, "Sugestao de chegada dispensada."
 
     def configure(self, enabled, tolerance_minutes=None, peer_hint=None):
         if not isinstance(enabled, bool):
@@ -354,6 +374,18 @@ class PresenceTracker:
                     self._ultima_chegada = stamp
                     self._chegou_recentemente_until = now_m + 300.0
                     actions["arrived"] = f"Celular voltou para casa às {stamp} (desbloqueio continua manual)."
+                    if self._suggestion_enabled:
+                        try:
+                            cur_hour = int(stamp.split(":", 1)[0])
+                        except Exception:
+                            cur_hour = datetime.datetime.now().hour
+                        sug_scene = self.suggest_scene_for_hour(cur_hour)
+                        self._pending_suggestion = {
+                            "cena": sug_scene,
+                            "horario": stamp,
+                            "expires_at": now_m + 900.0,
+                        }
+                        actions["suggestion"] = {"cena": sug_scene, "horario": stamp}
                 if self._locked_for_away:
                     self._status = "em_casa"
                     self._last_detail = f"Celular voltou às {stamp} — o notebook continua bloqueado até você entrar."
@@ -406,6 +438,11 @@ class PresenceTracker:
                 "last_detail": self._last_detail,
                 "ultima_chegada": self._ultima_chegada,
                 "chegou_recentemente": bool(self._ultima_chegada and now_m < self._chegou_recentemente_until),
+                "sugestao_chegada": (
+                    {"cena": self._pending_suggestion["cena"], "horario": self._pending_suggestion["horario"]}
+                    if (self._pending_suggestion and now_m < self._pending_suggestion.get("expires_at", 0.0))
+                    else None
+                ),
             }
 
 

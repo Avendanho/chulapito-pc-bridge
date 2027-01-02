@@ -1011,6 +1011,31 @@ class ScreenCaptureManager:
                 "last_error": err_msg,
             })
 
+    def register_external_clip(self, file_path, monitor_label="interno", duration_sec=30):
+        """Registra um clipe .mp4 gerado pelo buffer de replay no indice existente."""
+        p = Path(file_path)
+        if not p.is_file():
+            return None
+        cap_id = "cap_" + secrets.token_hex(6)
+        now_ts = time.time()
+        entry = {
+            "id": cap_id,
+            "filename": p.name,
+            "kind": "video",
+            "mime": "video/mp4",
+            "monitor_label": str(monitor_label)[:32],
+            "duration_sec": int(duration_sec),
+            "size_bytes": p.stat().st_size,
+            "created_ts": now_ts,
+            "created_at": datetime.datetime.fromtimestamp(now_ts).strftime("%d/%m %H:%M"),
+            "origem": "replay",
+        }
+        with self._lock:
+            self._index[cap_id] = entry
+            self._prune_locked()
+            self._save_index_locked()
+        return dict(entry)
+
     def list_captures(self):
         with self._lock:
             items = sorted(self._index.values(), key=lambda x: x.get("created_ts", 0), reverse=True)
