@@ -558,7 +558,7 @@ class OnboardingInstallerTenScenarioTests(unittest.TestCase):
     # 10. Notebook dormindo UX + SW v24 sem cache de rotas sensiveis
     def test_10_sleeping_notebook_and_sw_v24_nocache(self):
         sw = (REPO_ROOT / "web" / "sw.js").read_text(encoding="utf-8")
-        self.assertIn("chulapito-shell-v27", sw)
+        self.assertIn("chulapito-shell-v28", sw)
         self.assertIn('"/espelho"', sw)
         self.assertIn("PANEL_NETWORK_TIMEOUT_MS", sw)
         self.assertIn("AbortController", sw)

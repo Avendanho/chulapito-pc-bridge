@@ -110,6 +110,12 @@ BUILTIN_SYSTEM_COMMANDS = {
     "gatilho_salvar": {"action": "gatilho_salvar"},
     "gatilho_executar": {"action": "gatilho_executar"},
     "gatilho_excluir": {"action": "gatilho_excluir"},
+    "tecla_apagar": {"action": "send_key", "vk": 8},
+    "tecla_del": {"action": "send_key", "vk": 46},
+    "tecla_home": {"action": "send_key", "vk": 36},
+    "tecla_end": {"action": "send_key", "vk": 35},
+    "tecla_page_up": {"action": "send_key", "vk": 33},
+    "tecla_page_down": {"action": "send_key", "vk": 34},
 }
 
 PRIME_VIDEO_AUMID = "AmazonVideo.PrimeVideo_pwbj9vvecjh7j!PWA"

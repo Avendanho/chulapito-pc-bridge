@@ -206,7 +206,7 @@ MOUSEEVENTF_RIGHTDOWN = 0x0008
 MOUSEEVENTF_RIGHTUP = 0x0010
 MOUSEEVENTF_WHEEL = 0x0800
 
-EXTENDED_VKS = frozenset({0x25, 0x26, 0x27, 0x28})  # Setas esquerda, cima, direita, baixo
+EXTENDED_VKS = frozenset({0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E})  # PageUp/Down, End, Home, Setas, Insert, Delete
 MAX_MOUSE_DELTA_CAP = 60
 MAX_SCROLL_DELTA_CAP = 600
 
@@ -556,25 +556,32 @@ def _key_flags(vk_code, key_up=False):
     return flags
 
 
-def send_virtual_key(vk_code):
+def send_virtual_key(vk_code, hold_seconds=0.025):
     vk_code = _validate_vk(vk_code)
     scan_code = user32.MapVirtualKeyW(vk_code, 0)
-    inputs = (INPUT * 2)()
-    inputs[0].type = INPUT_KEYBOARD
-    inputs[0].union.ki = KEYBDINPUT(
+    down = (INPUT * 1)()
+    down[0].type = INPUT_KEYBOARD
+    down[0].union.ki = KEYBDINPUT(
         wVk=vk_code, wScan=scan_code, dwFlags=_key_flags(vk_code, False), time=0, dwExtraInfo=0
     )
-    inputs[1].type = INPUT_KEYBOARD
-    inputs[1].union.ki = KEYBDINPUT(
+    up = (INPUT * 1)()
+    up[0].type = INPUT_KEYBOARD
+    up[0].union.ki = KEYBDINPUT(
         wVk=vk_code, wScan=scan_code, dwFlags=_key_flags(vk_code, True), time=0, dwExtraInfo=0
     )
-    sent = user32.SendInput(2, inputs, ctypes.sizeof(INPUT))
-    if sent != 2:
+    sent_down = user32.SendInput(1, down, ctypes.sizeof(INPUT))
+    sent_up = 0
+    try:
+        if hold_seconds and hold_seconds > 0:
+            time.sleep(hold_seconds)
+    finally:
+        sent_up = user32.SendInput(1, up, ctypes.sizeof(INPUT))
+    if sent_down != 1 or sent_up != 1:
         err = ctypes.get_last_error()
-        raise OSError(f"SendInput enviou {sent}/2 eventos (WinError {err})")
+        raise OSError(f"SendInput enviou {sent_down}+{sent_up}/2 eventos (WinError {err})")
 
 
-def send_virtual_key_combo(vk_codes, hold_seconds=0.0):
+def send_virtual_key_combo(vk_codes, hold_seconds=0.03):
     if not isinstance(vk_codes, list) or not (1 <= len(vk_codes) <= 4):
         raise ValueError("combinacao de teclas invalida no config.json")
     validated = [_validate_vk(vk) for vk in vk_codes]

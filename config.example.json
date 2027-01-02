@@ -416,9 +416,21 @@
     "status": {
       "action": "status"
     },
+    "tecla_apagar": {
+      "action": "send_key",
+      "vk": 8
+    },
     "tecla_avancar": {
       "action": "send_key",
       "vk": 39
+    },
+    "tecla_del": {
+      "action": "send_key",
+      "vk": 46
+    },
+    "tecla_end": {
+      "action": "send_key",
+      "vk": 35
     },
     "tecla_enter": {
       "action": "send_key",
@@ -436,9 +448,21 @@
       "action": "send_key",
       "vk": 116
     },
+    "tecla_home": {
+      "action": "send_key",
+      "vk": 36
+    },
     "tecla_ok": {
       "action": "send_key",
       "vk": 13
+    },
+    "tecla_page_down": {
+      "action": "send_key",
+      "vk": 34
+    },
+    "tecla_page_up": {
+      "action": "send_key",
+      "vk": 33
     },
     "tecla_retroceder": {
       "action": "send_key",

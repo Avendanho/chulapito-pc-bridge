@@ -322,7 +322,7 @@ class TestMirror16Scenarios(unittest.TestCase):
     # 15. Regras estaticas de UI/SW/diagnostico (sem backdrop-filter/eval/emoji)
     def test_15_ui_sw_and_diagnostics_contract(self):
         sw = (REPO_ROOT / "web" / "sw.js").read_text(encoding="utf-8")
-        self.assertIn("chulapito-shell-v27", sw)
+        self.assertIn("chulapito-shell-v28", sw)
         self.assertIn('"/espelho"', sw)
         panel = (REPO_ROOT / "web" / "painel.html").read_text(encoding="utf-8")
         self.assertIn('id="page-espelho"', panel)
@@ -521,6 +521,42 @@ class TestMirrorFixesAndDiagnostics(unittest.TestCase):
             self.assertEqual(s2, 200)
             self.assertIsNone(mgr._helper_proc)
             self.assertFalse(mgr.get_status()["ativo"])
+
+    def test_u5_extended_vks_and_key_commands_and_mirror_input_panel(self):
+        import re
+        from collections import Counter
+
+        srv = (BRIDGE_DIR / "server.py").read_text(encoding="utf-8")
+        m_ext = re.search(r"EXTENDED_VKS\s*=\s*frozenset\(\{([^}]+)\}\)", srv)
+        self.assertIsNotNone(m_ext)
+        ext_vals = {int(tok.strip(), 0) for tok in m_ext.group(1).split(",") if tok.strip()}
+        for vk in (0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E):
+            self.assertIn(vk, ext_vals)
+        self.assertIn("hold_seconds=0.025", srv)
+        self.assertIn("hold_seconds=0.03", srv)
+
+        expected_keys = {
+            "tecla_apagar": 8,
+            "tecla_del": 46,
+            "tecla_home": 36,
+            "tecla_end": 35,
+            "tecla_page_up": 33,
+            "tecla_page_down": 34,
+        }
+        for cmd, vk in expected_keys.items():
+            self.assertIn(cmd, onboarding.BUILTIN_SYSTEM_COMMANDS)
+            self.assertEqual(onboarding.BUILTIN_SYSTEM_COMMANDS[cmd], {"action": "send_key", "vk": vk})
+
+        panel = (REPO_ROOT / "web" / "painel.html").read_text(encoding="utf-8")
+        self.assertIn('id="espelho-input-slot"', panel)
+        self.assertIn('id="shared-input-bundle"', panel)
+        self.assertIn("function mountInputControls(target)", panel)
+        self.assertIn("const MIRROR_KEY_TO_CMD =", panel)
+        self.assertIn('id="mirror-kbd-btn">', panel)
+        self.assertNotIn('id="mirror-kbd-btn" disabled', panel)
+        ids = re.findall(r'\bid="([^"]+)"', panel)
+        dups = [k for k, v in Counter(ids).items() if v > 1]
+        self.assertEqual(dups, [], f"Duplicate DOM IDs found: {dups}")
 
 
 if __name__ == "__main__":

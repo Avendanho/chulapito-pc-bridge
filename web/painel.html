@@ -1287,15 +1287,27 @@
       gap: 6px;
       margin-bottom: 12px;
     }
+    .keys-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .keys-grid .keycap-btn {
+      flex: 1 0 56px;
+      min-width: 56px;
+      min-height: 48px;
+      padding: 0 10px;
+    }
     .keycap-btn {
       min-height: 48px;
       font-family: var(--font-mono);
-      font-size: 0.74rem;
+      font-size: 0.78rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 0 2px;
+      padding: 0 6px;
     }
     .cursor-presets {
       display: grid;
@@ -3308,7 +3320,7 @@
     .search-bar input:focus-visible { outline: none; }
 
     /* Universal safe gaps (>= 8px) & touch targets (>= 48px) */
-    .topbar-actions, .seg-tabs, .preset-grid, .preset-grid-5, .gp-presets-4, .keys-5,
+    .topbar-actions, .seg-tabs, .preset-grid, .preset-grid-5, .gp-presets-4, .keys-5, .keys-grid,
     .filter-row, .live-strip, .media-transport, .recent-row, .cap-dest-grid,
     .mirror-mon-row, .mirror-kbd-keys, .upload-dest-row, .wake-queue-actions,
     .undo-toast-actions, .voice-examples, .mirror-toolbar, .mirror-ctl-row, .day-row,
@@ -4598,7 +4610,7 @@
           
             </div>
             <div id="apps-panel-entrada" class="apps-panel" role="tabpanel" aria-labelledby="tab-apps-entrada">
-              
+              <div id="shared-input-bundle" class="col-stack">
             <div class="split-2">
               <section class="module" aria-labelledby="touchpad-heading">
                 <div class="module-head">
@@ -4635,12 +4647,21 @@
                   <span id="mouse-kbd-count" class="silk-value">0 / 2000</span>
                 </div>
                 <div class="module-body">
-                  <div class="keys-5" role="group" aria-label="Teclas rápidas">
+                  <div class="keys-grid" role="group" aria-label="Teclas rápidas">
                     <button class="key keycap-btn" data-cmd="tecla_esc" data-haptic="10" type="button">Esc</button>
+                    <button class="key keycap-btn" data-cmd="tecla_tab" data-haptic="10" type="button">Tab</button>
                     <button class="key keycap-btn" data-cmd="tecla_enter" data-haptic="10" type="button">Enter</button>
                     <button class="key keycap-btn" data-cmd="tecla_espaco" data-haptic="10" type="button">Espaço</button>
-                    <button class="key keycap-btn" data-cmd="tecla_tab" data-haptic="10" type="button">Tab</button>
+                    <button class="key keycap-btn" data-cmd="tecla_apagar" data-haptic="10" type="button">Apagar</button>
+                    <button class="key keycap-btn" data-mirror-key="up" data-haptic="10" type="button" aria-label="Seta para cima">↑</button>
+                    <button class="key keycap-btn" data-mirror-key="down" data-haptic="10" type="button" aria-label="Seta para baixo">↓</button>
+                    <button class="key keycap-btn" data-mirror-key="left" data-haptic="10" type="button" aria-label="Seta para esquerda">←</button>
+                    <button class="key keycap-btn" data-mirror-key="right" data-haptic="10" type="button" aria-label="Seta para direita">→</button>
                     <button class="key keycap-btn" data-cmd="tecla_f5" data-haptic="10" type="button">F5</button>
+                    <button class="key keycap-btn" data-cmd="tecla_del" data-haptic="10" type="button">Del</button>
+                    <button class="key keycap-btn" data-cmd="tecla_home" data-haptic="10" type="button">Home</button>
+                    <button class="key keycap-btn" data-cmd="tecla_end" data-haptic="10" type="button">End</button>
+                    <button class="key keycap-btn" data-cmd="tecla_voltar_navegador" data-haptic="10" type="button">Voltar</button>
                   </div>
 
                   <form id="mouse-kbd-form" class="stack-gap">
@@ -4712,7 +4733,7 @@
                 <div class="module-sub">Salvo só neste aparelho · não muda o mouse físico.</div>
               </div>
             </section>
-          
+              </div>
             </div>
           </div>
 
@@ -5265,7 +5286,7 @@
                       <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
                       <span>Tela cheia</span>
                     </button>
-                    <button type="button" class="mirror-tool-btn" id="mirror-kbd-btn" disabled>
+                    <button type="button" class="mirror-tool-btn" id="mirror-kbd-btn">
                       <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h2M10 9h2M14 9h2M18 9h0M6 13h2M10 13h6"/></svg>
                       <span>Teclado</span>
                     </button>
@@ -5303,6 +5324,8 @@
                   </div>
                 </div>
               </section>
+
+              <div id="espelho-input-slot" class="col-stack" aria-label="Mouse e teclado no espelho"></div>
 
               <details id="mirror-tech-details" class="mirror-tech-details">
                 <summary>Diagnóstico do Espelho (etapas e métricas)</summary>
@@ -7169,6 +7192,16 @@
       document.querySelectorAll("[data-midiatab]").forEach(function (b) {
         b.addEventListener("click", function () { setMidiaTab(b.getAttribute("data-midiatab")); });
       });
+      function mountInputControls(target) {
+        const bundle = document.getElementById("shared-input-bundle");
+        if (!bundle) return;
+        const slot = target === "espelho"
+          ? document.getElementById("espelho-input-slot")
+          : document.getElementById("apps-panel-entrada");
+        if (slot && bundle.parentElement !== slot) {
+          slot.appendChild(bundle);
+        }
+      }
       function setAppsTab(tabName) {
         const target = tabName === "entrada" ? "entrada" : "apps";
         currentAppsTab = target;
@@ -7181,6 +7214,7 @@
         const p2 = document.getElementById("apps-panel-entrada");
         if (p1) p1.classList.toggle("is-active", target === "apps");
         if (p2) p2.classList.toggle("is-active", target === "entrada");
+        if (target === "entrada") mountInputControls("apps");
         if (target === "apps") fetchOpenApps();
       }
       document.querySelectorAll("[data-appstab]").forEach(function (b) {
@@ -7348,7 +7382,8 @@
         } else if (target === "midia") {
           fetchAudioState();
         } else if (target === "apps") {
-          if (currentAppsTab === "apps") { fetchOpenApps(); if (typeof fetchLayouts === "function") fetchLayouts(); }
+          if (currentAppsTab === "entrada") mountInputControls("apps");
+          else if (currentAppsTab === "apps") { fetchOpenApps(); if (typeof fetchLayouts === "function") fetchLayouts(); }
         } else if (target === "jogos") {
           fetchSteamGames(); fetchAudioState(); if (typeof fetchSteamDownloads === "function") fetchSteamDownloads();
         } else if (target === "trocar") {
@@ -7359,6 +7394,7 @@
         } else if (target === "tela-viva") {
           fetchTelaViva();
         } else if (target === "espelho") {
+          mountInputControls("espelho");
           if (typeof fetchMirrorStatus === "function") fetchMirrorStatus();
           if (typeof fetchReplayStatus === "function") fetchReplayStatus();
         } else if (target === "apoio") {
@@ -11672,6 +11708,8 @@
         window.addEventListener("scroll", function () {
           const now = performance.now();
           lastScrollTs = now;
+          const lastVv = window.__chulapitoLastVvResizeTs || 0;
+          if (active && !active.moved && (now - lastVv) < 350) return;
           if (active) cancelActive(now);
         }, { capture: true, passive: true });
 
@@ -11687,6 +11725,7 @@
             el: el,
             sx: cx,
             sy: cy,
+            moved: false,
             scrollY: window.scrollY || 0,
             host: host,
             hostTop: host ? host.scrollTop : 0,
@@ -11708,6 +11747,7 @@
           const scrolledWin = Math.abs((window.scrollY || 0) - active.scrollY) >= TAP_SCROLL_DELTA;
           const scrolledHost = active.host && Math.abs(active.host.scrollTop - active.hostTop) >= TAP_SCROLL_DELTA;
           if (Math.abs(dy) >= TAP_MAX_DY || Math.hypot(dx, dy) >= TAP_MAX_DIST || scrolledWin || scrolledHost) {
+            active.moved = true;
             cancelActive(performance.now());
           }
         }
@@ -11745,23 +11785,25 @@
           active = null;
         }, { capture: true, passive: true });
 
-        // Fallback para touch events (Android Chrome & CDP dispatchTouchEvent)
-        document.addEventListener("touchstart", function (ev) {
-          const t = ev.touches && ev.touches[0];
-          if (t) startGesture("t" + t.identifier, ev.target, t.clientX, t.clientY);
-        }, { capture: true, passive: true });
-        document.addEventListener("touchmove", function (ev) {
-          const t = ev.touches && ev.touches[0];
-          if (t) moveGesture("t" + t.identifier, t.clientX, t.clientY);
-        }, { capture: true, passive: true });
-        document.addEventListener("touchend", function (ev) {
-          const t = ev.changedTouches && ev.changedTouches[0];
-          if (t) endGesture("t" + t.identifier);
-        }, { capture: true, passive: true });
-        document.addEventListener("touchcancel", function () {
-          cancelActive(performance.now());
-          active = null;
-        }, { capture: true, passive: true });
+        // Fallback apenas para navegadores sem PointerEvent (evita sobrescrever active.pid no Android Chrome)
+        if (!hasPointerEvents) {
+          document.addEventListener("touchstart", function (ev) {
+            const t = ev.touches && ev.touches[0];
+            if (t) startGesture("t" + t.identifier, ev.target, t.clientX, t.clientY);
+          }, { capture: true, passive: true });
+          document.addEventListener("touchmove", function (ev) {
+            const t = ev.touches && ev.touches[0];
+            if (t) moveGesture("t" + t.identifier, t.clientX, t.clientY);
+          }, { capture: true, passive: true });
+          document.addEventListener("touchend", function (ev) {
+            const t = ev.changedTouches && ev.changedTouches[0];
+            if (t) endGesture("t" + t.identifier);
+          }, { capture: true, passive: true });
+          document.addEventListener("touchcancel", function () {
+            cancelActive(performance.now());
+            active = null;
+          }, { capture: true, passive: true });
+        }
 
         document.addEventListener("click", function (ev) {
           if (ev.detail === 0) return; // nunca bloqueia Enter/Espaco do teclado
@@ -13254,8 +13296,7 @@
         if (mModeBtnText) mModeBtnText.textContent = controlling ? "Controlando" : "Somente olhar";
         if (mModeLabel) mModeLabel.textContent = !active ? "Somente olhar" : (paused ? "Pausado" : (controlling ? "Controlando" : "Somente olhar"));
         if (mModeLed) mModeLed.className = "led " + (!active ? "" : (paused ? "is-warn" : (controlling ? "is-green" : "")));
-        if (mKbdBtn) mKbdBtn.disabled = !controlling;
-        if (!controlling && mKbdPanel) mKbdPanel.classList.add("hidden");
+        if (mKbdBtn) mKbdBtn.disabled = false;
         if (mStatusTag) {
           mStatusTag.textContent = !active ? "Parado" : (paused ? "Pausado" : (mirrorState.codecUsed === "jpeg" ? "Compatível" : "Ao vivo"));
           mStatusTag.className = "tag " + (!active ? "" : (paused ? "warn" : "ok"));
@@ -14000,19 +14041,72 @@
       if (mKbdBtn) mKbdBtn.addEventListener("click", function () {
         if (mKbdPanel) mKbdPanel.classList.toggle("hidden");
       });
+      const MIRROR_KEY_TO_CMD = {
+        esc: "tecla_esc",
+        tab: "tecla_tab",
+        enter: "tecla_enter",
+        space: "tecla_espaco",
+        backspace: "tecla_apagar",
+        up: "tecla_seta_cima",
+        down: "tecla_seta_baixo",
+        left: "tecla_seta_esquerda",
+        right: "tecla_seta_direita",
+        f5: "tecla_f5",
+        delete: "tecla_del",
+        home: "tecla_home",
+        end: "tecla_end",
+        page_up: "tecla_page_up",
+        page_down: "tecla_page_down",
+        browser_back: "tecla_voltar_navegador"
+      };
+      async function sendMirrorKey(keyName, btn) {
+        if (!keyName) return;
+        if (typeof haptic === "function") haptic(10);
+        const label = btn ? btn.textContent.trim() : keyName;
+        const canWs = mirrorState.active && !mirrorState.paused && mirrorState.mode === "controlar" && mirrorState.ws && mirrorState.ws.readyState === 1;
+        if (canWs) {
+          try {
+            mirrorState.ws.send(JSON.stringify({ type: "key", tecla: keyName }));
+            if (typeof setButtonState === "function") setButtonState(btn, "ok");
+            if (typeof setResult === "function") setResult("ok", "Tecla enviada", "Tecla " + label + " enviada ao notebook.");
+            return;
+          } catch (e) {}
+        }
+        const cmd = MIRROR_KEY_TO_CMD[keyName];
+        if (cmd) {
+          await sendCommand(cmd, null, btn, { skipRefresh: true, skipUndo: true });
+        } else if (typeof setResult === "function") {
+          setResult("warn", "Tecla indisponível", "Não encontrei essa tecla na lista segura.");
+        }
+      }
       const mTextForm = document.getElementById("mirror-text-form");
       if (mTextForm) mTextForm.addEventListener("submit", function (ev) {
         ev.preventDefault();
         const inp = document.getElementById("mirror-text-input");
+        const submitBtn = mTextForm.querySelector('button[type="submit"]');
         const val = inp ? inp.value : "";
         if (!val) return;
-        sendMirrorInput({ type: "text", texto: val, enviar_enter: false });
-        if (inp) inp.value = "";
+        const canWs = mirrorState.active && !mirrorState.paused && mirrorState.mode === "controlar" && mirrorState.ws && mirrorState.ws.readyState === 1;
+        if (canWs) {
+          try {
+            mirrorState.ws.send(JSON.stringify({ type: "text", texto: val, enviar_enter: false }));
+            if (typeof setResult === "function") setResult("ok", "Texto digitado", "O texto foi enviado para o app aberto no notebook.");
+            if (inp) inp.value = "";
+            return;
+          } catch (e) {}
+        }
+        sendCommand("digitar_texto", { texto: val, enviar_enter: false }, submitBtn, { skipRefresh: true, skipUndo: true }).then(function (r) {
+          if (r && r.ok && inp) inp.value = "";
+        });
       });
       document.querySelectorAll("[data-mirror-key]").forEach(function (btn) {
+        btn.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
         btn.addEventListener("click", function () {
-          sendMirrorInput({ type: "key", tecla: btn.getAttribute("data-mirror-key") });
+          sendMirrorKey(btn.getAttribute("data-mirror-key"), btn);
         });
+      });
+      document.querySelectorAll(".keycap-btn").forEach(function (btn) {
+        btn.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
       });
       if (mLockBtn) mLockBtn.addEventListener("click", function () {
         openModal({
@@ -14665,8 +14759,10 @@
       });
 
       /* visualViewport virtual keyboard awareness + auto-scroll focused field into view */
+      window.__chulapitoLastVvResizeTs = 0;
       if (window.visualViewport) {
         const updateVv = function () {
+          window.__chulapitoLastVvResizeTs = performance.now();
           const inset = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
           document.documentElement.style.setProperty("--kbd-inset", inset.toFixed(0) + "px");
           document.body.classList.toggle("kbd-open", inset > 120);
@@ -14694,6 +14790,7 @@
       } catch (e) {}
 
       syncMobileBottomNav(currentPage);
+      if (currentPage === "espelho") mountInputControls("espelho");
 
       /* --- BOOT --- */
       renderWatchLists();
